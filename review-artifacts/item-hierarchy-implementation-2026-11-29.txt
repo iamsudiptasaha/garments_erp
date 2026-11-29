@@ -6,7 +6,16 @@ Isolated checkout: /tmp/garments-item-implementation-20261129
 Based on current GitHub dev ca094ce9b1c4246bf6aba9670a54a1546593f3c1.
 Existing Fabric ER remediation and subsequent Bank Account Types changes retained.
 Original dirty working checkout and held mockups preserved. No hosted writes,
-push, merge, deployment or release performed. Commit SHA is recorded in git.
+merge, deployment or release performed. Release-readiness work published the
+feature branch and PR #93 targeting dev. Commit SHAs are recorded in git.
+
+Release-readiness follow-up (30 November 2026)
+GitHub CI identified stale Item-image and Fabric Planner browser setup controls.
+The attachment-browser integration now creates an Item-owned variant and flat
+parts, with fabric sub-parts directly beneath their owning part. Production code
+and all three migration files are unchanged from ced123305f56a8d582aaa80461e18abe2bd4c2ff.
+The manifest below includes this test-only correction. GitHub CI results and
+read-only hosted preflight findings are recorded in PR #93.
 
 Exact new migrations (historical migration files unchanged)
 20261129143925_item_exclusive_hierarchy.sql
@@ -77,7 +86,7 @@ before both real backend browser tests passed.
 
 Outstanding rollout constraints and risks
 - Hosted migrations are NOT applied. Release requires a separately approved,
-  reviewed GitHub Actions deployment. GitHub CI has not run for this local commit.
+  reviewed GitHub Actions deployment. See PR #93 for current GitHub CI results.
 - Recheck live data at rollout. Migration intentionally refuses orphan/shared
   variants, nonexclusive parts, production parents, blank or duplicate scoped
   names. Resolving such data requires explicit review; no automatic splitting or
@@ -113,6 +122,7 @@ fabric-poc/e2e/challan-live.spec.js
 fabric-poc/e2e/finished-goods-live.spec.js
 fabric-poc/e2e/overview-production.spec.js
 fabric-poc/e2e/production-live.spec.js
+fabric-poc/integration/attachment-browser.mjs
 fabric-poc/integration/billing-auth.mjs
 fabric-poc/integration/item-hierarchy.mjs
 fabric-poc/integration/production-security.mjs

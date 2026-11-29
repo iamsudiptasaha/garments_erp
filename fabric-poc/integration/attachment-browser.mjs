@@ -354,8 +354,9 @@ async function item() {
   await b('Add size').click();
   await pick(dialog, 'Size 1', 'Billing test S');
   await dialog.getByLabel('Pieces 1', { exact: true }).fill('3');
-  await b('Add variant / part').click();
-  await pick(dialog, 'Variant 1', 'Browser variant');
+  await b('Add variant').click();
+  await dialog.getByLabel('Variant name', { exact: true }).fill('Browser variant');
+  await b('Add Item Part').click();
   await pick(dialog, 'Part 1', 'Billing test body');
   await upload(dialog, 'Upload item image', 'item-image.png');
   await b('Review item').click();
@@ -1119,25 +1120,27 @@ async function fabricPlannerWorkflow() {
   await b('Add size').click();
   await pick(dialog, 'Size 1', 'Billing test S');
   await dialog.getByLabel('Pieces 1', { exact: true }).fill('3');
+  await b('Add variant').click();
+  await dialog.getByLabel('Variant name', { exact: true }).fill('Browser variant');
   for (const [n, part] of [
     [1, 'Billing test body'],
     [2, 'Planner sleeve'],
   ]) {
-    await b('Add variant / part').click();
-    await pick(dialog, 'Variant ' + n, 'Browser variant');
+    await b('Add Item Part').click();
     await pick(dialog, 'Part ' + n, part);
   }
-  await pick(dialog, 'Parent of Planner sleeve', 'Billing test body');
-  await b('Add fabric sub-part').click();
-  await pick(dialog, 'Sub-part variant / production part 1', 'Browser variant · Planner sleeve');
+  const sleeve = dialog
+    .locator('.fabric-line')
+    .filter({ has: dialog.getByLabel('Part 2', { exact: true }) })
+    .first();
+  await sleeve.getByRole('button', { name: 'Add fabric sub-part', exact: true }).click();
   await dialog.getByLabel('Sub-part name', { exact: true }).fill('Contrast cuff');
   await pick(dialog, 'Fabric type', 'Verification fabric');
   await dialog.getByLabel('Component lab dip', { exact: true }).selectOption(String(contrast.id));
   await dialog.getByLabel('Consumption per piece · kg', { exact: true }).fill('0.025');
 
   // Creation remains Item-owned; Planner inspects requirements and explicitly opens editing.
-  await b('Add fabric sub-part').click();
-  await pick(dialog, 'Sub-part variant / production part 2', 'Browser variant · Planner sleeve');
+  await sleeve.getByRole('button', { name: 'Add fabric sub-part', exact: true }).click();
   await dialog.getByLabel('Sub-part name', { exact: true }).nth(1).fill('Main sleeve');
   await dialog
     .getByLabel('Fabric type', { exact: true })
