@@ -1131,7 +1131,7 @@ async function fabricPlannerWorkflow() {
   }
   const sleeve = dialog
     .locator('.fabric-line')
-    .filter({ has: dialog.getByLabel('Part 2', { exact: true }) })
+    .filter({ has: page.getByLabel('Part 2', { exact: true }) })
     .first();
   await sleeve.getByRole('button', { name: 'Add fabric sub-part', exact: true }).click();
   await dialog.getByLabel('Sub-part name', { exact: true }).fill('Contrast cuff');
