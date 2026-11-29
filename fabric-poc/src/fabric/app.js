@@ -591,9 +591,6 @@ function App({ live, refreshWorkspaceAccess }) {
     syncRoute();
     setNotice(live ? liveRecordNotice : 'Local workspace · sample data · no live database writes');
   }
-  const canOpenRecord = () =>
-    can(page === 'materialContacts' ? 'view' : 'edit') ||
-    (page === 'bankAccountTypes' && can('delete'));
   function edit(id) {
     if (live && (!liveReady || !connectedPage(page))) return;
     if (
@@ -606,7 +603,7 @@ function App({ live, refreshWorkspaceAccess }) {
       setNotice('This stock receipt is maintained by its verified dyed fabric bill.');
       return;
     }
-    if (!(id ? canOpenRecord() : can('create'))) {
+    if (!can(id && page === 'materialContacts' ? 'view' : id ? 'edit' : 'create')) {
       setNotice('Your role does not allow this action.');
       return;
     }
@@ -630,25 +627,21 @@ function App({ live, refreshWorkspaceAccess }) {
       data: { ...previous.data, bank_account_type },
     }));
   }
-  async function saveAccountType(row, remove = false) {
-    if (!can(remove ? 'delete' : row.id ? 'edit' : 'create', 'bankAccountTypes'))
+  async function saveAccountType(row) {
+    if (!can(row.id ? 'edit' : 'create', 'bankAccountTypes'))
       throw Error('Your role no longer allows this change.');
-    const saved = await contacts.saveAccountType(row.id, row, remove);
+    const saved = await contacts.saveAccountType(row.id, row);
     setState((previous) => ({
       ...previous,
       data: {
         ...previous.data,
-        bank_account_type: remove
-          ? previous.data.bank_account_type.filter(({ id }) => id !== saved.id)
-          : previous.data.bank_account_type.some(({ id }) => id === saved.id)
-            ? previous.data.bank_account_type.map((entry) =>
-                entry.id === saved.id ? saved : entry,
-              )
-            : [...previous.data.bank_account_type, saved],
+        bank_account_type: previous.data.bank_account_type.some(({ id }) => id === saved.id)
+          ? previous.data.bank_account_type.map((entry) => (entry.id === saved.id ? saved : entry))
+          : [...previous.data.bank_account_type, saved],
       },
     }));
     setSelected(null);
-    setNotice(remove ? 'Bank account type removed.' : 'Bank account type saved to Supabase');
+    setNotice('Bank account type saved to Supabase');
     return saved.id;
   }
   async function saveLiveContact(document) {
@@ -1074,7 +1067,7 @@ function App({ live, refreshWorkspaceAccess }) {
             : undefined,
         onOpen: labOverview
           ? setLabProgressId
-          : !spec.readonly && canOpenRecord()
+          : !spec.readonly && can(page === 'materialContacts' ? 'view' : 'edit')
             ? edit
             : undefined,
       });
@@ -1586,7 +1579,7 @@ function App({ live, refreshWorkspaceAccess }) {
                                               : '+ New document'),
                                         ),
                                       !spec.readonly &&
-                                        canOpenRecord() &&
+                                        can(page === 'materialContacts' ? 'view' : 'edit') &&
                                         view === 'sheet' &&
                                         h(
                                           'button',
@@ -1601,11 +1594,9 @@ function App({ live, refreshWorkspaceAccess }) {
                                             ? can('edit')
                                               ? 'View/Edit'
                                               : 'View'
-                                            : page === 'bankAccountTypes' && !can('edit')
-                                              ? 'Open selected record'
-                                              : spec.master
-                                                ? 'Edit selected record'
-                                                : 'Edit selected document',
+                                            : spec.master
+                                              ? 'Edit selected record'
+                                              : 'Edit selected document',
                                         ),
                                     ),
                                   page === 'materialStock' &&
@@ -1731,8 +1722,6 @@ function App({ live, refreshWorkspaceAccess }) {
           data: data,
           receiptId: editor.receiptId,
           reconciliation: editor.reconciliation,
-          canSave:
-            editor.page !== 'bankAccountTypes' || can(editor.id ? 'edit' : 'create', editor.page),
           canEditFiles: can('edit', editor.page),
           onFilesSaved: refreshLive,
           onOpenPlanner:
@@ -1744,13 +1733,6 @@ function App({ live, refreshWorkspaceAccess }) {
           onRefreshAccountTypes:
             live && editor.page === 'materialContacts' && can('view', 'contactBankAccounts')
               ? reloadAccountTypes
-              : undefined,
-          onDelete:
-            live &&
-            editor.page === 'bankAccountTypes' &&
-            editor.id &&
-            can('delete', 'bankAccountTypes')
-              ? () => saveAccountType(editor.accountType, true)
               : undefined,
           verifiers: live
             ? (data.dyed_bill_verifiers || []).filter((v) => v[editor.id ? 'edit' : 'create'])

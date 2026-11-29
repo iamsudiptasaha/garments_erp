@@ -6,33 +6,29 @@ select set_config('request.jwt.claims','{"aal":"aal2","amr":[{"method":"password
 do $$
 declare created jsonb; renamed jsonb; snapshot jsonb;
 begin
-  created := public.erp_save_bank_account_type(null,'  CI account type  ',null,false);
+  created := public.erp_save_bank_account_type(null,'  CI account type  ',null);
   if created->>'name' <> 'CI account type' or jsonb_typeof(created->'id') <> 'string'
     or created->>'updated_at' is null then raise exception 'Invalid create receipt'; end if;
   perform set_config('test.bank_type',created::text,true);
   if not exists(select from jsonb_array_elements(public.erp_bank_account_types())
     where value->>'id'=created->>'id') then raise exception 'Created type not persisted'; end if;
   begin
-    perform public.erp_save_bank_account_type(null,' ci ACCOUNT type ',null,false);
+    perform public.erp_save_bank_account_type(null,' ci ACCOUNT type ',null);
     raise exception 'Normalized duplicate accepted';
   exception when unique_violation then null; end;
   begin
-    perform public.erp_save_bank_account_type(null,'   ',null,false);
+    perform public.erp_save_bank_account_type(null,'   ',null);
     raise exception 'Blank name accepted';
   exception when invalid_parameter_value then null; end;
   begin
-    perform public.erp_save_bank_account_type(null,null,null,false);
+    perform public.erp_save_bank_account_type(null,null,null);
     raise exception 'Null name accepted';
   exception when invalid_parameter_value then null; end;
-  renamed := public.erp_save_bank_account_type((created->>'id')::bigint,'Renamed CI account type',(created->>'updated_at')::timestamptz,false);
+  renamed := public.erp_save_bank_account_type((created->>'id')::bigint,'Renamed CI account type',(created->>'updated_at')::timestamptz);
   if renamed->>'id' <> created->>'id' then raise exception 'Rename changed ID'; end if;
   begin
-    perform public.erp_save_bank_account_type((created->>'id')::bigint,'Lost edit',(created->>'updated_at')::timestamptz,false);
+    perform public.erp_save_bank_account_type((created->>'id')::bigint,'Lost edit',(created->>'updated_at')::timestamptz);
     raise exception 'Stale edit accepted';
-  exception when serialization_failure then null; end;
-  begin
-    perform public.erp_save_bank_account_type((created->>'id')::bigint,null,(created->>'updated_at')::timestamptz,true);
-    raise exception 'Stale delete accepted';
   exception when serialization_failure then null; end;
   snapshot := public.erp_save_contact_workspace(jsonb_build_object(
     'header',jsonb_build_object('company_name','CI account type owner'),
@@ -41,16 +37,16 @@ begin
   if not exists(select from jsonb_array_elements(snapshot->'contact_bank_account')
     where value->>'bank_account_type_id'=renamed->>'id' and value->>'account_number'='0000123')
     then raise exception 'Contacts FK was not preserved'; end if;
-  begin
-    perform public.erp_save_bank_account_type((renamed->>'id')::bigint,null,(renamed->>'updated_at')::timestamptz,true);
-    raise exception 'Referenced type deleted';
-  exception when foreign_key_violation then null; end;
-  renamed := public.erp_save_bank_account_type((renamed->>'id')::bigint,'Linked rename',(renamed->>'updated_at')::timestamptz,false);
+  renamed := public.erp_save_bank_account_type((renamed->>'id')::bigint,'Linked rename',(renamed->>'updated_at')::timestamptz);
   perform set_config('test.bank_type',renamed::text,true);
-  created := public.erp_save_bank_account_type(null,'CI unused account type',null,false);
-  perform public.erp_save_bank_account_type((created->>'id')::bigint,null,(created->>'updated_at')::timestamptz,true);
-  if exists(select from jsonb_array_elements(public.erp_bank_account_types()) where value->>'id'=created->>'id')
-    then raise exception 'Unused type not deleted'; end if;
+  if not exists(select from jsonb_array_elements(public.erp_contacts_workspace()->'contact_bank_account')
+    where value->>'bank_account_type_id'=renamed->>'id') then raise exception 'Rename changed a Contact reference'; end if;
+  if to_regprocedure('public.erp_save_bank_account_type(bigint,text,timestamptz,boolean)') is not null then
+    raise exception 'Deletion RPC must not exist'; end if;
+  begin
+    delete from garments_erp.bank_account_type where id=(renamed->>'id')::bigint;
+    raise exception 'Direct bank type deletion allowed';
+  exception when insufficient_privilege then null; end;
   begin
     update garments_erp.bank_account_type set name=name where false;
     raise exception 'Direct table write allowed';
@@ -86,14 +82,12 @@ do $$
 declare row jsonb := current_setting('test.bank_type')::jsonb;
 begin
   perform public.erp_bank_account_types();
-  begin perform public.erp_save_bank_account_type(null,'Viewer create',null,false); raise exception 'Viewer create allowed';
+  begin perform public.erp_save_bank_account_type(null,'Viewer create',null); raise exception 'Viewer create allowed';
   exception when insufficient_privilege then null; end;
-  begin perform public.erp_save_bank_account_type((row->>'id')::bigint,'Viewer edit',(row->>'updated_at')::timestamptz,false); raise exception 'Viewer edit allowed';
-  exception when insufficient_privilege then null; end;
-  begin perform public.erp_save_bank_account_type((row->>'id')::bigint,null,(row->>'updated_at')::timestamptz,true); raise exception 'Viewer delete allowed';
+  begin perform public.erp_save_bank_account_type((row->>'id')::bigint,'Viewer edit',(row->>'updated_at')::timestamptz); raise exception 'Viewer edit allowed';
   exception when insufficient_privilege then null; end;
 end $$;
--- Grant Create alone: it must not imply Edit or Delete.
+-- Grant Create alone: it must not imply Edit.
 reset role;
 update garments_access.app_role_resource_permission p set can_create=true
 from garments_access.app_role r,garments_access.app_resource s
@@ -102,10 +96,8 @@ set local role authenticated;
 do $$
 declare row jsonb;
 begin
-  row := public.erp_save_bank_account_type(null,'Create only type',null,false);
-  begin perform public.erp_save_bank_account_type((row->>'id')::bigint,'Not allowed',(row->>'updated_at')::timestamptz,false); raise exception 'Create implied edit';
-  exception when insufficient_privilege then null; end;
-  begin perform public.erp_save_bank_account_type((row->>'id')::bigint,null,(row->>'updated_at')::timestamptz,true); raise exception 'Create implied delete';
+  row := public.erp_save_bank_account_type(null,'Create only type',null);
+  begin perform public.erp_save_bank_account_type((row->>'id')::bigint,'Not allowed',(row->>'updated_at')::timestamptz); raise exception 'Create implied edit';
   exception when insufficient_privilege then null; end;
 end $$;
 -- A physical ceiling must still restrict an administrator.
@@ -116,7 +108,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"aal":"aal2","amr":[{"method":"password"}],"session_id":"10000000-0000-4000-8000-000000000001"}',true);
 do $$ begin
-  begin perform public.erp_save_bank_account_type(null,'Ceiling bypass',null,false); raise exception 'Physical ceiling bypassed';
+  begin perform public.erp_save_bank_account_type(null,'Ceiling bypass',null); raise exception 'Physical ceiling bypassed';
   exception when insufficient_privilege then null; end;
 end $$;
 -- MFA and anonymous access remain mandatory.
@@ -129,7 +121,7 @@ set local role anon;
 do $$ begin
   begin perform public.erp_bank_account_types(); raise exception 'Anonymous read allowed';
   exception when insufficient_privilege then null; end;
-  begin perform public.erp_save_bank_account_type(null,'Anonymous',null,false); raise exception 'Anonymous write allowed';
+  begin perform public.erp_save_bank_account_type(null,'Anonymous',null); raise exception 'Anonymous write allowed';
   exception when insufficient_privilege then null; end;
 end $$;
 rollback;

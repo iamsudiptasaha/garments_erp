@@ -34,7 +34,6 @@ export function BillEditor({
   reconciliation = false,
   onSave,
   onDelete,
-  canSave = true,
   canEditFiles,
   onFilesSaved,
   onOpenPlanner,
@@ -101,7 +100,6 @@ export function BillEditor({
     }
     return result;
   });
-  const openedDraft = useRef(draft);
   const [receiptMode, setReceiptMode] = useState(() =>
     page === 'materialReceipts' ? receiptModeFor(draft.header) || 'order' : '',
   );
@@ -210,7 +208,7 @@ export function BillEditor({
               )
             : h('input', {
                 type: f.type || 'text',
-                readOnly: f.readOnly || !canSave,
+                readOnly: f.readOnly,
                 required: f.required !== false,
                 value: value ?? '',
                 min: f.type === 'number' ? 0 : undefined,
@@ -269,7 +267,6 @@ export function BillEditor({
   }
   function submit(e) {
     e.preventDefault();
-    if (!canSave) return;
     try {
       const normalized =
         page === 'bankAccountTypes'
@@ -482,7 +479,12 @@ export function BillEditor({
       ? h(
           'section',
           null,
-          removing && h('p', null, `Remove this ${spec.singular}? Linked records prevent removal.`),
+          removing &&
+            h(
+              'p',
+              null,
+              'Remove this contact category? Categories linked to records cannot be removed.',
+            ),
           attachmentPlan.current?.rows.map(([label, action]) =>
             h('p', { key: label }, label + ' · ' + action),
           ),
@@ -779,20 +781,18 @@ export function BillEditor({
                 {
                   type: 'button',
                   onClick: () => {
-                    if (page === 'bankAccountTypes') setDraft(openedDraft.current);
                     setRemoving(true);
                     setReview(true);
                     setError('');
                   },
                 },
-                page === 'bankAccountTypes' ? 'Remove account type' : 'Remove category',
+                'Remove category',
               ),
-            canSave &&
-              h(
-                'button',
-                { type: 'submit', className: 'primary' },
-                spec.master ? 'Review details →' : 'Review document →',
-              ),
+            h(
+              'button',
+              { type: 'submit', className: 'primary' },
+              spec.master ? 'Review details →' : 'Review document →',
+            ),
           ),
         ),
   );

@@ -80,12 +80,11 @@ export function contactsCommands(client) {
     load: () => rpc('erp_contacts_workspace'),
     loadPurposes: () => rpc('erp_contact_purpose_workspace'),
     loadAccountTypes: () => rpc('erp_bank_account_types'),
-    saveAccountType: (id, { name, updated_at }, remove = false) =>
+    saveAccountType: (id, { name, updated_at }) =>
       rpc('erp_save_bank_account_type', {
         p_id: id ?? null,
         p_name: name,
         p_expected: updated_at ?? null,
-        p_remove: remove,
       }),
     savePurpose: (id, { type, updated_at }) =>
       rpc('erp_save_contact_purpose', {

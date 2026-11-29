@@ -113,14 +113,12 @@ export async function bankAccountTypesWorkflow({
       p_id: saved.id,
       p_name: renamed + ' temporary',
       p_expected: latest.updated_at,
-      p_remove: false,
     })
   ).data;
   const restored = await actor.rpc('erp_save_bank_account_type', {
     p_id: saved.id,
     p_name: renamed,
     p_expected: latest.updated_at,
-    p_remove: false,
   });
   assert.ifError(restored.error);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -176,23 +174,14 @@ export async function bankAccountTypesWorkflow({
     manager.getByRole('table', { name: 'Bank account types', exact: true }),
     renamed,
   ).click();
-  await managerDialog
-    .getByLabel('Account type name')
-    .fill('Unsaved name must not identify a removal');
-  await button(managerDialog, 'Remove account type').click();
-  await expect(managerDialog.getByText(renamed, { exact: true })).toBeVisible();
-  await button(managerDialog, 'Confirm removal').click();
-  await expect(managerDialog.getByRole('alert')).toContainText('linked to bank accounts');
-  await button(managerDialog, 'Back to edit').click();
-  await button(managerDialog, 'Close').click();
-  await button(
-    manager.getByRole('table', { name: 'Bank account types', exact: true }),
-    extra,
-  ).click();
-  await button(managerDialog, 'Remove account type').click();
-  await button(managerDialog, 'Confirm removal').click();
+  await expect(button(managerDialog, 'Remove account type')).toHaveCount(0);
+  await expect(button(managerDialog, 'Remove category')).toHaveCount(0);
+  const linkedName = renamed + ' linked';
+  await managerDialog.getByLabel('Account type name').fill(linkedName);
+  await button(managerDialog, 'Review details →').click();
+  await button(managerDialog, 'Confirm & save').click();
   await expect(managerDialog).toBeHidden();
-  assert.equal((await read(extra)).length, 0);
+  assert.equal((await read(linkedName))[0].id, saved.id);
   await manager.close();
 
   // Reopening a saved Contact preserves its FK and reflects the current type name.
@@ -200,7 +189,8 @@ export async function bankAccountTypesWorkflow({
   await button(page, contactName).click();
   await button(dialog, 'Bank accounts').click();
   await expect(select).toHaveValue(saved.id);
-  await expect(select.getByRole('option', { name: extra, exact: true })).toHaveCount(0);
+  await expect(select.getByRole('option', { name: extra, exact: true })).toHaveCount(1);
+  await expect(select.getByRole('option', { name: linkedName, exact: true })).toHaveCount(1);
   await button(dialog, 'Close').click();
 
   const restricted = await authenticatedContext(viewerSession);
@@ -231,9 +221,8 @@ export async function bankAccountTypesWorkflow({
       p_id: saved.id,
       p_name: renamed,
       p_expected: original.updated_at,
-      p_remove: false,
     };
-    for (const body of [{ ...args, p_id: null }, args, { ...args, p_remove: true }])
+    for (const body of [{ ...args, p_id: null }, args])
       assert.equal((await denied.rpc('erp_save_bank_account_type', body)).error?.code, '42501');
     await db.query(
       'update garments_access.app_role_resource_permission set can_create=true where id=$1',
@@ -255,7 +244,6 @@ export async function bankAccountTypesWorkflow({
           p_id: createdByViewer.id,
           p_name: 'Denied edit',
           p_expected: createdByViewer.updated_at,
-          p_remove: false,
         })
       ).error?.code,
       '42501',
@@ -277,22 +265,14 @@ export async function bankAccountTypesWorkflow({
     await expect(restrictedDialog).toBeHidden();
     const [unused] = await read(restrictedName + ' edited');
     assert.equal(unused.id, createdByViewer.id);
-    await db.query(
-      'update garments_access.app_role_resource_permission set can_edit=false,can_delete=true where id=$1',
-      [grant.rows[0].id],
-    );
-    await viewer.reload();
-    await button(
-      viewer.getByRole('table', { name: 'Bank account types', exact: true }),
-      unused.name,
-    ).click();
-    const vdialog = viewer.getByRole('dialog');
-    await expect(vdialog.getByLabel('Account type name')).toHaveAttribute('readonly', '');
-    await expect(button(vdialog, 'Review details →')).toHaveCount(0);
-    await button(vdialog, 'Remove account type').click();
-    await button(vdialog, 'Confirm removal').click();
-    await expect(vdialog).toBeHidden();
-    assert.equal((await read(unused.name)).length, 0);
+    await expect(button(viewer, 'Remove account type')).toHaveCount(0);
+    const unsupported = await actor.rpc('erp_save_bank_account_type', {
+      p_id: unused.id,
+      p_name: unused.name,
+      p_expected: unused.updated_at,
+      p_remove: true,
+    });
+    assert.equal(unsupported.error?.code, 'PGRST202', 'There must be no deletion RPC signature');
   } finally {
     await db.query('delete from garments_access.app_role_resource_permission where id=$1', [
       grant.rows[0].id,
@@ -314,6 +294,6 @@ export async function bankAccountTypesWorkflow({
     await expect(dialog).toBeHidden();
   }
   console.log(
-    'PASS Bank Account Types real Auth/MFA Chromium: review/cancel/retry, create/edit/delete, persistence, duplicate validation, linked-delete protection, RBAC, Contact draft/lookup refresh and responsive dialogs',
+    'PASS Bank Account Types real Auth/MFA Chromium: review/cancel/retry, create/edit, persistence, duplicate validation, immutable references, no Delete action, RBAC, Contact draft/lookup refresh and responsive dialogs',
   );
 }

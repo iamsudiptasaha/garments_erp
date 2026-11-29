@@ -57,9 +57,9 @@ export function inspectBoundaries({schema,catalogue,policy,functions,links=emplo
    errors.push('Bank account types: unreviewed read boundary');
   if (!save?.includes("has_screen_permission('bankAccountTypes', 'view')") ||
       !save.includes("has_screen_permission('bankAccountTypes', operation)") ||
-      !save.includes('mapping.can_delete') || /\bexecute\b/i.test(save) ||
+      /\bexecute\b/i.test(save) || /\bdelete\s+from\b/i.test(save) ||
       writes(save).some(table => ![accountTypes.writableTable, 'app_activity_log'].includes(table)) ||
-      mapping.length !== 1 || mapping[0].table_name !== accountTypes.writableTable || !mapping[0].can_delete)
+      mapping.length !== 1 || mapping[0].table_name !== accountTypes.writableTable || mapping[0].can_delete)
    errors.push('Bank account types: unreviewed write boundary');
  }
  const purpose = policy.contactPurpose;

@@ -81,7 +81,7 @@
     "readFunction": "garments_erp.bank_account_types",
     "saveFunction": "garments_erp.save_bank_account_type",
     "writableTable": "bank_account_type",
-    "scope": "Manage the shared account-type name only, with independent view/create/edit/delete permission and physical operation ceilings. Contacts bank viewers may read lookup options. Preserve the Contact bank FK; reject referenced deletes, blank names, normalized duplicates and stale revisions. Activity records are server-owned."
+    "scope": "Manage the shared account-type name only, with independent view/create/edit permission and physical operation ceilings. Contacts bank viewers may read lookup options. Preserve the Contact bank FK; provide no delete operation; reject blank names, normalized duplicates and stale revisions. Activity records are server-owned."
   },
   "contactPurpose": {
     "permissionScreen": "contactCategories",

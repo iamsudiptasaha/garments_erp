@@ -130,7 +130,6 @@ export const miscellaneousPages = {
   },
   bankAccountTypes: {
     ...base,
-    permissionActions: ['view', 'create', 'edit', 'delete', 'format', 'export', 'print'],
     title: 'Bank account types',
     singular: 'bank account type',
     newLabel: '+ Add account type',

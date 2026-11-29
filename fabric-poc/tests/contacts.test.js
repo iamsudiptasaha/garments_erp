@@ -125,21 +125,10 @@ test('bank account type commands preserve IDs and revisions and propagate failur
   assert.deepEqual(await commands.loadAccountTypes(), [row]);
   await commands.saveAccountType(null, { name: 'Current' });
   await commands.saveAccountType(row.id, row);
-  await commands.saveAccountType(row.id, row, true);
   assert.deepEqual(calls, [
     ['erp_bank_account_types', undefined],
-    [
-      'erp_save_bank_account_type',
-      { p_id: null, p_name: 'Current', p_expected: null, p_remove: false },
-    ],
-    [
-      'erp_save_bank_account_type',
-      { p_id: row.id, p_name: 'Savings', p_expected: row.updated_at, p_remove: false },
-    ],
-    [
-      'erp_save_bank_account_type',
-      { p_id: row.id, p_name: 'Savings', p_expected: row.updated_at, p_remove: true },
-    ],
+    ['erp_save_bank_account_type', { p_id: null, p_name: 'Current', p_expected: null }],
+    ['erp_save_bank_account_type', { p_id: row.id, p_name: 'Savings', p_expected: row.updated_at }],
   ]);
   const denied = contactsCommands({
     rpc: async () => ({ error: { message: 'Permission required' } }),
