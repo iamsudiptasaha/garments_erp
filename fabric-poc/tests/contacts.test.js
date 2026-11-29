@@ -111,3 +111,39 @@ test('primary swaps save atomically and false defaults do not populate an empty 
   blank.sections.contact_bank_account = [{ primary_bank_account: false }];
   assert.equal(saveContact(data, blank).contact_items.length, data.contact_items.length);
 });
+
+test('bank account type commands preserve IDs and revisions and propagate failures', async () => {
+  const { contactsCommands } = await import('../src/miscellaneous/live.js');
+  const calls = [];
+  const row = { id: '9007199254740993', name: 'Savings', updated_at: '2026-11-29T10:00:00Z' };
+  const commands = contactsCommands({
+    rpc: async (name, args) => {
+      calls.push([name, args]);
+      return { data: name === 'erp_bank_account_types' ? [row] : row };
+    },
+  });
+  assert.deepEqual(await commands.loadAccountTypes(), [row]);
+  await commands.saveAccountType(null, { name: 'Current' });
+  await commands.saveAccountType(row.id, row);
+  await commands.saveAccountType(row.id, row, true);
+  assert.deepEqual(calls, [
+    ['erp_bank_account_types', undefined],
+    [
+      'erp_save_bank_account_type',
+      { p_id: null, p_name: 'Current', p_expected: null, p_remove: false },
+    ],
+    [
+      'erp_save_bank_account_type',
+      { p_id: row.id, p_name: 'Savings', p_expected: row.updated_at, p_remove: false },
+    ],
+    [
+      'erp_save_bank_account_type',
+      { p_id: row.id, p_name: 'Savings', p_expected: row.updated_at, p_remove: true },
+    ],
+  ]);
+  const denied = contactsCommands({
+    rpc: async () => ({ error: { message: 'Permission required' } }),
+  });
+  await assert.rejects(denied.loadAccountTypes(), /Permission required/);
+  await assert.rejects(denied.saveAccountType(row.id, row), /Permission required/);
+});

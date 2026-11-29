@@ -1,3 +1,4 @@
+import { bankAccountTypesWorkflow } from './bank-account-types-browser.mjs';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { totp } from './billing-totp.mjs';
@@ -1899,6 +1900,7 @@ async function contactPurposeWorkflow() {
   );
 }
 
+const accountTypesOnly = process.argv.includes('--bank-account-types');
 const purposeOnly = process.argv.includes('--contact-purpose');
 const plannerOnly = process.argv.includes('--fabric-planner');
 const photoOnly = process.argv.includes('--employee-profile');
@@ -1918,6 +1920,17 @@ try {
   );
   if (plannerOnly) await fabricPlannerWorkflow();
   if (purposeOnly) await contactPurposeWorkflow();
+  if (accountTypesOnly)
+    await bankAccountTypesWorkflow({
+      page,
+      db,
+      actor,
+      denied,
+      context,
+      authenticatedContext,
+      viewerSession,
+      app,
+    });
   if (photoOnly) {
     const target = FILE_TARGETS.find(({ key }) => key === 'employeePhoto');
     await nativeRecordModal(target, await employee());
@@ -1944,7 +1957,9 @@ try {
       }
     }
   }
-  for (const target of modalOnly || photoOnly || plannerOnly || purposeOnly ? [] : FILE_TARGETS) {
+  for (const target of modalOnly || photoOnly || plannerOnly || purposeOnly || accountTypesOnly
+    ? []
+    : FILE_TARGETS) {
     if (selected.size && !selected.has(target.key)) continue;
     let id;
     const create = creation[target.key];

@@ -7,7 +7,15 @@ import { contactSections, contactDraft, saveContact } from './contact-model.js';
 import { changeContactRow } from './primary.js';
 import { optionsFor } from '../fabric/domain.js';
 const h = React.createElement;
-export function ContactEditor({ data, id, onSave, onReload, onClose, can = () => true }) {
+export function ContactEditor({
+  data,
+  id,
+  onSave,
+  onReload,
+  onRefreshAccountTypes,
+  onClose,
+  can = () => true,
+}) {
   const dialog = useRef(null),
     saving = useRef(false),
     reviewed = useRef(null),
@@ -27,6 +35,21 @@ export function ContactEditor({ data, id, onSave, onReload, onClose, can = () =>
   );
   useEffect(() => {
     dialog.current.showModal();
+  }, []);
+  useEffect(() => {
+    if (!onRefreshAccountTypes) return;
+    let active = true;
+    const refresh = () => {
+      void onRefreshAccountTypes().catch((failure) => {
+        if (active) setError('Unable to refresh account types. ' + failure.message);
+      });
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
   function change(fn) {
     setDraft(fn);

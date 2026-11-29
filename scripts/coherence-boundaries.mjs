@@ -47,6 +47,21 @@ export function inspectBoundaries({schema,catalogue,policy,functions,links=emplo
    errors.push('Finished Goods: catalogue write boundary differs from its reviewed contract');
   }
  }
+ const accountTypes = policy.bankAccountTypes;
+ if (accountTypes) {
+  const read = functions.get(accountTypes.readFunction);
+  const save = functions.get(accountTypes.saveFunction);
+  const writes = code => [...(code || '').matchAll(/\b(?:insert\s+into|update|delete\s+from)\s+(?:garments_erp|garments_access|public)\.(\w+)/gi)].map(match => match[1]);
+  const mapping = catalogue.mappings.filter(entry => entry.resource_key === accountTypes.permissionScreen);
+  if (!read?.includes("has_screen_permission('bankAccountTypes', 'view')") || writes(read).length)
+   errors.push('Bank account types: unreviewed read boundary');
+  if (!save?.includes("has_screen_permission('bankAccountTypes', 'view')") ||
+      !save.includes("has_screen_permission('bankAccountTypes', operation)") ||
+      !save.includes('mapping.can_delete') || /\bexecute\b/i.test(save) ||
+      writes(save).some(table => ![accountTypes.writableTable, 'app_activity_log'].includes(table)) ||
+      mapping.length !== 1 || mapping[0].table_name !== accountTypes.writableTable || !mapping[0].can_delete)
+   errors.push('Bank account types: unreviewed write boundary');
+ }
  const purpose = policy.contactPurpose;
  if (purpose) {
   const read = functions.get(purpose.readFunction);

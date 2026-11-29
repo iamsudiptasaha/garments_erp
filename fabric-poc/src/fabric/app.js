@@ -359,7 +359,8 @@ function App({ live, refreshWorkspaceAccess }) {
     [productionError, setProductionError] = useState(''),
     [inventoryError, setInventoryError] = useState(''),
     [contactsError, setContactsError] = useState(''),
-    [contactPurposeError, setContactPurposeError] = useState('');
+    [contactPurposeError, setContactPurposeError] = useState(''),
+    [accountTypesError, setAccountTypesError] = useState('');
   const commands = useMemo(
     () => (live ? liveFabricCommands(getAccessClient(), createVerificationClient) : null),
     [Boolean(live)],
@@ -379,6 +380,7 @@ function App({ live, refreshWorkspaceAccess }) {
   const connectedPage = (key) =>
     key === 'materialContacts' ||
     key === 'contactCategories' ||
+    key === 'bankAccountTypes' ||
     liveFabricPage(key) ||
     liveProductionPage(key) ||
     liveInventoryPage(key);
@@ -387,17 +389,29 @@ function App({ live, refreshWorkspaceAccess }) {
     (live.administrator ||
       Object.entries(live.permissions || {}).some(([key, p]) => check(key) && p.view));
   async function loadLive() {
-    const [fabricResult, productionResult, inventoryResult, contactsResult, purposeResult] =
-      await Promise.allSettled([
-        allowedModule(liveFabricPage) ? commands.load() : {},
-        allowedModule(liveProductionPage) || can('view', 'productionJobs') ? production.load() : {},
-        allowedModule(liveInventoryPage) ? inventory.load() : {},
-        can('view', 'materialContacts') ? contacts.load() : {},
-        can('view', 'contactCategories') ? contacts.loadPurposes() : null,
-      ]);
+    const [
+      fabricResult,
+      productionResult,
+      inventoryResult,
+      contactsResult,
+      purposeResult,
+      accountTypesResult,
+    ] = await Promise.allSettled([
+      allowedModule(liveFabricPage) ? commands.load() : {},
+      allowedModule(liveProductionPage) || can('view', 'productionJobs') ? production.load() : {},
+      allowedModule(liveInventoryPage) ? inventory.load() : {},
+      can('view', 'materialContacts') ? contacts.load() : {},
+      can('view', 'contactCategories') ? contacts.loadPurposes() : null,
+      can('view', 'bankAccountTypes') ? contacts.loadAccountTypes() : null,
+    ]);
     setLiveError(fabricResult.status === 'rejected' ? fabricResult.reason.message : '');
     setContactsError(contactsResult.status === 'rejected' ? contactsResult.reason.message : '');
     setContactPurposeError(purposeResult.status === 'rejected' ? purposeResult.reason.message : '');
+    setAccountTypesError(
+      accountTypesResult.status === 'rejected' ? accountTypesResult.reason.message : '',
+    );
+    const accountTypes =
+      accountTypesResult.status === 'fulfilled' ? accountTypesResult.value : null;
     const contactData = contactsResult.status === 'fulfilled' ? contactsResult.value : {};
     setProductionError(
       productionResult.status === 'rejected' ? productionResult.reason.message : '',
@@ -413,6 +427,7 @@ function App({ live, refreshWorkspaceAccess }) {
     return {
       ...mergeProductionSnapshot(base, { ...stock, employee: [...employees.values()] }),
       ...contactData,
+      ...(accountTypes ? { bank_account_type: accountTypes } : {}),
       contactPurposeRows: purposeResult.status === 'fulfilled' ? purposeResult.value : null,
     };
   }
@@ -576,6 +591,9 @@ function App({ live, refreshWorkspaceAccess }) {
     syncRoute();
     setNotice(live ? liveRecordNotice : 'Local workspace · sample data · no live database writes');
   }
+  const canOpenRecord = () =>
+    can(page === 'materialContacts' ? 'view' : 'edit') ||
+    (page === 'bankAccountTypes' && can('delete'));
   function edit(id) {
     if (live && (!liveReady || !connectedPage(page))) return;
     if (
@@ -588,15 +606,50 @@ function App({ live, refreshWorkspaceAccess }) {
       setNotice('This stock receipt is maintained by its verified dyed fabric bill.');
       return;
     }
-    if (!can(id && page === 'materialContacts' ? 'view' : id ? 'edit' : 'create')) {
+    if (!(id ? canOpenRecord() : can('create'))) {
       setNotice('Your role does not allow this action.');
       return;
     }
-    setEditor({ page, id });
+    setEditor({
+      page,
+      id,
+      accountType:
+        page === 'bankAccountTypes'
+          ? data.bank_account_type.find((row) => row.id === id)
+          : undefined,
+    });
   }
   async function reloadContacts() {
     const snapshot = await contacts.load();
     setState((previous) => ({ ...previous, data: { ...previous.data, ...snapshot } }));
+  }
+  async function reloadAccountTypes() {
+    const bank_account_type = await contacts.loadAccountTypes();
+    setState((previous) => ({
+      ...previous,
+      data: { ...previous.data, bank_account_type },
+    }));
+  }
+  async function saveAccountType(row, remove = false) {
+    if (!can(remove ? 'delete' : row.id ? 'edit' : 'create', 'bankAccountTypes'))
+      throw Error('Your role no longer allows this change.');
+    const saved = await contacts.saveAccountType(row.id, row, remove);
+    setState((previous) => ({
+      ...previous,
+      data: {
+        ...previous.data,
+        bank_account_type: remove
+          ? previous.data.bank_account_type.filter(({ id }) => id !== saved.id)
+          : previous.data.bank_account_type.some(({ id }) => id === saved.id)
+            ? previous.data.bank_account_type.map((entry) =>
+                entry.id === saved.id ? saved : entry,
+              )
+            : [...previous.data.bank_account_type, saved],
+      },
+    }));
+    setSelected(null);
+    setNotice(remove ? 'Bank account type removed.' : 'Bank account type saved to Supabase');
+    return saved.id;
   }
   async function saveLiveContact(document) {
     const { savedBankIds, ...snapshot } = await contacts.save(document);
@@ -617,6 +670,16 @@ function App({ live, refreshWorkspaceAccess }) {
     }
     if (live) {
       if (!liveReady) throw Error('Wait for live data to load.');
+      if (editor.page === 'bankAccountTypes') {
+        const draft = next.bank_account_type.find((entry) =>
+          editor.id
+            ? entry.id === editor.id
+            : !data.bank_account_type.some(({ id }) => id === entry.id),
+        );
+        if (!draft) throw Error('Cannot identify the account type being saved.');
+        const before = editor.accountType;
+        return saveAccountType({ ...before, name: draft.name });
+      }
       if (editor.page === 'contactCategories') {
         const original = data.contact_purpose;
         const draft = next.contact_purpose.find((entry) =>
@@ -1011,7 +1074,7 @@ function App({ live, refreshWorkspaceAccess }) {
             : undefined,
         onOpen: labOverview
           ? setLabProgressId
-          : !spec.readonly && can(page === 'materialContacts' ? 'view' : 'edit')
+          : !spec.readonly && canOpenRecord()
             ? edit
             : undefined,
       });
@@ -1149,11 +1212,13 @@ function App({ live, refreshWorkspaceAccess }) {
       ? contactsError
       : page === 'contactCategories'
         ? contactPurposeError
-        : liveInventoryPage(page)
-          ? inventoryError
-          : liveProductionPage(page)
-            ? productionError
-            : liveError;
+        : page === 'bankAccountTypes'
+          ? accountTypesError
+          : liveInventoryPage(page)
+            ? inventoryError
+            : liveProductionPage(page)
+              ? productionError
+              : liveError;
   function renderFloor() {
     if (live && (!liveReady || productionError))
       return h(
@@ -1521,7 +1586,7 @@ function App({ live, refreshWorkspaceAccess }) {
                                               : '+ New document'),
                                         ),
                                       !spec.readonly &&
-                                        can(page === 'materialContacts' ? 'view' : 'edit') &&
+                                        canOpenRecord() &&
                                         view === 'sheet' &&
                                         h(
                                           'button',
@@ -1536,9 +1601,11 @@ function App({ live, refreshWorkspaceAccess }) {
                                             ? can('edit')
                                               ? 'View/Edit'
                                               : 'View'
-                                            : spec.master
-                                              ? 'Edit selected record'
-                                              : 'Edit selected document',
+                                            : page === 'bankAccountTypes' && !can('edit')
+                                              ? 'Open selected record'
+                                              : spec.master
+                                                ? 'Edit selected record'
+                                                : 'Edit selected document',
                                         ),
                                     ),
                                   page === 'materialStock' &&
@@ -1664,6 +1731,8 @@ function App({ live, refreshWorkspaceAccess }) {
           data: data,
           receiptId: editor.receiptId,
           reconciliation: editor.reconciliation,
+          canSave:
+            editor.page !== 'bankAccountTypes' || can(editor.id ? 'edit' : 'create', editor.page),
           canEditFiles: can('edit', editor.page),
           onFilesSaved: refreshLive,
           onOpenPlanner:
@@ -1672,6 +1741,17 @@ function App({ live, refreshWorkspaceAccess }) {
               : undefined,
           onSave: live && editor.page === 'materialContacts' ? saveLiveContact : saveData,
           onReload: live && editor.page === 'materialContacts' ? reloadContacts : undefined,
+          onRefreshAccountTypes:
+            live && editor.page === 'materialContacts' && can('view', 'contactBankAccounts')
+              ? reloadAccountTypes
+              : undefined,
+          onDelete:
+            live &&
+            editor.page === 'bankAccountTypes' &&
+            editor.id &&
+            can('delete', 'bankAccountTypes')
+              ? () => saveAccountType(editor.accountType, true)
+              : undefined,
           verifiers: live
             ? (data.dyed_bill_verifiers || []).filter((v) => v[editor.id ? 'edit' : 'create'])
             : access.users

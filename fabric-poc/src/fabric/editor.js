@@ -34,6 +34,7 @@ export function BillEditor({
   reconciliation = false,
   onSave,
   onDelete,
+  canSave = true,
   canEditFiles,
   onFilesSaved,
   onOpenPlanner,
@@ -100,6 +101,7 @@ export function BillEditor({
     }
     return result;
   });
+  const openedDraft = useRef(draft);
   const [receiptMode, setReceiptMode] = useState(() =>
     page === 'materialReceipts' ? receiptModeFor(draft.header) || 'order' : '',
   );
@@ -208,7 +210,7 @@ export function BillEditor({
               )
             : h('input', {
                 type: f.type || 'text',
-                readOnly: f.readOnly,
+                readOnly: f.readOnly || !canSave,
                 required: f.required !== false,
                 value: value ?? '',
                 min: f.type === 'number' ? 0 : undefined,
@@ -267,11 +269,17 @@ export function BillEditor({
   }
   function submit(e) {
     e.preventDefault();
+    if (!canSave) return;
     try {
+      const normalized =
+        page === 'bankAccountTypes'
+          ? { ...draft, header: { ...draft.header, name: draft.header.name.trim() } }
+          : draft;
+      if (normalized !== draft) setDraft(normalized);
       if (page === 'materialReceipts' && !receiptMode)
         throw Error('Choose Purchase order or Fabric first.');
       reviewedSave.current =
-        page === 'suppliers' ? saveSupplier(data, supplier) : saveDocument(data, page, draft);
+        page === 'suppliers' ? saveSupplier(data, supplier) : saveDocument(data, page, normalized);
       attachmentPlan.current = attachments.prepare();
       setError('');
       setReview(true);
@@ -474,12 +482,7 @@ export function BillEditor({
       ? h(
           'section',
           null,
-          removing &&
-            h(
-              'p',
-              null,
-              'Remove this contact category? Categories linked to records cannot be removed.',
-            ),
+          removing && h('p', null, `Remove this ${spec.singular}? Linked records prevent removal.`),
           attachmentPlan.current?.rows.map(([label, action]) =>
             h('p', { key: label }, label + ' · ' + action),
           ),
@@ -776,18 +779,20 @@ export function BillEditor({
                 {
                   type: 'button',
                   onClick: () => {
+                    if (page === 'bankAccountTypes') setDraft(openedDraft.current);
                     setRemoving(true);
                     setReview(true);
                     setError('');
                   },
                 },
-                'Remove category',
+                page === 'bankAccountTypes' ? 'Remove account type' : 'Remove category',
               ),
-            h(
-              'button',
-              { type: 'submit', className: 'primary' },
-              spec.master ? 'Review details →' : 'Review document →',
-            ),
+            canSave &&
+              h(
+                'button',
+                { type: 'submit', className: 'primary' },
+                spec.master ? 'Review details →' : 'Review document →',
+              ),
           ),
         ),
   );

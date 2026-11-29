@@ -130,7 +130,7 @@ export const miscellaneousPages = {
   },
   bankAccountTypes: {
     ...base,
-    hiddenNavigation: true,
+    permissionActions: ['view', 'create', 'edit', 'delete', 'format', 'export', 'print'],
     title: 'Bank account types',
     singular: 'bank account type',
     newLabel: '+ Add account type',
@@ -145,6 +145,7 @@ export const miscellaneousPages = {
 const overviewDefaults = {
   materialContacts: ['name', 'is_company', 'gst'],
   contactCategories: ['name', 'uses'],
+  bankAccountTypes: ['name'],
 };
 
 export const miscellaneousOverview = Object.fromEntries(
