@@ -4,14 +4,17 @@ set -euo pipefail
 # stack running. The temporary database and API are separate from that stack's
 # main database and all HTTP requests target loopback.
 cd "$(dirname "$0")/../.."
-container=supabase_db_garments-erp-ci
+export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:55422/postgres}"
+node scripts/ci/assert-test-db.mjs
+container=${ITEM_HIERARCHY_TEST_CONTAINER:-supabase_db_garments-erp-ci}
+source_database=$(node -p "new URL(process.env.TEST_DATABASE_URL).pathname.slice(1)")
 database="billing_review_$$_$(openssl rand -hex 4)"
 created_database=false
 work=$(mktemp -d)
 cleanup() {
   result=$?
   if [[ -n "${auth_id:-}" ]]; then docker rm -f "$auth_id" >/dev/null 2>&1 || true; fi
-  if [[ -n "${rest_id:-}" ]]; then docker stop "$rest_id" >/dev/null 2>&1 || true; fi
+  if [[ -n "${rest_id:-}" ]]; then docker rm -f "$rest_id" >/dev/null 2>&1 || true; fi
   if [[ "$result" != 0 ]]; then tail -c 4800 "$work/replay.log"; fi
   if [[ "$created_database" == true ]]; then
     docker exec "$container" dropdb -U postgres --if-exists "$database" >/dev/null 2>&1 || true
@@ -22,7 +25,7 @@ cleanup() {
 trap cleanup EXIT
 exec 3>"$work/replay.log"
 # ERP Auth triggers depend on application functions installed by the migration replay.
-docker exec "$container" pg_dump -U postgres -d postgres --schema-only -n auth -n storage -n extensions |
+docker exec "$container" pg_dump -U postgres -d "$source_database" --schema-only -n auth -n storage -n extensions |
   awk '!(/^CREATE TRIGGER / && / ON auth.users / && /EXECUTE FUNCTION garments_access[.]/)' > "$work/auth.sql"
 docker exec "$container" createdb -U postgres "$database"
 created_database=true
@@ -64,7 +67,7 @@ SQL
 mkdir -p "$work/supabase/migrations"
 cp "${billing_migrations[@]}" "$work/supabase/migrations/"
 npx --yes supabase@2.122.0 db push --yes --workdir "$work" \
-  --db-url "postgresql://postgres:postgres@127.0.0.1:55422/$database?sslmode=disable" >&3 2>&3
+  --db-url "${TEST_DATABASE_URL%/*}/$database?sslmode=disable" >&3 2>&3
 query <<'SQL'
 do $$
 begin
@@ -100,11 +103,14 @@ SQL
 {
   echo "select set_config('request.jwt.claims','{\"aal\":\"aal2\",\"amr\":[{\"method\":\"password\"}],\"session_id\":\"10000000-0000-4000-8000-000000000001\"}',false);"
   awk '/^do \$\$/{exit} !/^\\set/{print}' database/tests/billing-packing-dispatch.sql
-  echo 'update garments_erp.po_item_piece_per_size set pieces_ordered=3 where po_item_id=982003; insert into garments_erp.task_board_data(production_id) values (982001); insert into garments_erp.job_item_status_list(job_id) values (982001); commit;'
+  echo 'update garments_erp.po_item_piece_per_size set pieces_ordered=3 where po_item_id=982003; set constraints all immediate; commit;'
 } | query
-network=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$container")
+if [[ "${BILLING_TEST_CHALLAN:-0}" == 1 ]]; then
+  { echo 'begin;'; cat database/tests/challan-fixture.sql; echo 'set constraints all immediate; commit;'; } | query
+fi
+network=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$container" | awk '$0!="bridge" && NF {print;exit}')
 billing_jwt_secret=$(openssl rand -hex 32)
-rest_id=$(docker run --rm -d --network "$network" -p 127.0.0.1::3000 \
+rest_id=$(docker run -d --network "$network" -p 127.0.0.1::3000 \
   -e "PGRST_DB_URI=postgres://authenticator:postgres@$container:5432/$database" \
   -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e "PGRST_JWT_SECRET=$billing_jwt_secret" \
   public.ecr.aws/supabase/postgrest:v16.5)
@@ -113,6 +119,11 @@ for i in {1..30}; do
   if curl --silent --fail "http://$rest_host/" >/dev/null; then break; fi
   sleep 1
 done
+if ! curl --silent --fail "http://$rest_host/" >/dev/null; then
+  docker logs "$rest_id" >"$work/rest.log" 2>&1
+  tail -c 3500 "$work/rest.log"
+  exit 1
+fi
 BILLING_TEST_SECRET="$billing_jwt_secret" BILLING_TEST_HOST="$rest_host" node fabric-poc/integration/billing-http.mjs
 
 if [[ "${BILLING_TEST_AUTH:-0}" == 1 ]]; then
@@ -130,7 +141,7 @@ insert into auth.identities(id,user_id,provider_id,provider,identity_data,create
 select gen_random_uuid(),id,id::text,'email',jsonb_build_object('sub',id,'email',email),now(),now()
 from auth.users where email in ('admin@example.invalid','viewer@example.invalid');
 SQL
-  docker exec "$container" pg_dump -U postgres -d postgres --data-only -t auth.schema_migrations |
+  docker exec "$container" pg_dump -U postgres -d "$source_database" --data-only -t auth.schema_migrations |
     docker exec -i "$container" psql -U supabase_admin -d "$database" -v ON_ERROR_STOP=1 >&3 2>&3
   auth_image=$(docker inspect -f '{{.Config.Image}}' supabase_auth_garments-erp-ci)
   auth_id=$(docker run -d --network "$network" -p 127.0.0.1::9999 \
@@ -167,4 +178,10 @@ if [[ "${BILLING_TEST_CHROMIUM:-0}" == 1 ]]; then
     E2E_LOCAL_DIST="$work/browser-dist" E2E_LOCAL_PORT="${E2E_LOCAL_PORT:-18772}" \
     npm --prefix fabric-poc run e2e -- billing-workflow-local.spec.js \
     --output="${BILLING_BROWSER_OUTPUT:-/tmp/garments-billing-workflow}"
+  if [[ "${BILLING_TEST_CHALLAN:-0}" == 1 ]]; then
+    CHALLAN_TEST_REST_HOST="$rest_host" CHALLAN_AUTH_HOST="${auth_host:-}" \
+      CHALLAN_TEST_TOKEN_FILE="$work/auth-browser.json" CHALLAN_TEST_KEY=local-fixture \
+      E2E_LOCAL_DIST="$work/browser-dist" E2E_LOCAL_PORT="${E2E_LOCAL_PORT:-18772}" \
+      npm --prefix fabric-poc run e2e -- challan-live.spec.js --output=/tmp/garments-item-challan-workflow
+  fi
 fi

@@ -27,15 +27,10 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
         part_list_id: data.item_part.find((p) => p.id === v.item_part_id).part_list_id,
       })),
   );
-  const [parents, setParents] = useState(() => {
-    const parts = data.item_part.filter((part) => part.item_id === id);
-    return Object.fromEntries(
-      parts.map((part) => [
-        part.part_list_id,
-        parts.find(({ id }) => id === part.parent_item_part_id)?.part_list_id ?? '',
-      ]),
-    );
-  });
+  const [variants, setVariants] = useState(() => data.variant.filter((v) => v.item_id === id));
+  const [selectedVariant, setSelectedVariant] = useState(
+    () => data.variant.find((v) => v.item_id === id)?.id || '',
+  );
   const [requirements, setRequirements] = useState(() =>
     (data.item_part_fabric || []).filter((f) =>
       data.variant_item.some(
@@ -73,7 +68,7 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
   useEffect(() => {
     dialog.current.showModal();
   }, []);
-  const select = (label, value, rows, change, required = true) =>
+  const select = (label, value, rows, change, required = true, disabled = false) =>
     h(
       'label',
       null,
@@ -84,21 +79,45 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
           'aria-label': label,
           value: value || '',
           required,
+          disabled,
           onChange: (e) => change(e.target.value),
         },
         h('option', { value: '' }, 'Choose\u2026'),
         rows.map(([key, name]) => h('option', { key, value: key }, name)),
       ),
     );
+  const usedPart = (link) =>
+    (data.production_job_counts || []).some(
+      (row) =>
+        row.item_part_id === data.variant_item.find((v) => v.id === link.id)?.item_part_id &&
+        Number(row.jobs) > 0,
+    );
   function submit(e) {
     e.preventDefault();
     try {
       setError('');
-      if (!sizes.length || !links.length) throw Error('Add sizes and at least one variant / part.');
+      if (!sizes.length) throw Error('Add at least one size.');
       if (new Set(sizes.map((s) => s.size_list_id)).size !== sizes.length)
         throw Error('Select each size once.');
       if (new Set(links.map((l) => `${l.variant_id}:${l.part_list_id}`)).size !== links.length)
         throw Error('Select each variant / part combination once.');
+      const missingPart = links.find(
+        (link) => !data.part_list.some((part) => part.id === link.part_list_id),
+      );
+      if (missingPart) {
+        setSelectedVariant(missingPart.variant_id);
+        throw Error('Choose a catalogue type for every Item Part.');
+      }
+      const invalidFabric = requirements.find(
+        (f) => !f.fabric_type_id || !(Number(f.consumption_per_piece_kg) > 0),
+      );
+      if (invalidFabric) {
+        setSelectedVariant(
+          links.find((link) => link.id === invalidFabric.variant_item_id)?.variant_id ||
+            selectedVariant,
+        );
+        throw Error('Choose a fabric and positive kg per piece for every sub-part.');
+      }
       const next = saveDocument(data, 'productionItems', { header, lines: [] });
       const itemId = id || next.item.at(-1).id;
       const oldParts = data.item_part.filter((p) => p.item_id === id);
@@ -106,27 +125,27 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
       const oldLinks = data.variant_item.filter((v) =>
         oldParts.some((p) => p.id === v.item_part_id),
       );
-      const parts = [...new Set(links.map((l) => l.part_list_id))].map(
-        (part) =>
-          oldParts.find((p) => p.part_list_id === part) || {
-            id: crypto.randomUUID(),
-            item_id: itemId,
-            part_list_id: part,
-          },
-      );
-      const byType = new Map(parts.map((part) => [part.part_list_id, part]));
-      const sortedParts = new Map();
-      function addPart(part, pending = new Set()) {
-        if (sortedParts.has(part.id)) return;
-        if (pending.has(part.id)) throw Error('Part parents cannot form a cycle.');
-        const parentType = parents[part.part_list_id];
-        const parent = byType.get(parentType);
-        if (parentType && !parent)
-          throw Error('Keep the parent part or clear its dependent relationship.');
-        if (parent) addPart(parent, new Set([...pending, part.id]));
-        sortedParts.set(part.id, { ...part, parent_item_part_id: parent?.id ?? null });
-      }
-      for (const part of parts) addPart(part);
+      const names = variants.map((v) => v.variant_name.trim());
+      if (!names.length || names.some((n) => !n) || new Set(names).size !== names.length)
+        throw Error('Enter distinct nonblank variant names for this Item.');
+      if (links.some((l) => !variants.some((v) => v.id === l.variant_id)))
+        throw Error('Select an Item variant.');
+      next.variant = [
+        ...data.variant.filter((v) => v.item_id !== id),
+        ...variants.map((v) => ({
+          ...v,
+          item_id: itemId,
+          variant_name: v.variant_name.trim(),
+          share_weight: 1,
+        })),
+      ];
+      const parts = links.map((link) => {
+        const oldLink = oldLinks.find((row) => row.id === link.id);
+        const saved = oldParts.find((part) => part.id === oldLink?.item_part_id);
+        return saved
+          ? { ...saved, part_list_id: link.part_list_id }
+          : { id: crypto.randomUUID(), item_id: itemId, part_list_id: link.part_list_id };
+      });
       const allocations = sizes.map((s) => {
         const pieces = Number(s.pieces);
         if (String(s.pieces).trim() === '' || !Number.isSafeInteger(pieces) || pieces < 0)
@@ -138,7 +157,7 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
           pieces,
         };
       });
-      next.item_part = [...data.item_part.filter((p) => p.item_id !== id), ...sortedParts.values()];
+      next.item_part = [...data.item_part.filter((p) => p.item_id !== id), ...parts];
       next.item_size_list = [
         ...data.item_size_list.filter((s) => s.item_id !== id),
         ...allocations.map(({ pieces: _, ...s }) => s),
@@ -155,8 +174,8 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
       ];
       next.variant_item = [
         ...data.variant_item.filter((v) => !oldLinks.some((r) => r.id === v.id)),
-        ...links.map((l) => {
-          const part = parts.find((p) => p.part_list_id === l.part_list_id);
+        ...links.map((l, i) => {
+          const part = parts[i];
           return {
             id:
               oldLinks.find((r) => r.variant_id === l.variant_id && r.item_part_id === part.id)
@@ -226,26 +245,19 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
         ...links.map((link) => [
           'Variant / part',
           [
-            data.variant.find(({ id }) => id === link.variant_id)?.variant_name ?? link.variant_id,
+            variants.find(({ id }) => id === link.variant_id)?.variant_name ?? link.variant_id,
             data.part_list.find(({ id }) => id === link.part_list_id)?.part,
           ]
             .filter(Boolean)
             .join(' · '),
         ]),
-        ...[...sortedParts.values()].map((part) => [
-          `${data.part_list.find(({ id }) => id === part.part_list_id)?.part} · Parent part`,
-          change(
-            data.part_list.find(
-              ({ id }) =>
-                id ===
-                oldParts.find(
-                  (p) => p.id === oldParts.find((r) => r.id === part.id)?.parent_item_part_id,
-                )?.part_list_id,
-            )?.part,
-            data.part_list.find(({ id }) => id === parents[part.part_list_id])?.part ??
-              'Independent',
-          ),
+        ...variants.map((v) => [
+          'Variant',
+          change(data.variant.find((old) => old.id === v.id)?.variant_name, v.variant_name),
         ]),
+        ...data.variant
+          .filter((v) => v.item_id === id && !variants.some((n) => n.id === v.id))
+          .map((v) => ['Remove variant', v.variant_name]),
         ...Object.entries(checklistColumns).map(([label, key]) => [
           label,
           change(
@@ -258,9 +270,8 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
         reviewRows.push([
           'Fabric sub-part',
           [
-            data.variant.find(
-              (v) => v.id === links.find((l) => l.id === f.variant_item_id)?.variant_id,
-            )?.variant_name,
+            variants.find((v) => v.id === links.find((l) => l.id === f.variant_item_id)?.variant_id)
+              ?.variant_name,
             data.part_list.find(
               (p) => p.id === links.find((l) => l.id === f.variant_item_id)?.part_list_id,
             )?.part,
@@ -297,6 +308,58 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
     } catch (cause) {
       setError(cause.message);
     }
+  }
+  function fabricRows(link) {
+    return h(
+      'section',
+      null,
+      h('h4', null, 'Fabric sub-parts'),
+      h('p', null, 'Consumption in kg per piece. Fabric sub-parts do not create Jobs.'),
+      requirements
+        .filter((f) => f.variant_item_id === link.id)
+        .map((f) =>
+          h(
+            'div',
+            { key: f.id, className: 'fabric-line' },
+            h(FabricRequirementFields, {
+              prefix: `item-component-${f.id}`,
+              row: f,
+              options: fabricOptions,
+              onChange: (row) =>
+                setRequirements(requirements.map((r) => (r.id === f.id ? row : r))),
+            }),
+            h(
+              'button',
+              {
+                type: 'button',
+                onClick: () => setRequirements(requirements.filter((r) => r.id !== f.id)),
+              },
+              'Remove fabric sub-part',
+            ),
+          ),
+        ),
+      h(
+        'button',
+        {
+          type: 'button',
+          onClick: () =>
+            setRequirements([
+              ...requirements,
+              {
+                id: crypto.randomUUID(),
+                variant_item_id: link.id,
+                fabric_type_id: '',
+                sub_part_list_id: null,
+                sub_part_name: '',
+                lab_dip_id: null,
+                consumption_per_piece_kg: '',
+                item_part_fabric_status_id: null,
+              },
+            ]),
+        },
+        'Add fabric sub-part',
+      ),
+    );
   }
   return h(
     'dialog',
@@ -409,122 +472,50 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
       h(
         'section',
         null,
-        h('h3', null, 'Production parts and variants'),
-        h(
-          'p',
-          null,
-          'Create shared variants in Variants, then select them here. Each variant has an equal share.',
-        ),
-        links.map((l, i) =>
+        h('h3', null, 'Item variants'),
+        variants.map((v) =>
           h(
             'div',
-            { className: 'fabric-fields', key: i },
-            select(
-              `Variant ${i + 1}`,
-              l.variant_id,
-              data.variant.map((v) => [v.id, v.variant_name || v.id]),
-              (value) => setLinks(links.map((r, n) => (n === i ? { ...r, variant_id: value } : r))),
-            ),
-            select(
-              `Part ${i + 1}`,
-              l.part_list_id,
-              data.part_list.map((p) => [p.id, p.part]),
-              (value) =>
-                setLinks(links.map((r, n) => (n === i ? { ...r, part_list_id: value } : r))),
-            ),
+            { className: 'fabric-fields', key: v.id },
             h(
-              'button',
-              { type: 'button', onClick: () => setLinks(links.filter((_, n) => n !== i)) },
-              'Remove variant / part',
-            ),
-          ),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            onClick: () =>
-              setLinks([...links, { id: crypto.randomUUID(), variant_id: '', part_list_id: '' }]),
-          },
-          'Add variant / part',
-        ),
-        h(
-          'div',
-          { className: 'fabric-fields' },
-          [...new Set(links.map((link) => link.part_list_id).filter(Boolean))].map((part) => {
-            const name = data.part_list.find(({ id }) => id === part)?.part;
-            const choices = data.part_list
-              .filter(({ id }) => id !== part && links.some((row) => row.part_list_id === id))
-              .map(({ id, part }) => [id, part]);
-            return h(
-              'div',
-              { key: part },
-              select(
-                `Parent of ${name}`,
-                parents[part],
-                choices,
-                (value) => setParents({ ...parents, [part]: value }),
-                false,
-              ),
-            );
-          }),
-        ),
-      ),
-      h(
-        'section',
-        null,
-        h('h3', null, 'Fabric consumption'),
-        h(
-          'p',
-          null,
-          'Fabric sub-parts do not create production jobs. Consumption is kg per planned piece.',
-        ),
-        requirements.map((f, i) =>
-          h(
-            'div',
-            { key: f.id },
-            h(
-              'div',
-              { className: 'fabric-fields' },
-              select(
-                `Sub-part variant / production part ${i + 1}`,
-                f.variant_item_id,
-                links
-                  .filter((l) => l.id)
-                  .map((l) => [
-                    l.id,
-                    `${data.variant.find((v) => v.id === l.variant_id)?.variant_name || 'Variant'} · ${data.part_list.find((p) => p.id === l.part_list_id)?.part || 'Part'}`,
-                  ]),
-                (value) =>
-                  setRequirements(
-                    requirements.map((r) => (r.id === f.id ? { ...r, variant_item_id: value } : r)),
-                  ),
-              ),
-            ),
-            h(FabricRequirementFields, {
-              prefix: `item-component-${f.id}`,
-              row: f,
-              options: fabricOptions,
-              onChange: (row) =>
-                setRequirements(requirements.map((r) => (r.id === f.id ? row : r))),
-            }),
-            h(
-              'p',
+              'label',
               null,
-              'Saved status: ',
-              fabricOptions.statuses.find(
-                ([id]) =>
-                  id ===
-                  (data.fabric_requirement_statuses || []).find((r) => r.id === f.id)?.status_id,
-              )?.[1] || 'Not ordered',
+              'Variant name',
+              h('input', {
+                name: `variant-${v.id}`,
+                required: true,
+                value: v.variant_name,
+                onChange: (e) =>
+                  setVariants(
+                    variants.map((row) =>
+                      row.id === v.id ? { ...row, variant_name: e.target.value } : row,
+                    ),
+                  ),
+              }),
             ),
             h(
               'button',
               {
                 type: 'button',
-                onClick: () => setRequirements(requirements.filter((r) => r.id !== f.id)),
+                onClick: () => setSelectedVariant(v.id),
+                'aria-pressed': selectedVariant === v.id,
               },
-              'Remove fabric sub-part',
+              'Open variant',
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                onClick: () => {
+                  if (links.some((l) => l.variant_id === v.id)) {
+                    setError('Remove the variant’s parts and fabric sub-parts first.');
+                    return;
+                  }
+                  setVariants(variants.filter((row) => row.id !== v.id));
+                  if (selectedVariant === v.id) setSelectedVariant('');
+                },
+              },
+              'Remove variant',
             ),
           ),
         ),
@@ -532,23 +523,65 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
           'button',
           {
             type: 'button',
-            disabled: !links.length,
-            onClick: () =>
-              setRequirements([
-                ...requirements,
+            onClick: () => {
+              const v = { id: crypto.randomUUID(), variant_name: '', share_weight: 1 };
+              setVariants([...variants, v]);
+              setSelectedVariant(v.id);
+            },
+          },
+          'Add variant',
+        ),
+        h(
+          'h3',
+          null,
+          'Item Parts · ' +
+            (variants.find((v) => v.id === selectedVariant)?.variant_name || 'Select a variant'),
+        ),
+        links.map(
+          (l, i) =>
+            l.variant_id === selectedVariant &&
+            h(
+              'div',
+              { className: 'fabric-line', key: l.id },
+              select(
+                `Part ${i + 1}`,
+                l.part_list_id,
+                data.part_list.map((p) => [p.id, p.part]),
+                (value) =>
+                  setLinks(links.map((r, n) => (n === i ? { ...r, part_list_id: value } : r))),
+                true,
+                usedPart(l),
+              ),
+              h(
+                'button',
                 {
-                  id: crypto.randomUUID(),
-                  variant_item_id: links[0]?.id,
-                  fabric_type_id: '',
-                  sub_part_list_id: null,
-                  sub_part_name: '',
-                  lab_dip_id: null,
-                  consumption_per_piece_kg: '',
-                  item_part_fabric_status_id: null,
+                  type: 'button',
+                  disabled: usedPart(l),
+                  onClick: () => {
+                    if (requirements.some((f) => f.variant_item_id === l.id)) {
+                      setError('Remove fabric sub-parts first.');
+                      return;
+                    }
+                    setLinks(links.filter((_, n) => n !== i));
+                  },
                 },
+                'Remove Item Part',
+              ),
+              fabricRows(l),
+            ),
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            disabled: !selectedVariant,
+            onClick: () =>
+              setLinks([
+                ...links,
+                { id: crypto.randomUUID(), variant_id: selectedVariant, part_list_id: '' },
               ]),
           },
-          'Add fabric sub-part',
+          'Add Item Part',
         ),
       ),
       h(

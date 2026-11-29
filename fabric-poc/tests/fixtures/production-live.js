@@ -28,6 +28,7 @@ export function productionFixture() {
     item: [item],
     item_part: [part],
     production: [production],
+    production_job_counts: [{ item_part_id: part.id, jobs: 1 }],
     job: [job],
     job_item_status_list: [status],
     part_list: [{ id: '22', part: 'Body' }],
@@ -47,21 +48,21 @@ export function productionFixture() {
     ],
     flags_list: [{ id: '81', name: 'Rush' }],
     production_checklist: [],
-    item_size_list: [{ id: '91', item_id: item.id, size_list_id: '92' }],
-    size_list: [{ id: '92', size: 'M', sort_order: 1 }],
-    item_cut_ratio: [{ id: '93', item_size_list_id: '91', pieces: 100 }],
-    variant: [
-      { id: '101', variant_name: 'Navy', share_weight: 1 },
-      { id: '102', variant_name: 'Ivory', share_weight: 1 },
+    item_size_list: [
+      { id: '91', item_id: item.id, size_list_id: '92' },
+      { id: '94', item_id: item.id, size_list_id: '95' },
     ],
-    variant_item: [
-      { id: '111', item_part_id: part.id, variant_id: '101' },
-      { id: '112', item_part_id: part.id, variant_id: '102' },
+    size_list: [
+      { id: '92', size: 'M', sort_order: 1 },
+      { id: '95', size: 'L', sort_order: 2 },
     ],
-    variant_item_per_job: [
-      { id: '121', variant_item_id: '111', job_id: job.id },
-      { id: '122', variant_item_id: '112', job_id: job.id },
+    item_cut_ratio: [
+      { id: '93', item_size_list_id: '91', pieces: 50 },
+      { id: '96', item_size_list_id: '94', pieces: 50 },
     ],
+    variant: [{ id: '101', item_id: item.id, variant_name: 'Navy', share_weight: 1 }],
+    variant_item: [{ id: '111', item_part_id: part.id, variant_id: '101' }],
+    variant_item_per_job: [{ id: '121', variant_item_id: '111', job_id: job.id }],
     stage_pieces: [
       {
         id: '131',
@@ -72,8 +73,8 @@ export function productionFixture() {
       },
       {
         id: '132',
-        variant_item_per_job_id: '122',
-        item_size_list_id: '91',
+        variant_item_per_job_id: '121',
+        item_size_list_id: '94',
         pieces_stock_in: 50,
         pieces_stock_out: 0,
       },

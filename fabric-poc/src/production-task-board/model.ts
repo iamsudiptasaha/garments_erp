@@ -78,6 +78,9 @@ type Attempt = {
   abandoned?: boolean;
 };
 export type Task = {
+  productionId?: string;
+  itemReference?: [string, string][];
+  fabricDetails?: string[];
   id: string;
   name: string;
   style: string;

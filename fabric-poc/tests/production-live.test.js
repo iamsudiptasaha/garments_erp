@@ -10,7 +10,8 @@ import { liveProductionPage } from '../src/production-task-board/live-contract.j
 import { productionFixture } from './fixtures/production-live.js';
 test('live projection uses production ownership, safe IDs, current status and exact quantity IDs', () => {
   const task = productionTasks(productionFixture())[0];
-  assert.equal(task.id, '31');
+  assert.equal(task.id, '21');
+  assert.equal(task.productionId, '31');
   assert.equal(task.itemId, '9007199254740993');
   assert.equal(task.status, 'In process');
   assert.equal(task.pieces, 100);
@@ -99,17 +100,19 @@ test('server rejection propagates and never falls back to local saving', async (
   assert.equal(calls, 1);
   await assert.rejects(commands.saveTask(data, old, { ...old, priority: 'High' }), /unavailable/);
 });
-test('Items contract excludes shared variants and attachments from setup writes', () => {
+test('Items contract owns variant text and excludes attachment writes', () => {
   const before = productionFixture(),
     after = structuredClone(before);
   after.item[0].image_attachment = '999';
   after.variant[0].variant_name = 'Renamed';
   after.item[0].batch_number = '000456';
   const changes = productionChanges(before, after, 'productionItems');
-  assert.equal(changes.length, 1);
+  assert.equal(changes.length, 2);
   assert.equal(changes[0].table, 'item');
   assert.equal(changes[0].values.batch_number, '000456');
   assert.ok(!Object.hasOwn(changes[0].values, 'image_attachment'));
+  assert.equal(changes[1].table, 'variant');
+  assert.equal(changes[1].values.variant_name, 'Renamed');
 });
 
 test('Production refresh preserves authorised Fabric contact labels and attachment metadata', () => {
@@ -134,4 +137,25 @@ test('Production refresh preserves authorised Fabric contact labels and attachme
     ['3', '4'],
   );
   assert.deepEqual(merged.item, []);
+});
+
+test('unstarted parts remain rows without fabricated Jobs and keep identity after starting', async () => {
+  const data = productionFixture();
+  const part = data.item_part[0];
+  const before = productionTasks({ ...data, production: [], production_records: [] });
+  assert.equal(before[0].id, part.id);
+  assert.equal(before[0].currentJobId, '');
+  assert.deepEqual(before[0].attempts, []);
+  assert.equal(productionTasks(data)[0].id, before[0].id);
+  await assert.rejects(
+    productionCommands({
+      rpc: () => {
+        throw Error('Unexpected write');
+      },
+    }).saveTask({ ...data, production_records: [] }, before[0], {
+      ...before[0],
+      due: '2026-12-01',
+    }),
+    /not started/,
+  );
 });

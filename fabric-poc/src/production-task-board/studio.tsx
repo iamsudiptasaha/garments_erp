@@ -409,6 +409,15 @@ function Studio({
   const [busy, setBusy] = useState(false);
   async function commitTasks(next: Task[]) {
     if (portal && !portal.canEdit) throw Error('Your role does not allow production edits.');
+    if (
+      portal?.live &&
+      next.some(
+        (t) =>
+          !t.currentJobId &&
+          JSON.stringify(t) !== JSON.stringify(tasks.find((old) => old.id === t.id)),
+      )
+    )
+      throw Error('Start production before editing this Item Part.');
     if (saving.current) throw Error('Wait for the current save to finish.');
     if (portal?.onCommit) {
       saving.current = true;
@@ -459,9 +468,13 @@ function Studio({
   const [drawerTab, setDrawerTab] = useState('Overview');
   const [movement, setMovement] = useState<'advance' | 'rectify' | null>(null);
   const [target, setTarget] = useState('');
-  const [operatorTask, setOperatorTask] = useState(
-    new URLSearchParams(location.search).get('task') || 'production-1',
-  );
+  const [operatorTask, setOperatorTask] = useState(() => {
+    const requested = new URLSearchParams(location.search).get('task') || 'production-1';
+    // Existing floor URLs identify Production; picker state always identifies Item Part.
+    return portal?.live
+      ? portal.tasks.find((task) => task.productionId === requested)?.id || requested
+      : requested;
+  });
   const screen = portal
     ? portal.mode === 'floor'
       ? 'qr'
@@ -563,6 +576,7 @@ function Studio({
   };
   const editable = (t: Task, key: string) => {
     if (key === 'image') return <ItemImage task={t} />;
+    if (portal?.live && !t.currentJobId) return <span>{groupValue(t, key) || '—'}</span>;
     if (t.kind === 'history')
       return (
         <span className="historical-value">
@@ -689,6 +703,7 @@ function Studio({
                 <button
                   className="expand-task"
                   aria-label={`Expand jobs for ${t.id}`}
+                  disabled={!t.attempts.length}
                   aria-expanded={row.getIsExpanded()}
                   onClick={row.getToggleExpandedHandler()}
                 >
@@ -714,7 +729,7 @@ function Studio({
               </button>
               {t.kind !== 'history' && (
                 <span className="subtask-count" title="Historical job attempts">
-                  {t.attempts.length - 1}
+                  {Math.max(0, t.attempts.length - 1)}
                 </span>
               )}
             </div>
@@ -903,7 +918,9 @@ function Studio({
   const kanbanField = config.grouping[0] || 'status';
   const laneNames =
     kanbanField === 'stage'
-      ? stages.filter((stage) => tasks.some((task) => task.stage === stage))
+      ? [...new Set([...stages, ...tasks.map((t) => t.stage)])].filter((stage) =>
+          tasks.some((task) => task.stage === stage),
+        )
       : kanbanField === 'status'
         ? [...statuses]
         : kanbanField === 'priority'
@@ -1021,7 +1038,8 @@ function Studio({
     );
   };
   const operatorCurrent =
-    tasks.find((t) => t.id === operatorTask) || (standalone ? undefined : tasks[0]);
+    tasks.find((t) => t.id === operatorTask) ||
+    (standalone ? undefined : tasks.find((t) => t.currentJobId));
   if ((screen === 'update' || standalone) && !operatorCurrent)
     return (
       <section>
@@ -1647,7 +1665,7 @@ function Studio({
                                     <span>Due {formatDate(task.due)}</span>
                                     <span>
                                       <History size={12} />
-                                      {task.attempts.length - 1} jobs
+                                      {Math.max(0, task.attempts.length - 1)} jobs
                                     </span>
                                   </div>
                                 )}
@@ -2158,9 +2176,9 @@ function Studio({
                     contract needs a separate reviewed change before integration.
                   </li>
                   <li>
-                    <strong>Piece handoff.</strong> First tracked stage allocates planned sizes
-                    equally across variants. Later tracked stages take output from the actual path;
-                    pre-production has no piece tracking.
+                    <strong>Piece handoff.</strong> First tracked stage uses full planned sizes for
+                    each required variant–part. Later tracked stages take output from the actual
+                    path; pre-production has no piece tracking.
                   </li>
                 </ul>
                 <h3>UI work after prototype approval</h3>
@@ -2233,6 +2251,35 @@ function Studio({
             <div className="drawer-body">
               {drawerTab === 'Overview' && (
                 <>
+                  {current.itemReference && (
+                    <>
+                      <div className="drawer-section-label">ITEM / VARIANT / ITEM PART</div>
+                      <div className="detail-fields">
+                        {current.itemReference.map(([label, value]) => (
+                          <label key={label}>
+                            {label}
+                            <span>{value}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {current.fabricDetails && current.fabricDetails.length > 0 && (
+                    <>
+                      <h3 className="detail-subtitle">Fabric sub-parts · consumption only</h3>
+                      {current.fabricDetails.map((value, index) => (
+                        <p className="fine-print" key={index}>
+                          {value}
+                        </p>
+                      ))}
+                    </>
+                  )}
+                  {!current.currentJobId && (
+                    <p role="status">
+                      Production has not started for this Item Part. Use Start production to create
+                      its first Job.
+                    </p>
+                  )}
                   <div className="drawer-section-label">
                     CURRENT JOB{' '}
                     <span>{current.attempts.find((a) => a.id === current.currentJobId)?.code}</span>
@@ -2242,9 +2289,11 @@ function Studio({
                       Current stage
                       <select
                         aria-label="Current stage"
+                        disabled={!current.currentJobId}
                         value={current.stage}
                         onChange={(e) => chooseStage(e.target.value)}
                       >
+                        {!current.currentJobId && <option value="Not started">Not started</option>}
                         {stages
                           .filter(
                             (stage, i) =>
@@ -2260,21 +2309,29 @@ function Studio({
                     </label>
                     <label>
                       Job status
-                      <EditCell
-                        label="Detail job status"
-                        value={current.status}
-                        options={statuses}
-                        onChange={(v) => patchTask(current.id, { status: v as Task['status'] })}
-                      />
+                      {!current.currentJobId ? (
+                        <span>{current.status}</span>
+                      ) : (
+                        <EditCell
+                          label="Detail job status"
+                          value={current.status}
+                          options={statuses}
+                          onChange={(v) => patchTask(current.id, { status: v as Task['status'] })}
+                        />
+                      )}
                     </label>
                     <label>
                       Due date
-                      <EditCell
-                        label="Detail due date"
-                        type="date"
-                        value={current.due}
-                        onChange={(v) => patchTask(current.id, { due: v })}
-                      />
+                      {!current.currentJobId ? (
+                        <span>—</span>
+                      ) : (
+                        <EditCell
+                          label="Detail due date"
+                          type="date"
+                          value={current.due}
+                          onChange={(v) => patchTask(current.id, { due: v })}
+                        />
+                      )}
                     </label>
                     <label>
                       Job worker<span>{current.worker}</span>
@@ -2321,6 +2378,7 @@ function Studio({
                     Assignees <Avatars names={current.assignees} />
                   </h3>
                   <Select
+                    isDisabled={!current.currentJobId}
                     unstyled
                     className="task-assignee-picker"
                     isMulti
@@ -2349,6 +2407,7 @@ function Studio({
                         {field}
                         <select
                           aria-label={field}
+                          disabled={!current.currentJobId}
                           value={current.checklist?.[field] || 'Yet to start'}
                           onChange={(e) =>
                             setTasks((all) =>
@@ -2384,6 +2443,7 @@ function Studio({
                       <label key={flag} className={current.flags.includes(flag) ? 'checked' : ''}>
                         <input
                           type="checkbox"
+                          disabled={!current.currentJobId}
                           checked={current.flags.includes(flag)}
                           onChange={(e) =>
                             patchTask(current.id, {

@@ -2,10 +2,11 @@
 # Populated replay of the reviewed migration. Fixed local container/database only.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-export TEST_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:55422/postgres'
+export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:55422/postgres}"
 node scripts/ci/assert-test-db.mjs
-container=supabase_db_garments-erp-ci
+container=${ITEM_HIERARCHY_TEST_CONTAINER:-supabase_db_garments-erp-ci}
 database=erp_ci_production_migration
+source_database=$(node -p "new URL(process.env.TEST_DATABASE_URL).pathname.slice(1)")
 migration=supabase/migrations/20261105135706_production_hub_and_review_ownership.sql
 work=$(mktemp -d)
 cleanup() {
@@ -17,7 +18,7 @@ cleanup() {
 }
 trap cleanup EXIT
 # ERP Auth triggers depend on application functions installed by the migration replay.
-docker exec "$container" pg_dump -U postgres -d postgres --schema-only -n auth -n storage -n extensions |
+docker exec "$container" pg_dump -U postgres -d "$source_database" --schema-only -n auth -n storage -n extensions |
   awk '!(/^CREATE TRIGGER / && / ON auth.users / && /EXECUTE FUNCTION garments_access[.]/)' > "$work/auth.sql"
 docker exec "$container" createdb -U postgres "$database"
 created_database=true

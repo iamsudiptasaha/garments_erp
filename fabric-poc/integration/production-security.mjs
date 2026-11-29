@@ -49,6 +49,18 @@ try {
       [item, partType],
     )
   ).rows[0].id;
+  const variant = (
+    await c.query(
+      'insert into garments_erp.variant(item_id,variant_name) values($1,$2) returning id',
+      [item, label],
+    )
+  ).rows[0].id;
+  const association = (
+    await c.query(
+      'insert into garments_erp.variant_item(item_part_id,variant_id) values($1,$2) returning id',
+      [part, variant],
+    )
+  ).rows[0].id;
   const production = (
     await c.query('insert into garments_erp.production(item_part_id) values($1) returning id', [
       part,
@@ -63,6 +75,10 @@ try {
     )
   ).rows[0].id;
   await c.query('insert into garments_erp.job_item_status_list(job_id) values($1)', [source]);
+  await c.query(
+    'insert into garments_erp.variant_item_per_job(job_id,variant_item_id) values($1,$2)',
+    [source, association],
+  );
   await c.query('commit');
   const payload = {
     action: 'advance',

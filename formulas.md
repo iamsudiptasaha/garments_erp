@@ -34,7 +34,7 @@ Sources: [transaction RPCs](supabase/migrations/20261108150000_raw_material_tran
 
 Sources: [cut allocation](fabric-poc/src/production/item-model.js) and [Task Board projection](fabric-poc/src/production-task-board/live.js).
 
-- Allocate the size's cut pieces across variant links. For each link, calculate size pieces × link weight ÷ total weight, then take the floor. Distribute remaining pieces in descending fractional-remainder order, breaking ties by original link order. Allocations sum to the size's input pieces.
+- Each required Variant × Item Part receives the full Item size’s planned cut pieces independently. Do not divide across variants or sum variants as finished Items. Only actual required associations participate; `share_weight = 1` remains mandatory.
 - Live Task Board stage progress displays the zero-based stage index ÷ (stage count − 1) × 100, rounded to a whole percent. With one or fewer stages the stage-based calculation is zero. This indicator measures stage position.
 
 ## Finished Goods, billing and returns
@@ -86,3 +86,11 @@ The billing source changes in the [challan migration](supabase/migrations/202611
 | Peripheral order and storage | Base is Fabrics + Trims and Accessories + Production + After production. Apply overhead, rejection, discount, then profit. Store the entered percentage in `item_costing_item.approved_rate`, interpreted through `item_costing_peripherals_type_id`; peripheral quantity may be null. Overhead, rejection and profit use gross-up, `amount ÷ (1 − percent / 100)`. Discount reduces the amount after rejection by multiplying it by `1 − discount / 100`. Profit uses that discounted amount. | 5% overhead on ₹100 yields ₹105.263157… before rounding. ₹100 after rejection with a 5% discount gives a ₹95 profit base. A 5% profit gross-up then gives ₹100. |
 
 Implementation sources: [costing RPCs](supabase/migrations/20261109105000_item_costing_write.sql) and [stage configuration](supabase/migrations/20261109101000_seed_production_stages.sql). Variant-linked material issues use issued stock units multiplied by the receipt rate per stock unit. The reference piece count is accepted Ready to Dispatch units. Draft reference amounts follow edits to the linked checkout, and finalization captures the reference amount and per-piece rate. Approved amounts remain independent. SQL uses numeric precision through the calculation. The UI formats currency to two decimal places. The [production regression](database/tests/finished-products.sql) covers the limiting part and draft-to-production gate.
+
+## Item Produced and historical pricing
+
+Approved 29 November 2026. `garments_erp.item_completed_matrix(item_id)` is the shared server calculation for new costing drafts, Item Produced choices and receipt validation. For each Item size, take the minimum current Complete Job `stage_pieces.pieces_stock_in / variant.share_weight` across every required `variant_item`; a missing Job, incomplete stage or missing size cell contributes zero. Sum those size minima for a new costing draft’s `completed_units`. Existing drafts returned on retry and finalized costing history are unchanged.
+
+A verified initial declaration may be reduced but cannot exceed eligibility. One receipt per Item remains mandatory. Undeclared completion variance is neither finished stock nor automatically rejection and never changes the finalized costing denominator. Later authorized changes use existing Stock adjustments. Receipt variant names and weights are immutable snapshots.
+
+For a new price version, each constituent Sellable Unit selects one eligible finalized receipt-linked Item Costing. Display combined manufacturing cost as `SUM(selected final_unit_cost × sellable_unit.share_weight)`; the operator enters the selling price. Persist only costing IDs in `sellable_product_price_costing`, never duplicated amounts. New versions do not change old associations. Legacy price versions without evidence retain no fabricated associations.

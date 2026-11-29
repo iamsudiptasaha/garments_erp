@@ -19,6 +19,8 @@ insert into garments_erp.job(id,production_id,stage_id,job_code,latest)
 values (981001,981001,(select id from garments_erp.stage where abbr = 'RTD'),'FT-JOB-1',true),
        (981002,981002,981002,'FT-JOB-2',true);
 
+insert into garments_erp.task_board_data(production_id) values(981001),(981002);
+insert into garments_erp.job_item_status_list(job_id) values(981001),(981002);
 set local role authenticated;
 do $$
 begin
@@ -35,7 +37,8 @@ update garments_erp.job set latest = false where id = 981002;
 insert into garments_erp.job(id,production_id,stage_id,job_code,latest)
 values (981003,981002,(select id from garments_erp.stage where abbr = 'RTD'),'FT-JOB-3',true);
 
-insert into garments_erp.variant(id,variant_name) values (981001,'Costing test variant');
+insert into garments_erp.job_item_status_list(job_id) values(981003);
+insert into garments_erp.variant(id,item_id,variant_name) values (981001,981001,'Costing test variant');
 insert into garments_erp.variant_item(id,item_part_id,variant_id)
 values (981001,981001,981001), (981002,981002,981001);
 insert into garments_erp.variant_item_per_job(id,job_id,variant_item_id)
@@ -189,7 +192,8 @@ begin
   price_type_id := public.erp_create_finished_catalogue_entry('priceTypes', '{"name":"Finished test wholesale"}');
   price_id := public.erp_create_finished_catalogue_entry('prices', jsonb_build_object(
     'product_id', product_id, 'type_id', price_type_id, 'version', 'v1',
-    'price_per_piece', 62.5, 'date', '2026-11-09'
+    'price_per_piece', 62.5, 'date', '2026-11-09',
+    'costings', (select jsonb_agg(jsonb_build_object('sellable_unit_id',u->>'id','item_costing_id',u->'costing_versions'->0->>'id')) from jsonb_array_elements(public.erp_finished_goods_catalogue()->'products') p cross join lateral jsonb_array_elements(p->'components') u where p->>'id'=product_id)
   ));
   catalogue := public.erp_finished_goods_catalogue();
   if not exists (

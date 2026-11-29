@@ -1,0 +1,146 @@
+ITEM HIERARCHY AND ITEM PRODUCED — IMPLEMENTATION REVIEW
+2026-11-29
+
+Scope and base
+Isolated checkout: /tmp/garments-item-implementation-20261129
+Based on current GitHub dev ca094ce9b1c4246bf6aba9670a54a1546593f3c1.
+Existing Fabric ER remediation and subsequent Bank Account Types changes retained.
+Original dirty working checkout and held mockups preserved. No hosted writes,
+push, merge, deployment or release performed. Commit SHA is recorded in git.
+
+Exact new migrations (historical migration files unchanged)
+20261129143925_item_exclusive_hierarchy.sql
+  Item-owned variants, scoped names, exactly one owning variant per flat part;
+  production identity protection, shared Item editor save contract and full
+  planned quantities per required association and size. Retires parent/root
+  behavior while retaining production, Jobs, variant_item and item_part_fabric.
+20261129143926_item_completion_and_snapshots.sql
+  One private completed matrix for new costing drafts, receipt choices and
+  receipt validation. Minimum across required combinations per size, zero for
+  missing evidence. Immutable variant snapshots; one initial receipt, locked
+  evidence, bounded manual declarations and idempotent retry preservation.
+20261129143927_historical_price_costing.sql
+  Atomic, immutable Sellable Unit x price-version costing references; matching
+  Item/product and finalized receipt-linked costing enforced. Legacy prices
+  remain without fabricated references. Existing finalized costing preserved.
+
+UX
+Existing Item editor now owns editable variants, catalogue parts and nested
+fabric consumption. Shared Item sizes/checklist stay Item-owned. Existing
+Task Board visual shell, controls and drawer retained; rows identify Item Parts
+including unstarted parts. Fabric sub-parts remain consumption-only. Legacy
+production QR links resolve once to stable Item Part identity. Finished Goods
+shows completed evidence per variant/part/size and supports bounded lower
+receipt declarations. Price versions select finalized costing per sellable unit.
+No styling framework, dependencies, database services or unrelated UI redesigned.
+
+Verification
+PASS npm --prefix fabric-poc run quality:
+  ownership/coherence (18 tests), unit tests (172), typecheck, lint, formatting,
+  unused-code/duplicate checks and production build.
+PASS CI script unit tests (12); access catalogue (70 resources, 477 mappings).
+PASS full Chromium: 138 passed, 2 opt-in skipped.
+PASS both opt-in real authenticated local browser tests separately: Billing and
+  Challan/Worker Bills. Includes real API, MFA, permissions, stock/dispatch/return
+  and accounting assertions using disposable data.
+PASS complete database CI runner on exact final migrations: SQL security and
+  transaction contracts, Fabric ER and edition/backfill checks, bank type races,
+  six stock races, production serialization, new receipt retry/competing-receipt
+  races, hierarchy/pricing contracts, populated migration checks and dump restore.
+PASS CLI migration ordering and failure/rollback/retry rehearsal on localhost.
+PASS ambiguous populated hierarchy preflight fails atomically; legacy pricing
+  survives with no fabricated costing references.
+PASS git diff whitespace checks and staged-tree pre-commit coherence/unit checks
+  required before the local commit.
+
+Reproducible local commands
+  npm --prefix fabric-poc run quality
+  node --test scripts/ci/*.test.mjs
+  node database/test-access-catalogue.mjs
+  cd fabric-poc && E2E_LOCAL_PORT=18865 npx playwright test --workers=4
+Database requires a fresh, bootstrapped disposable Supabase-compatible database:
+  TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:57334/item_hierarchy_replay
+  ITEM_HIERARCHY_TEST_CONTAINER=garments-item-hierarchy-20261129
+  bash scripts/ci/test-database.sh
+For real Auth browser coverage, initialize the disposable platform Auth metadata
+and roles, then use scripts/ci/test-billing-local.sh with BILLING_TEST_AUTH=1,
+BILLING_TEST_CHROMIUM=1 and BILLING_TEST_CHALLAN=1. No hosted credentials used.
+
+Investigated failures
+A concurrent quality build replaced dist during the initial browser run, causing
+four 404-page failures. All eight tests in affected files passed sequentially;
+then the full stable-build run passed 138 tests. No retries or gates disabled.
+Fresh platform bootstrap initially lacked authenticated Auth-schema grants;
+restoring standard local platform grants fixed the test infrastructure, followed
+by a clean full database replay. Earlier local Auth setup failures were resolved
+before both real backend browser tests passed.
+
+Outstanding rollout constraints and risks
+- Hosted migrations are NOT applied. Release requires a separately approved,
+  reviewed GitHub Actions deployment. GitHub CI has not run for this local commit.
+- Recheck live data at rollout. Migration intentionally refuses orphan/shared
+  variants, nonexclusive parts, production parents, blank or duplicate scoped
+  names. Resolving such data requires explicit review; no automatic splitting or
+  invented historical associations is attempted.
+- Legacy prices have unknown costing references; the UI discloses this rather
+  than fabricating them. Finalized costings and historical billing are preserved.
+- Lower declared quantities leave undeclared variance; they do not create stock
+  or rejection. Existing stock adjustments and single-receipt lifecycle remain.
+- Existing completed-production summary and posted receipt stock are different
+  quantities; this change does not reclassify historical production as stock.
+- Browser fixture screenshots are synthetic data; real Auth/API tests separately
+  cover persisted disposable records. No production-write claim is made.
+- Existing upstream build warnings about dependency use-client directives remain.
+
+Changed file manifest
+database/contracts/ownership.json
+database/tests/attachment-browser-fixture.sql
+database/tests/billing-packing-dispatch.sql
+database/tests/challan-fixture.sql
+database/tests/dyed-bill-verification.sql
+database/tests/dyeing-edition-groups.sql
+database/tests/fabric-er-remediation.sql
+database/tests/finished-products.sql
+database/tests/item-hierarchy-conflict-after.sql
+database/tests/item-hierarchy-conflict-before.sql
+database/tests/item-hierarchy-produced.sql
+database/tests/item-pricing-legacy-after.sql
+database/tests/item-pricing-legacy-before.sql
+database/tests/production-atomic-handover.sql
+database/tests/production-hub-and-review-ownership.sql
+database/tests/production-workspace.sql
+fabric-poc/e2e/challan-live.spec.js
+fabric-poc/e2e/finished-goods-live.spec.js
+fabric-poc/e2e/overview-production.spec.js
+fabric-poc/e2e/production-live.spec.js
+fabric-poc/integration/billing-auth.mjs
+fabric-poc/integration/item-hierarchy.mjs
+fabric-poc/integration/production-security.mjs
+fabric-poc/src/fabric/app.js
+fabric-poc/src/finished-goods/catalogue.js
+fabric-poc/src/finished-goods/stock-form.js
+fabric-poc/src/production-task-board/item-editor.js
+fabric-poc/src/production-task-board/live-contract.js
+fabric-poc/src/production-task-board/live.js
+fabric-poc/src/production-task-board/model.ts
+fabric-poc/src/production-task-board/portal-data.ts
+fabric-poc/src/production-task-board/portal.tsx
+fabric-poc/src/production-task-board/start-production.tsx
+fabric-poc/src/production-task-board/studio.tsx
+fabric-poc/src/production/catalog.js
+fabric-poc/src/production/item-model.js
+fabric-poc/tests/fixtures/production-live.js
+fabric-poc/tests/production-live.test.js
+fabric-poc/tests/production.test.js
+formulas.md
+review-artifacts/item-hierarchy-implementation-2026-11-29.txt
+scripts/ci/assert-test-db.mjs
+scripts/ci/test-billing-local.sh
+scripts/ci/test-database.sh
+scripts/ci/test-edition-backfill.sh
+scripts/ci/test-production-migration.sh
+scripts/ci/test-supabase-release.sh
+scripts/coherence-boundaries.mjs
+supabase/migrations/20261129143925_item_exclusive_hierarchy.sql
+supabase/migrations/20261129143926_item_completion_and_snapshots.sql
+supabase/migrations/20261129143927_historical_price_costing.sql
