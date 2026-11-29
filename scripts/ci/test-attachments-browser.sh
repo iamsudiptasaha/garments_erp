@@ -42,4 +42,5 @@ else
   ATTACHMENT_FILES_SERVICE=http://127.0.0.1:18765 node fabric-poc/integration/attachment-browser.mjs --owning-modal
   ATTACHMENT_FILES_SERVICE=http://127.0.0.1:18765 node fabric-poc/integration/attachment-browser.mjs --fabric-planner
   node fabric-poc/integration/attachment-browser.mjs --contact-purpose
+  node fabric-poc/integration/attachment-browser.mjs --bank-account-types
 fi

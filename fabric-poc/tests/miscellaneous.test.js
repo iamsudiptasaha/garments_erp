@@ -140,4 +140,6 @@ test('new Miscellaneous screens are separately permissioned without automatic Vi
     assert.equal(allowed(access, 'sample-viewer', page, 'view'), false);
     assert.equal(allowed(access, 'sample-accounts', page, 'view'), false);
   }
+  assert.equal(allowed(access, 'owner', 'bankAccountTypes', 'delete'), false);
+  assert.equal(Boolean(pages.bankAccountTypes.hiddenNavigation), false);
 });

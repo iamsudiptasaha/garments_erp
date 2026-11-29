@@ -43,3 +43,14 @@ test('Production setup fields cannot drift from the reviewed backend contract',(
  const functions=sqlFunctions(migration);f.functions.set('garments_access.production_setup_contract',functions.get('garments_access.production_setup_contract').replace('"batch_number"','"invented_field"'));
  assert.ok(inspectBoundaries(f).some(e=>e.includes('Production: backend writable contract differs')));
 });
+
+test('Bank account types cannot write Contacts or enable deletion',()=>{
+ const migration=readFileSync(new URL('../supabase/migrations/20261129143835_bank_account_types.sql',import.meta.url),'utf8');
+ const f=fixture();f.functions=new Map([...f.functions,...sqlFunctions(migration)]);
+ const name=policy.bankAccountTypes.saveFunction;
+ f.functions.set(name,f.functions.get(name)+'; update garments_erp.contact_bank_account set name=$1;');
+ assert.ok(inspectBoundaries(f).some(e=>e.includes('Bank account types: unreviewed write boundary')));
+ f.functions=sqlFunctions(migration);f.catalogue=structuredClone(catalogue);
+ f.catalogue.mappings.find(m=>m.resource_key==='bankAccountTypes').can_delete=true;
+ assert.ok(inspectBoundaries(f).some(e=>e.includes('Bank account types: unreviewed write boundary')));
+});

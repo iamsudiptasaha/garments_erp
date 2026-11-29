@@ -138,6 +138,9 @@ test('navigation disclosures survive refresh, sign-out and separate sessions per
         case 'erp_contact_purpose_workspace':
           json = [];
           break;
+        case 'erp_bank_account_types':
+          json = [];
+          break;
         case 'erp_contacts_workspace':
           json = {
             contacts: [{ id: '11', company_name: 'Navigation fixture contact' }],
@@ -236,6 +239,7 @@ test('navigation disclosures survive refresh, sign-out and separate sessions per
     await expect(disclosure(desktop, 'miscellaneous').getByRole('button')).toHaveText([
       'Contacts',
       'Contact Purpose',
+      'Bank account types',
     ]);
     await expect(disclosure(desktop, 'colours')).toHaveJSProperty('open', true);
     await disclosure(desktop, 'colours').locator('summary').press('Enter');

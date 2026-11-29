@@ -76,6 +76,13 @@
     "writableTables": ["sellable_product", "sellable_unit", "item_in_store_price", "price_type"],
     "referenceTables": ["item", "item_size_list", "size_list", "employee", "item_costing"]
   },
+  "bankAccountTypes": {
+    "permissionScreen": "bankAccountTypes",
+    "readFunction": "garments_erp.bank_account_types",
+    "saveFunction": "garments_erp.save_bank_account_type",
+    "writableTable": "bank_account_type",
+    "scope": "Manage the shared account-type name only, with independent view/create/edit permission and physical operation ceilings. Contacts bank viewers may read lookup options. Preserve the Contact bank FK; provide no delete operation; reject blank names, normalized duplicates and stale revisions. Activity records are server-owned."
+  },
   "contactPurpose": {
     "permissionScreen": "contactCategories",
     "readFunction": "garments_erp.contact_purpose_workspace",

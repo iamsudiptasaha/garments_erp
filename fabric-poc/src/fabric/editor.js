@@ -268,10 +268,15 @@ export function BillEditor({
   function submit(e) {
     e.preventDefault();
     try {
+      const normalized =
+        page === 'bankAccountTypes'
+          ? { ...draft, header: { ...draft.header, name: draft.header.name.trim() } }
+          : draft;
+      if (normalized !== draft) setDraft(normalized);
       if (page === 'materialReceipts' && !receiptMode)
         throw Error('Choose Purchase order or Fabric first.');
       reviewedSave.current =
-        page === 'suppliers' ? saveSupplier(data, supplier) : saveDocument(data, page, draft);
+        page === 'suppliers' ? saveSupplier(data, supplier) : saveDocument(data, page, normalized);
       attachmentPlan.current = attachments.prepare();
       setError('');
       setReview(true);
