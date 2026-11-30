@@ -114,7 +114,7 @@ export const productionPages = {
     title: 'Variants',
     singular: 'variant',
     newLabel: '+ Add variant',
-    subtitle: 'Variant names used by items, jobs and challans',
+    subtitle: 'Item-specific variants. Create and rename variants within their owning Item.',
     entity: 'variant',
     identity: 'variant_name',
     header: [f('variant_name', 'Variant name')],

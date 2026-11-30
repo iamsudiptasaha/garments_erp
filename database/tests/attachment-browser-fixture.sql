@@ -42,6 +42,13 @@ insert into garments_erp.item_size_list (id, item_id, size_list_id) values (9820
 insert into garments_erp.production (id, item_part_id) overriding system value values (982001, 982001);
 insert into garments_erp.job (id, production_id, stage_id, job_code, latest)
 values (982001, 982001, (select id from garments_erp.stage where abbr = 'RTD'), 'BILL-TEST-JOB', true);
+-- Valid Item-owned production evidence for the initial stock receipt.
+insert into garments_erp.variant(id,item_id,variant_name) values(982001,982001,'Billing variant');
+insert into garments_erp.variant_item(id,item_part_id,variant_id) values(982001,982001,982001);
+insert into garments_erp.variant_item_per_job(id,job_id,variant_item_id) values(982001,982001,982001);
+insert into garments_erp.stage_pieces(variant_item_per_job_id,item_size_list_id,pieces_stock_in,pieces_stock_out) values(982001,982001,10,0);
+insert into garments_erp.task_board_data(production_id) values(982001);
+insert into garments_erp.job_item_status_list(job_id) values(982001);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 insert into garments_erp.item_costing (item_id, version, item_costing_status_id, completed_units)
 select 982001, 1, id, 10 from garments_erp.item_costing_status where name = 'draft';
@@ -69,12 +76,11 @@ insert into garments_erp.price_type (id, name) values (982001, 'Billing test pri
 insert into garments_erp.item_in_store_price
   (id, sellable_product_id, price_type_id, version, price)
 values (982001, 982001, 982001, 'Billing v1', 120);
+insert into garments_erp.sellable_product_price_costing(sellable_unit_id,item_costing_id,item_in_store_price_id)
+select u.id,c.id,982001 from garments_erp.sellable_unit u join garments_erp.item_costing c on c.item_id=u.item_id where u.sellable_product_id=982001;
+
 
 insert into garments_erp.gender (id, name) values (982001, 'Billing test gender');
 insert into garments_erp.product_type_list (id, product_type, gender_id)
 values (982001, 'Billing test product type', 982001);
 insert into garments_erp.buyer_list (id, buyer_name) values (982001, 'Billing test buyer');
-
-insert into garments_erp.variant(id,variant_name) values(982001,'Browser variant');
-insert into garments_erp.task_board_data(production_id) values(982001);
-insert into garments_erp.job_item_status_list(job_id) values(982001);

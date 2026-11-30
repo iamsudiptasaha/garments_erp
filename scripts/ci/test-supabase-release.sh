@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-export TEST_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:55422/postgres'
+export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:55422/postgres}"
 node scripts/ci/assert-test-db.mjs
 
-container=supabase_db_garments-erp-ci
+container=${ITEM_HIERARCHY_TEST_CONTAINER:-supabase_db_garments-erp-ci}
 database="cli_release_$$"
 db_url="${TEST_DATABASE_URL%/*}/$database?sslmode=disable"
 project=$(mktemp -d)

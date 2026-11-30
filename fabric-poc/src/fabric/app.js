@@ -284,6 +284,7 @@ function App({ live, refreshWorkspaceAccess }) {
   }, [live]);
   const productionDocumentChanges = useMemo(() => new EventTarget(), [live?.actor]);
   const can = (action, key = page) =>
+    !(key === 'productionDesigns' && action !== 'view') &&
     allowed(
       access,
       actor,

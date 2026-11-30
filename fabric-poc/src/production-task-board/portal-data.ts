@@ -36,7 +36,7 @@ export function portalTasks(data: Data): Task[] {
           (find('size_list', a.size_list_id)?.sort_order || 0) -
           (find('size_list', b.size_list_id)?.sort_order || 0),
       );
-    const pieces: PieceEntry[] = links.flatMap((link, index) =>
+    const pieces: PieceEntry[] = links.flatMap((link) =>
       sizes.map((size) => {
         const planned = Number(
           rows('item_cut_ratio').find((r) => r.item_size_list_id === size.id)?.pieces || 0,
@@ -66,7 +66,7 @@ export function portalTasks(data: Data): Task[] {
             ? Number(currentPiece.pieces_stock_in)
             : last
               ? Number(last.pieces_stock_out)
-              : Math.floor(planned / links.length) + (index < planned % links.length ? 1 : 0),
+              : planned,
           output: '',
         };
       }),
@@ -290,7 +290,7 @@ export function startPortalProduction(data: Data, partId: string, employeeId: st
     verify_employee_id: employeeId,
     latest: true,
   });
-  for (const [i, variant] of variants.entries()) {
+  for (const variant of variants) {
     const link = { id: crypto.randomUUID(), job_id: jobId, variant_item_id: variant.id };
     next.variant_item_per_job.push(link);
     if (tracked)
@@ -303,8 +303,7 @@ export function startPortalProduction(data: Data, partId: string, employeeId: st
           id: crypto.randomUUID(),
           variant_item_per_job_id: link.id,
           item_size_list_id: size.id,
-          pieces_stock_in:
-            Math.floor(count / variants.length) + (i < count % variants.length ? 1 : 0),
+          pieces_stock_in: count,
           pieces_stock_out: 0,
         });
       }

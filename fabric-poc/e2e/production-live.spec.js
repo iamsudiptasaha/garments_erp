@@ -92,7 +92,8 @@ async function liveWorkspace(
       snapshot.stage_pieces.forEach((p) => {
         const v = snapshot.variant_item_per_job.find((v) => v.id === p.variant_item_per_job_id);
         p.pieces_stock_in = payload.pieces.find(
-          (q) => q.variant_item_id === v.variant_item_id,
+          (q) =>
+            q.variant_item_id === v.variant_item_id && q.item_size_list_id === p.item_size_list_id,
         ).pieces_stock_out;
       });
       snapshot.production_records[0].movements = [
@@ -126,7 +127,7 @@ test('live Task Board loads without Fabric permission and saves shared status ac
   await expect(page.getByText('This section is not connected yet')).toHaveCount(0);
   for (const mode of ['List', 'Table', 'Kanban'])
     await page.getByRole('tab', { name: mode, exact: true }).click();
-  await page.getByText('Cotton polo · Body', { exact: true }).first().click();
+  await page.getByText('Cotton polo · Navy · Body', { exact: true }).first().click();
   await page.getByLabel('Detail job status', { exact: true }).selectOption('Complete');
   await expect
     .poll(() => calls.filter((c) => c.name === 'erp_edit_production_task').length)
@@ -177,7 +178,7 @@ test('live Update Tasks sends every variant once, including zero, and permits st
     verified_by: '72',
     pieces: [
       { variant_item_id: '111', item_size_list_id: '91', pieces_stock_out: 0 },
-      { variant_item_id: '112', item_size_list_id: '91', pieces_stock_out: 19 },
+      { variant_item_id: '111', item_size_list_id: '94', pieces_stock_out: 19 },
     ],
   });
   await page.reload();
@@ -203,7 +204,7 @@ test('failed live handover keeps entered numbers and reports the server error', 
     page.getByRole('button', { name: 'Hand over to Printing', exact: true }),
   ).toBeEnabled();
 });
-test('live Items selects shared variants and persists batch number through the setup command', async ({
+test('live Items edits owned variants and persists batch number through the setup command', async ({
   page,
 }) => {
   const { calls } = await liveWorkspace(page);
@@ -217,7 +218,7 @@ test('live Items selects shared variants and persists batch number through the s
     .click();
   await expect(page.getByRole('heading', { name: 'Edit item', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upload item image' })).toBeVisible();
-  await expect(page.getByLabel('Variant 1', { exact: true })).toHaveValue('101');
+  await expect(page.getByLabel('Variant name', { exact: true })).toHaveValue('Navy');
   await page.getByLabel('Batch number', { exact: true }).fill('000987');
   await page.getByRole('button', { name: 'Review item', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm save' }).click();
@@ -357,4 +358,142 @@ test('Job statuses restores existing account preferences across browsers and iso
   } finally {
     await Promise.all([first.close(), second.close(), other.close()]);
   }
+});
+
+test('Item owns editable variants and nested catalogue parts and fabric consumption', async ({
+  page,
+}, testInfo) => {
+  const { snapshot, calls } = await liveWorkspace(page);
+  snapshot.fabric_type = [{ id: '201', name: 'Cotton jersey' }];
+  snapshot.sub_part_list = [{ id: '202', part: 'Main fabric' }];
+  snapshot.item_part_fabric = [];
+  snapshot.item_part_fabric_status = [];
+  await page.goto('/fabric.html?live=1#productionItems');
+  await page
+    .getByRole('table', { name: 'Items', exact: true })
+    .getByRole('row')
+    .nth(1)
+    .getByRole('button')
+    .first()
+    .click();
+  await page.getByLabel('Variant name', { exact: true }).fill('Royal Navy');
+  await page.getByRole('button', { name: 'Add variant', exact: true }).click();
+  await page.getByLabel('Variant name', { exact: true }).nth(1).fill('Black');
+  await page.getByRole('button', { name: 'Add Item Part', exact: true }).click();
+  await page.getByRole('button', { name: 'Open variant', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Review item', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Choose a catalogue type for every Item Part.');
+  await page.getByLabel('Part 2', { exact: true }).selectOption('22');
+  const part = page
+    .locator('.production-editor .fabric-line')
+    .filter({ has: page.getByLabel('Part 2', { exact: true }) })
+    .first();
+  await part.getByRole('button', { name: 'Add fabric sub-part', exact: true }).click();
+  await part.getByLabel('Sub-part type', { exact: true }).selectOption('202');
+  await part.getByLabel('Sub-part name', { exact: true }).fill('Body panels');
+  await part.getByLabel('Fabric type', { exact: true }).selectOption('201');
+  await part.getByLabel('Consumption per piece · kg', { exact: true }).fill('0.185');
+  await expect(
+    page.getByText(/Parent Item Part|Make Root Part|Associate shared variant/),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath('item-variant-part-fabric.png'),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = await page.locator('dialog.production-editor').boundingBox();
+  expect(box.width).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: testInfo.outputPath('item-mobile.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole('button', { name: 'Review item', exact: true }).click();
+  expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(0);
+  await expect(page.getByText('Black · Body · Body panels', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to edit', exact: true }).click();
+  await expect(page.getByLabel('Consumption per piece · kg', { exact: true })).toHaveValue('0.185');
+  await page.getByRole('button', { name: 'Review item', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
+  await expect
+    .poll(() => calls.filter((c) => c.name === 'erp_save_production_setup').length)
+    .toBe(1);
+  const changes = calls.find((c) => c.name === 'erp_save_production_setup').args.p_changes;
+  expect(changes.filter((c) => c.table === 'variant')).toHaveLength(2);
+  expect(
+    changes.find((c) => c.table === 'variant' && c.values.variant_name === 'Black').values.item_id,
+  ).toBe(snapshot.item[0].id);
+  expect(changes.filter((c) => c.table === 'item_part')).toHaveLength(1);
+  expect(changes.find((c) => c.table === 'item_part_fabric').values.consumption_per_piece_kg).toBe(
+    0.185,
+  );
+  expect(changes.some((c) => Object.hasOwn(c.values || {}, 'parent_item_part_id'))).toBe(false);
+});
+
+test('unstarted production parts stay visible in every existing Board view', async ({
+  page,
+}, testInfo) => {
+  const { snapshot, calls } = await liveWorkspace(page);
+  snapshot.variant.push({
+    id: '102',
+    item_id: snapshot.item[0].id,
+    variant_name: 'Black',
+    share_weight: 1,
+  });
+  snapshot.item_part.push({ id: '23', item_id: snapshot.item[0].id, part_list_id: '22' });
+  snapshot.variant_item.push({ id: '112', item_part_id: '23', variant_id: '102' });
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  for (const mode of ['List', 'Table', 'Kanban']) {
+    await page.getByRole('tab', { name: mode, exact: true }).click();
+    await expect(
+      page.getByText('Cotton polo · Black · Body', { exact: false }).first(),
+    ).toBeVisible();
+  }
+  await page.getByText('Cotton polo · Black · Body', { exact: false }).first().click();
+  await expect(
+    page.getByText('Production has not started for this Item Part.', { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Current stage', exact: true })).toBeDisabled();
+  await expect(page.getByRole('combobox', { name: 'Current stage', exact: true })).toHaveValue(
+    'Not started',
+  );
+  await page.screenshot({
+    path: testInfo.outputPath('board-unstarted-detail.png'),
+    fullPage: true,
+  });
+  expect(
+    calls.some((c) => ['erp_move_production', 'erp_edit_production_task'].includes(c.name)),
+  ).toBe(false);
+});
+
+test('legacy Production QR IDs cannot collide with Item Part picker IDs', async ({ page }) => {
+  const { snapshot } = await liveWorkspace(page);
+  const part = { id: '31', item_id: snapshot.item[0].id, part_list_id: '22' };
+  const production = { id: '32', item_part_id: part.id };
+  const job = { ...snapshot.job[0], id: '42', production_id: production.id, job_code: 'CUT/0002' };
+  const status = { ...snapshot.job_item_status_list[0], id: '52', job_id: job.id };
+  snapshot.item_part.push(part);
+  snapshot.production.push(production);
+  snapshot.job.push(job);
+  snapshot.job_item_status_list.push(status);
+  snapshot.variant.push({
+    id: '102',
+    item_id: part.item_id,
+    variant_name: 'Black',
+    share_weight: 1,
+  });
+  snapshot.variant_item.push({ id: '112', item_part_id: part.id, variant_id: '102' });
+  snapshot.variant_item_per_job.push({ id: '122', variant_item_id: '112', job_id: job.id });
+  snapshot.production_records.push({
+    ...snapshot.production_records[0],
+    production,
+    item_part: part,
+    jobs: [job],
+    statuses: [status],
+    current_path: [job.id],
+    revision: 'revision-2',
+  });
+  await page.goto('/fabric.html?live=1&floor=1&task=31#productionUpdateTaskStatus');
+  await expect(page.locator('.operator-context')).toContainText('Navy');
+  await page.goto('/fabric.html?live=1#productionUpdateTaskStatus');
+  await page.getByRole('combobox', { name: 'Design / task', exact: true }).fill('Black');
+  await page.getByRole('option', { name: /Cotton polo · Black · Body/ }).click();
+  await expect(page.locator('.operator-context')).toContainText('Black');
 });

@@ -38,23 +38,14 @@ begin
  insert into garments_erp.part_list(part) values('Planner body') returning id into body_type;
  insert into garments_erp.part_list(part) values('Planner sleeve') returning id into sleeve_type;
  insert into garments_erp.item_part(item_id,part_list_id) values(style,body_type) returning id into body;
- insert into garments_erp.item_part(item_id,part_list_id,parent_item_part_id)
- values(style,sleeve_type,body) returning id into sleeve;
- begin
-  update garments_erp.item_part set parent_item_part_id=sleeve where id=body;
-  raise exception 'TEST accepted cyclic part';
- exception when check_violation then null;end;
- begin
-  insert into garments_erp.production(item_part_id) values(sleeve);
-  raise exception 'TEST accepted dependent production';
- exception when check_violation then null;end;
+ insert into garments_erp.item_part(item_id,part_list_id) values(style,sleeve_type) returning id into sleeve;
  insert into garments_erp.size_list(size) values('Planner size') returning id into size_type;
  insert into garments_erp.item_size_list(item_id,size_list_id) values(style,size_type) returning id into size;
  insert into garments_erp.item_cut_ratio(item_size_list_id,pieces) values(size,10);
- insert into garments_erp.variant(variant_name) values('Planner variant') returning id into variant;
+ insert into garments_erp.variant(item_id,variant_name) values(style,'Planner variant') returning id into variant;
  insert into garments_erp.variant_item(item_part_id,variant_id,lab_dip_id)
  values(body,variant,lab) returning id into body_variant;
- insert into garments_erp.variant(variant_name) values('Sleeve variant') returning id into sleeve_design;
+ insert into garments_erp.variant(item_id,variant_name) values(style,'Sleeve variant') returning id into sleeve_design;
  insert into garments_erp.variant_item(item_part_id,variant_id,lab_dip_id)
  values(sleeve,sleeve_design,lab) returning id into sleeve_variant;
  insert into garments_erp.item_part_fabric(variant_item_id,fabric_type_id,lab_dip_id,consumption_per_piece_kg)
@@ -70,8 +61,8 @@ begin
  claims:=jsonb_build_object('sub',actor,'aal','aal2','session_id','10000000-0000-4000-8000-000000000001','amr',jsonb_build_array(jsonb_build_object('method','password','timestamp',extract(epoch from now()))));
  perform set_config('request.jwt.claim.sub',actor::text,true);perform set_config('request.jwt.claims',claims::text,true);
  if not exists(select 1 from jsonb_array_elements(public.erp_fabric_planner_snapshot()->'variants') v
-   where v->>'id'=sleeve_variant::text and v->>'parent_id'=body::text)
- then raise exception 'TEST planner RPC lost dependent part';end if;
+   where v->>'id'=sleeve_variant::text and not v ? 'parent_id')
+ then raise exception 'TEST planner RPC lost flat part';end if;
  perform public.erp_save_fabric_requirement(sleeve_requirement,sleeve_variant,
   (select garments_erp.fabric_json('item_part_fabric',to_jsonb(f)) from garments_erp.item_part_fabric f where id=sleeve_requirement),
   jsonb_build_object('fabric_type_id',fabric,'lab_dip_id',lab,'consumption_per_piece_kg',0.4));
@@ -135,7 +126,7 @@ begin
     and r.raw_material_purchase_order_item_id is null
  ) then raise exception 'TEST missing automatic receipt at final quantity and preview price';end if;
  if not exists(select 1 from garments_erp.fabric_plan_estimates where id=sleeve_requirement
-     and root_item_part_id=body and planned_pieces=10 and required_kg=3.125
+     and production_id is null and planned_pieces=10 and required_kg=3.125
      and estimated_ordered_kg=3.125 and estimated_received_kg=3.125)
     or not exists(select 1 from garments_erp.fabric_plan_estimates where id=body_requirement
       and required_kg=5.25 and estimated_received_kg=4.875 and receipt_shortage_kg=0.375)

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-export TEST_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:55422/postgres'
+export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:55422/postgres}"
 node scripts/ci/assert-test-db.mjs
-container=supabase_db_garments-erp-ci
+container=${ITEM_HIERARCHY_TEST_CONTAINER:-supabase_db_garments-erp-ci}
+database=$(node -p "new URL(process.env.TEST_DATABASE_URL).pathname.slice(1)")
 # Fixed container name and no remote flags. Production URLs/keys are never accepted.
 node database/ci/seed.mjs /tmp/erp-ci-seed.sql
-docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < database/ci/baseline.sql >/tmp/erp-ci-baseline.log
+docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/ci/baseline.sql >/tmp/erp-ci-baseline.log
 for migration in supabase/migrations/*.sql; do
   version=$(basename "$migration" | cut -d_ -f1)
   if [[ "$version" > 20261029201541 ]]; then
@@ -18,13 +19,28 @@ for migration in supabase/migrations/*.sql; do
           printf '%s\n' "$line"
         fi
       done < database/tests/sellable-product-backfill.sql |
-        docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 >/tmp/erp-ci-migration.log
+        docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-migration.log
     else
-      docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$migration" >/tmp/erp-ci-migration.log
+      if [[ "$version" == 20261129143925 ]]; then
+        docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-hierarchy-conflict-before.sql >/tmp/erp-ci-hierarchy-conflict-before.log
+        if docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < "$migration" >/tmp/erp-ci-hierarchy-conflict.log 2>&1; then
+          echo 'FAIL: ambiguous Item hierarchy migration was accepted' >&2
+          exit 1
+        fi
+        grep -q 'Resolve orphan/shared variants' /tmp/erp-ci-hierarchy-conflict.log
+        docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-hierarchy-conflict-after.sql >/tmp/erp-ci-hierarchy-conflict-after.log
+      fi
+      if [[ "$version" == 20261129143927 ]]; then
+        docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-pricing-legacy-before.sql >/tmp/erp-ci-legacy-price-before.log
+      fi
+      docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < "$migration" >/tmp/erp-ci-migration.log
+      if [[ "$version" == 20261129143927 ]]; then
+        docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-pricing-legacy-after.sql >/tmp/erp-ci-legacy-price-after.log
+      fi
     fi
   fi
 done
-docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/erp-ci-seed.sql >/tmp/erp-ci-seed.log
+docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < /tmp/erp-ci-seed.sql >/tmp/erp-ci-seed.log
 bash scripts/ci/test-edition-backfill.sh
 node fabric-poc/integration/database-check.mjs
 node fabric-poc/integration/dyeing-edition-concurrency.mjs
@@ -34,18 +50,19 @@ node fabric-poc/integration/employee-security.mjs
 node fabric-poc/integration/contact-primary.mjs
 node fabric-poc/integration/bank-account-types-concurrency.mjs
 # Existing contracts run in the isolated database only.
-for sql in database/tests/access-schema-boundary.sql database/tests/grid-preferences.sql database/tests/raw-material-transactions.sql database/tests/dyed-bill-verification.sql database/tests/production-hub-and-review-ownership.sql database/tests/production-atomic-handover.sql database/tests/item-batch-number.sql database/tests/finished-products.sql database/tests/billing-packing-dispatch.sql database/tests/production-workspace.sql database/tests/lab-dip-status-items.sql database/tests/contact-primary.sql database/tests/contacts-workspace.sql database/tests/contact-purpose-workspace.sql database/tests/bank-account-types.sql database/tests/fabric-reference-contract.sql database/tests/dyeing-edition-groups.sql database/tests/fabric-er-remediation.sql database/tests/fabric-er-schema.sql database/tests/live-fabric-access.sql database/tests/fabric-validation-scope.sql database/tests/private-file-storage.sql database/tests/bucket-lifecycle.sql database/tests/file-upload-routes.sql database/tests/reviewed-attachments.sql; do
-  { echo "select set_config('request.jwt.claims','{\"aal\":\"aal2\",\"amr\":[{\"method\":\"password\"}],\"session_id\":\"10000000-0000-4000-8000-000000000001\"}',false);"; cat "$sql"; } | docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 >/tmp/erp-ci-contract.log
+for sql in database/tests/access-schema-boundary.sql database/tests/grid-preferences.sql database/tests/raw-material-transactions.sql database/tests/dyed-bill-verification.sql database/tests/production-hub-and-review-ownership.sql database/tests/production-atomic-handover.sql database/tests/item-batch-number.sql database/tests/finished-products.sql database/tests/item-hierarchy-produced.sql database/tests/billing-packing-dispatch.sql database/tests/production-workspace.sql database/tests/lab-dip-status-items.sql database/tests/contact-primary.sql database/tests/contacts-workspace.sql database/tests/contact-purpose-workspace.sql database/tests/bank-account-types.sql database/tests/fabric-reference-contract.sql database/tests/dyeing-edition-groups.sql database/tests/fabric-er-remediation.sql database/tests/fabric-er-schema.sql database/tests/live-fabric-access.sql database/tests/fabric-validation-scope.sql database/tests/private-file-storage.sql database/tests/bucket-lifecycle.sql database/tests/file-upload-routes.sql database/tests/reviewed-attachments.sql; do
+  { echo "select set_config('request.jwt.claims','{\"aal\":\"aal2\",\"amr\":[{\"method\":\"password\"}],\"session_id\":\"10000000-0000-4000-8000-000000000001\"}',false);"; cat "$sql"; } | docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-contract.log
 done
 { sed '/^\\ir transferable-materials-fixture.sql$/r database/tests/transferable-materials-fixture.sql' database/tests/transferable-materials.sql | sed '/^\\ir transferable-materials-fixture.sql$/d'; } |
-  docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 >/tmp/erp-ci-transferable.log
+  docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-transferable.log
 node fabric-poc/integration/transferable-materials.mjs
 { sed '/^\\ir challan-fixture.sql$/r database/tests/challan-fixture.sql' database/tests/challan-documents.sql | sed '/^\\ir challan-fixture.sql$/d'; } |
-  docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 >/tmp/erp-ci-challan.log
+  docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-challan.log
 node fabric-poc/integration/production-security.mjs
+node fabric-poc/integration/item-hierarchy.mjs
 bash scripts/ci/test-production-migration.sh
 # Restore rehearsal for a synthetic application backup; never downloads production backups.
-docker exec "$container" pg_dump -U postgres -d postgres -Fc -n auth -n storage -n garments_erp -n garments_access > /tmp/erp-ci-backup.dump
+docker exec "$container" pg_dump -U postgres -d "$database" -Fc -n auth -n storage -n garments_erp -n garments_access > /tmp/erp-ci-backup.dump
 docker exec "$container" createdb -U postgres --template=template0 erp_ci_restore
 docker exec "$container" psql -U postgres -d erp_ci_restore -v ON_ERROR_STOP=1 -c 'create schema extensions; create extension if not exists pgcrypto with schema extensions; create extension if not exists "uuid-ossp" with schema extensions;' >/tmp/erp-ci-restore-reset.log 2>&1
 docker exec -i "$container" pg_restore -U supabase_admin -d erp_ci_restore --no-owner --exit-on-error < /tmp/erp-ci-backup.dump >/tmp/erp-ci-restore.log 2>&1

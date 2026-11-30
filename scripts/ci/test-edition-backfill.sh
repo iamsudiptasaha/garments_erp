@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-container=supabase_db_garments-erp-ci
+export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:55422/postgres}"
+node scripts/ci/assert-test-db.mjs
+container=${ITEM_HIERARCHY_TEST_CONTAINER:-supabase_db_garments-erp-ci}
+source_database=$(node -p "new URL(process.env.TEST_DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:55422/postgres').pathname.slice(1)")
 migration=supabase/migrations/20261123200917_lab_dip_edition_groups.sql
 database=erp_ci_edition_backfill
 work=$(mktemp -d)
@@ -13,7 +16,7 @@ cleanup() {
  exit "$result"
 }
 trap cleanup EXIT
-docker exec "$container" pg_dump -U postgres -d postgres --schema-only -n auth -n storage -n extensions |
+docker exec "$container" pg_dump -U postgres -d "$source_database" --schema-only -n auth -n storage -n extensions |
  awk '!(/^CREATE TRIGGER / && / ON auth.users / && /EXECUTE FUNCTION garments_(access|erp)[.]/)' > "$work/auth.sql"
 docker exec "$container" createdb -U postgres "$database"
 docker exec -i "$container" psql -U supabase_admin -d "$database" -v ON_ERROR_STOP=1 < "$work/auth.sql" > "$work/replay.log" 2>&1

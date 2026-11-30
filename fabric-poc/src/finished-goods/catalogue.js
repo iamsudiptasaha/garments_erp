@@ -1,3 +1,4 @@
+import { ReviewForm, useSaveReview } from '../fabric/save-review.js';
 import { useGridSearch } from '../fabric/grid-toolbar.js';
 import { createElement as h, useCallback, useEffect, useState } from 'react';
 
@@ -198,7 +199,9 @@ export function FinishedCatalogue({ client, screen, canCreate, capabilities, vie
   const [components, setComponents] = useState([emptyComponent]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [saving, setSaving] = useState(false);
+  const review = useSaveReview();
+  const saving = review.busy;
+  const [costingIds, setCostingIds] = useState({});
 
   useEffect(() => {
     if (!client) return;
@@ -222,7 +225,19 @@ export function FinishedCatalogue({ client, screen, canCreate, capabilities, vie
     event.preventDefault();
     const form = event.currentTarget;
     const entry = Object.fromEntries(new FormData(form));
-    if (screen === 'prices') entry.product_id = productId;
+    if (screen === 'prices') {
+      entry.product_id = productId;
+      entry.costings = (data.products.find((p) => p.id === productId)?.components || []).map(
+        (u) => ({
+          sellable_unit_id: u.id,
+          item_costing_id: costingIds[u.id] || u.costing_versions?.[0]?.id,
+        }),
+      );
+      if (!entry.costings.length || entry.costings.some((c) => !c.item_costing_id)) {
+        setError('Each constituent requires an eligible finalized costing.');
+        return;
+      }
+    }
     if (screen === 'products')
       entry.components = components.map(({ size_id, pieces }) => ({
         size_id,
@@ -237,23 +252,53 @@ export function FinishedCatalogue({ client, screen, canCreate, capabilities, vie
       setError('Complete the required selections.');
       return;
     }
-    setSaving(true);
-    try {
-      const result = await client.rpc('erp_create_finished_catalogue_entry', {
-        p_kind: screen,
-        p_entry: entry,
-      });
-      if (result.error) throw result.error;
-      form.reset();
-      setComponents([emptyComponent]);
-      setNotice('Saved.');
-      close();
-      setRevision((value) => value + 1);
-    } catch (failure) {
-      setError(failure.message);
-    } finally {
-      setSaving(false);
+    const reviewRows = Object.entries(entry).filter(
+      ([key]) => !['costings', 'components', 'product_id', 'type_id', 'employee_id'].includes(key),
+    );
+    if (screen === 'prices') {
+      const product = data.products.find((p) => p.id === productId);
+      reviewRows.push(
+        ['Sellable product', product.sku],
+        ['Price type', data.types.find((t) => t.id === entry.type_id)?.name],
+      );
+      for (const selected of entry.costings) {
+        const unit = product.components.find((u) => u.id === selected.sellable_unit_id);
+        const costing = unit.costing_versions.find((c) => c.id === selected.item_costing_id);
+        reviewRows.push([
+          unit.item + ' · ' + unit.size,
+          `Costing v${costing.version} · ${costing.final_unit_cost} × ${unit.pieces}`,
+        ]);
+      }
     }
+    if (screen === 'products')
+      reviewRows.push([
+        'Verifying employee',
+        data.employees.find((e) => e.id === entry.employee_id)?.label,
+      ]);
+    if (screen === 'products')
+      for (const component of entry.components)
+        reviewRows.push([
+          'Constituent',
+          `${data.sizes.find((s) => s.id === component.size_id)?.item} · ${data.sizes.find((s) => s.id === component.size_id)?.size} × ${component.pieces}`,
+        ]);
+    review.prepare(
+      entry,
+      reviewRows,
+      async (payload) => {
+        const result = await client.rpc('erp_create_finished_catalogue_entry', {
+          p_kind: screen,
+          p_entry: payload,
+        });
+        if (result.error) throw result.error;
+        form.reset();
+        setComponents([emptyComponent]);
+        setCostingIds({});
+        setNotice('Saved.');
+        close();
+        setRevision((value) => value + 1);
+      },
+      'Review catalogue entry',
+    );
   }
 
   if (!data)
@@ -301,6 +346,45 @@ export function FinishedCatalogue({ client, screen, canCreate, capabilities, vie
           : 'Select a sellable product to see its components and finalized manufacturing costs.',
       ),
       product && productContents(product, true),
+      product &&
+        product.components.map((unit) =>
+          choice(
+            `Costing · ${unit.item} · ${unit.size}`,
+            undefined,
+            unit.costing_versions || [],
+            (c) => `Version ${c.version} · ${c.final_unit_cost}`,
+            {
+              key: unit.id,
+              value: costingIds[unit.id] || unit.costing_versions?.[0]?.id || '',
+              onChange: (id) => setCostingIds({ ...costingIds, [unit.id]: id }),
+            },
+          ),
+        ),
+      product &&
+        h(
+          'p',
+          null,
+          'Combined manufacturing cost: ',
+          product.components.every((u) =>
+            (u.costing_versions || []).some(
+              (c) => c.id === (costingIds[u.id] || u.costing_versions?.[0]?.id),
+            ),
+          )
+            ? product.components
+                .reduce(
+                  (total, u) =>
+                    total +
+                    Number(
+                      u.costing_versions.find(
+                        (c) => c.id === (costingIds[u.id] || u.costing_versions?.[0]?.id),
+                      ).final_unit_cost,
+                    ) *
+                      Number(u.pieces),
+                  0,
+                )
+                .toFixed(2)
+            : 'Unavailable',
+        ),
     );
 
   const add =
@@ -321,8 +405,8 @@ export function FinishedCatalogue({ client, screen, canCreate, capabilities, vie
       },
       (close) =>
         h(
-          'form',
-          { key: revision, onSubmit: (event) => submit(event, close) },
+          ReviewForm,
+          { key: revision, review, onSubmit: (event) => submit(event, close) },
           h(
             'fieldset',
             { disabled: saving },
@@ -384,7 +468,19 @@ export function FinishedCatalogue({ client, screen, canCreate, capabilities, vie
           'div',
           null,
           h('p', null, record.sku + ' · ' + record.name),
-          productContents(record, screen === 'prices'),
+          screen === 'prices'
+            ? row.costing_references?.length
+              ? table(
+                  [
+                    ['item', 'Item'],
+                    ['version', 'Costing version'],
+                    ['final_unit_cost', 'Finalized unit cost'],
+                    ['share_weight', 'Pieces per set'],
+                  ],
+                  row.costing_references.map((r, i) => ({ ...r, id: i })),
+                )
+              : h('p', null, 'Historical costing reference unavailable.')
+            : productContents(record),
         )
       );
     },

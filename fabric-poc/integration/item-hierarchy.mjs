@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+
+const connectionString = process.env.TEST_DATABASE_URL;
+await import('../../scripts/ci/assert-test-db.mjs');
+
+async function connect() {
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  return client;
+}
+async function actor(client) {
+  await client.query(
+    "select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true)",
+  );
+  await client.query("select set_config('request.jwt.claims',$1,true)", [
+    JSON.stringify({
+      sub: '00000000-0000-4000-8000-000000000001',
+      aal: 'aal2',
+      session_id: '10000000-0000-4000-8000-000000000001',
+      amr: [{ method: 'password' }],
+    }),
+  ]);
+  await client.query('set local role authenticated');
+}
+async function rpc(client, name, args) {
+  const slots = args.map((_, i) => `$${i + 1}`).join(',');
+  return (await client.query(`select public.${name}(${slots}) result`, args)).rows[0].result;
+}
+async function fixture() {
+  const c = await connect();
+  try {
+    await c.query('begin');
+    const item = (
+      await c.query('insert into garments_erp.item(style_code) values($1) returning id', [
+        `RACE-${randomUUID()}`,
+      ])
+    ).rows[0].id;
+    const type = (
+      await c.query('insert into garments_erp.part_list(part) values($1) returning id', [
+        `Race part ${randomUUID()}`,
+      ])
+    ).rows[0].id;
+    const size = (
+      await c.query('insert into garments_erp.size_list(size) values($1) returning id', [
+        `Race size ${randomUUID()}`,
+      ])
+    ).rows[0].id;
+    const itemSize = (
+      await c.query(
+        'insert into garments_erp.item_size_list(item_id,size_list_id) values($1,$2) returning id',
+        [item, size],
+      )
+    ).rows[0].id;
+    await c.query(
+      'insert into garments_erp.item_cut_ratio(item_size_list_id,pieces) values($1,20)',
+      [itemSize],
+    );
+    const parts = [];
+    for (const name of ['Red', 'Black']) {
+      const variant = (
+        await c.query(
+          'insert into garments_erp.variant(item_id,variant_name) values($1,$2) returning id',
+          [item, name],
+        )
+      ).rows[0].id;
+      const part = (
+        await c.query(
+          'insert into garments_erp.item_part(item_id,part_list_id) values($1,$2) returning id',
+          [item, type],
+        )
+      ).rows[0].id;
+      await c.query(
+        'insert into garments_erp.variant_item(item_part_id,variant_id) values($1,$2)',
+        [part, variant],
+      );
+      parts.push(part);
+    }
+    const first = (await c.query('select id from garments_erp.stage order by sort_order limit 1'))
+      .rows[0].id;
+    const complete = (await c.query("select id from garments_erp.stage where abbr='RTD'")).rows[0]
+      .id;
+    await actor(c);
+    let job;
+    for (const part of parts) {
+      const start = await rpc(c, 'erp_move_production', [
+        { action: 'start', item_part_id: part, to_stage_id: first, verified_by: '900002' },
+        null,
+      ]);
+      const end = await rpc(c, 'erp_move_production', [
+        {
+          action: 'advance',
+          production_id: start.production_id,
+          from_job_id: start.job_id,
+          to_stage_id: complete,
+          verified_by: '900002',
+          expected_transition_id: '0',
+          pieces: [],
+        },
+        null,
+      ]);
+      job = end.job_id;
+    }
+    const draft = await rpc(c, 'erp_item_costing_start', [item]);
+    const cost = (await rpc(c, 'erp_item_costing_read', [item]))[0];
+    const lines = cost.lines.map((l) => ({
+      id: l.id,
+      approved_quantity: l.peripheral_type ? null : 20,
+      approved_rate: l.peripheral_type ? 0 : 10,
+    }));
+    await rpc(c, 'erp_item_costing_save', [draft, cost.updated_at, JSON.stringify(lines), true]);
+    await c.query('commit');
+    return { item, job, itemSize };
+  } catch (error) {
+    await c.query('rollback');
+    throw error;
+  } finally {
+    await c.end();
+  }
+}
+async function receipt(fixture, requestId) {
+  const c = await connect();
+  try {
+    await c.query('begin');
+    await actor(c);
+    const id = await rpc(c, 'erp_create_finished_production', [
+      fixture.item,
+      fixture.job,
+      '900002',
+      JSON.stringify({ [fixture.itemSize]: 18 }),
+      requestId,
+    ]);
+    await c.query('commit');
+    return id;
+  } catch (error) {
+    await c.query('rollback');
+    throw error;
+  } finally {
+    await c.end();
+  }
+}
+const same = await fixture();
+const requestId = randomUUID();
+const retries = await Promise.all([receipt(same, requestId), receipt(same, requestId)]);
+assert.equal(retries[0], retries[1]);
+const competing = await fixture();
+const results = await Promise.allSettled([
+  receipt(competing, randomUUID()),
+  receipt(competing, randomUUID()),
+]);
+assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+assert.match(results.find((r) => r.status === 'rejected').reason.message, /already finalized/);
+const c = await connect();
+try {
+  const rows = (
+    await c.query(
+      'select r.item_id,count(distinct r.id)::int receipts,count(v.id)::int snapshots,sum(distinct p.pieces)::int pieces from garments_erp.item_produced r join garments_erp.item_produced_variant v on v.item_produced_id=r.id join garments_erp.item_produced_pieces p on p.item_produced_id=r.id where r.item_id=any($1::bigint[]) group by r.item_id',
+      [[same.item, competing.item]],
+    )
+  ).rows;
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.equal(row.receipts, 1);
+    assert.equal(row.snapshots, 2);
+    assert.equal(row.pieces, 18);
+  }
+} finally {
+  await c.end();
+}
+console.log(
+  'PASS concurrent idempotent retries, competing single receipts, snapshots and declared quantities',
+);

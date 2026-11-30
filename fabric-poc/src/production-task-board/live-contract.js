@@ -11,7 +11,8 @@ export const productionContract = {
       'base_price',
       'batch_number',
     ],
-    item_part: ['item_id', 'part_list_id', 'parent_item_part_id'],
+    variant: ['item_id', 'variant_name', 'share_weight'],
+    item_part: ['item_id', 'part_list_id'],
     item_size_list: ['item_id', 'size_list_id'],
     item_cut_ratio: ['item_size_list_id', 'pieces'],
     variant_item: ['item_part_id', 'variant_id'],
@@ -37,7 +38,7 @@ export const productionContract = {
     job_worker: ['contacts_id', 'contact_purpose_id'],
   },
   productionDesigns: {
-    variant: ['variant_name', 'share_weight'],
+    variant: ['item_id', 'variant_name', 'share_weight'],
   },
   productionStages: {
     stage: ['name', 'abbr', 'sort_order', 'stage_type_id', 'track_pieces', 'pp_stage'],

@@ -50,6 +50,7 @@ async function signIn(account, expectedStatus) {
     writeFileSync(
       process.env.BILLING_AUTH_BROWSER_FIXTURE,
       JSON.stringify({
+        access_token: aal2,
         email: account + '@example.invalid',
         password: BILLING_AUTH_PASSWORD,
         secret: factor.totp.secret,

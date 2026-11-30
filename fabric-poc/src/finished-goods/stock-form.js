@@ -1,4 +1,5 @@
-import { createElement as h, useEffect, useRef, useState } from 'react';
+import { createElement as h, useEffect, useState } from 'react';
+import { ReviewForm, useSaveReview } from '../fabric/save-review.js';
 
 const maxPieces = 2147483647;
 
@@ -22,9 +23,8 @@ export function StockForm({ client, adjustment, onSaved }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const inFlight = useRef(false);
-  const attempt = useRef(null);
+  const review = useSaveReview();
+  const saving = review.busy;
 
   useEffect(() => {
     let current = true;
@@ -53,7 +53,7 @@ export function StockForm({ client, adjustment, onSaved }) {
 
   async function save(event) {
     event.preventDefault();
-    if (inFlight.current || !item || blockedByCosting) return;
+    if (!item || blockedByCosting) return;
     const values = new FormData(event.currentTarget);
     const args = { p_item_id: itemId, p_employee_id: values.get('employee') };
     if (adjustment) {
@@ -80,26 +80,37 @@ export function StockForm({ client, adjustment, onSaved }) {
         return;
       }
     }
-    const payload = JSON.stringify(args);
-    if (attempt.current?.payload !== payload) {
-      attempt.current = { payload, id: crypto.randomUUID() };
-    }
-    inFlight.current = true;
-    setSaving(true);
     setError('');
-    try {
-      const { data, error } = await client.rpc(
-        adjustment ? 'erp_adjust_finished_stock' : 'erp_create_finished_production',
-        { ...args, p_request_id: attempt.current.id },
+    const rows = [
+      ['Manufactured Item', item.label],
+      ['Verifying employee', choices.employees.find((e) => e.id === args.p_employee_id)?.label],
+    ];
+    if (adjustment)
+      rows.push(
+        ['Size', item.sizes.find((s) => s.id === args.p_size_id)?.label],
+        ['Quantity change', args.p_delta],
+        ['Reason', args.p_reason],
       );
-      if (error) throw error;
-      onSaved(data);
-    } catch (error) {
-      setError(error.message || 'Unable to verify stock.');
-    } finally {
-      inFlight.current = false;
-      setSaving(false);
-    }
+    else
+      for (const size of item.sizes)
+        if (Object.hasOwn(args.p_pieces, size.id))
+          rows.push(
+            [size.label + ' · declared pieces', args.p_pieces[size.id]],
+            [size.label + ' · completed eligibility', size.eligible_pieces],
+          );
+    review.prepare(
+      args,
+      rows,
+      async (payload, requestId) => {
+        const { data, error } = await client.rpc(
+          adjustment ? 'erp_adjust_finished_stock' : 'erp_create_finished_production',
+          { ...payload, p_request_id: requestId },
+        );
+        if (error) throw error;
+        onSaved(data);
+      },
+      adjustment ? 'Review stock correction' : 'Review Item Produced',
+    );
   }
 
   if (loading) return h('p', { role: 'status' }, 'Loading stock choices…');
@@ -123,8 +134,8 @@ export function StockForm({ client, adjustment, onSaved }) {
     return h('p', null, 'Verification requires an eligible item and an active employee.');
   }
   return h(
-    'form',
-    { onSubmit: save },
+    ReviewForm,
+    { review, onSubmit: save },
     h(
       'fieldset',
       { disabled: saving },
@@ -175,12 +186,61 @@ export function StockForm({ client, adjustment, onSaved }) {
                     item.jobs.map(({ id, label }) => h('li', { key: id }, label)),
                   ),
                 ),
-                ...item.sizes.map(({ id, label }) =>
+                h(
+                  'div',
+                  { key: 'matrix', className: 'lab-record-table-wrap' },
+                  h(
+                    'table',
+                    null,
+                    h(
+                      'thead',
+                      null,
+                      h(
+                        'tr',
+                        null,
+                        ['Variant', 'Item Part', 'Size', 'Completed pieces'].map((label) =>
+                          h('th', { key: label, scope: 'col' }, label),
+                        ),
+                      ),
+                    ),
+                    h(
+                      'tbody',
+                      null,
+                      (item.completion_matrix || []).map((row) =>
+                        h(
+                          'tr',
+                          { key: row.variant_item_id + ':' + row.item_size_list_id },
+                          h('td', null, row.variant),
+                          h('td', null, row.part),
+                          h(
+                            'td',
+                            null,
+                            item.sizes.find((s) => s.id === row.item_size_list_id)?.label,
+                          ),
+                          h('td', null, row.completed_pieces),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                h(
+                  'p',
+                  { key: 'variance' },
+                  'Reduced declarations remain an undeclared completion variance. This Item permits one initial receipt.',
+                ),
+                ...item.sizes.map(({ id, label, eligible_pieces }) =>
                   h(
                     'label',
                     { key: id },
                     `Actual pieces · ${label}`,
-                    h('input', { name: id, type: 'number', step: 1, min: 0, max: maxPieces }),
+                    h('input', {
+                      name: id,
+                      type: 'number',
+                      step: 1,
+                      min: 0,
+                      max: Math.min(maxPieces, Number(eligible_pieces || 0)),
+                      defaultValue: Number(eligible_pieces || 0),
+                    }),
                   ),
                 ),
               ],

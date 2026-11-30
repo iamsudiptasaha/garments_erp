@@ -21,13 +21,12 @@ export function StartProduction({ data, onSave, onClose, onStart }: Props) {
   const options = data.item_part
     .filter(
       (p) =>
-        !p.parent_item_part_id &&
         !(data.production || []).some((r) => r.item_part_id === p.id) &&
         !data.job.some((j) => j.item_part_id === p.id),
     )
     .map((p) => ({
       value: p.id,
-      label: `${data.item.find((i) => i.id === p.item_id)?.style_code || 'Item'} / ${data.part_list.find((n) => n.id === p.part_list_id)?.part || 'Part'}`,
+      label: `${data.variant.find((v) => data.variant_item.some((vi) => vi.item_part_id === p.id && vi.variant_id === v.id))?.variant_name || 'Variant'} / ${data.item.find((i) => i.id === p.item_id)?.style_code || 'Item'} / ${data.part_list.find((n) => n.id === p.part_list_id)?.part || 'Part'}`,
     }));
   return (
     <dialog

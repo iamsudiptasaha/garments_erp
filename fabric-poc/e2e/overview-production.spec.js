@@ -5,7 +5,6 @@ const pages = [
   ['productionPartTypes', 'Part names'],
   ['productionSizes', 'Sizes'],
   ['productionProductTypes', 'Product types'],
-  ['productionDesigns', 'Variants'],
   ['productionFlags', 'Flags'],
   ['productionGenders', 'Gender'],
   ['brands', 'Brands'],
@@ -65,4 +64,20 @@ test('Production foreign-key links navigate without opening the row editor', asy
   await link.click();
   await expect(page.getByRole('table', { name: 'Stage types', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('Variants remains an inspection list; Item owns variant editing', async ({ page }) => {
+  await page.goto('/fabric.html#productionDesigns');
+  const table = page.getByRole('table', { name: 'Variants', exact: true });
+  await expect(table.getByRole('row').nth(1)).toBeVisible();
+  await expect(
+    page.getByText('Item-specific variants. Create and rename variants within their owning Item.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: '+ Add variant', exact: true })).toHaveCount(0);
+  await expect(table.getByRole('row').nth(1).getByRole('button')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sheet', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Sheet zoom' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Edit selected|Add variant/ })).toHaveCount(0);
 });

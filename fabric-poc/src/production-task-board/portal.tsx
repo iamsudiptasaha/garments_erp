@@ -98,7 +98,7 @@ export function PortalTaskBoard({
     canEdit,
     onSave: (tasks) => onSave(savePortalTasks(data, tasks)),
   };
-  const floorUrl = `/fabric.html?${live ? 'live=1&' : ''}floor=1&task=${encodeURIComponent(portal.tasks[0]?.id || '')}#productionUpdateTaskStatus`;
+  const floorUrl = `/fabric.html?${live ? 'live=1&' : ''}floor=1&task=${encodeURIComponent(portal.tasks.find((t) => t.currentJobId)?.productionId || portal.tasks.find((t) => t.currentJobId)?.id || '')}#productionUpdateTaskStatus`;
   return (
     <div ref={host} data-production-workspace="true">
       {shadow &&
