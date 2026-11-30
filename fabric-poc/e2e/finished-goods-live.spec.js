@@ -6,6 +6,7 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
   baseURL,
 }) => {
   test.skip(!['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname));
+  let completionChanged = false;
   const actor = '00000000-0000-4000-8000-000000000003';
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -217,6 +218,18 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
         break;
       case 'erp_item_costing_save':
         saves.push(args);
+        if (args.p_finalize && !completionChanged) {
+          completionChanged = true;
+          await route.fulfill({
+            status: 400,
+            json: {
+              message:
+                'Completion changed. Save draft, review the refreshed completed pieces and unit cost, then finalize.',
+            },
+          });
+          return;
+        }
+        if (completionChanged && !args.p_finalize) costing.completed_units = 8;
         Object.assign(costing.lines[0], args.p_lines[0]);
         costing.status = args.p_finalize ? 'finalized' : 'draft';
         costing.updated_at = args.p_finalize ? '2026-11-09T12:00:00Z' : '2026-11-09T11:00:00Z';
@@ -323,8 +336,20 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
     .selectOption(oldVersion.id);
   await expect(page.getByRole('region', { name: 'Comparison version' })).toBeVisible();
   await page.getByRole('button', { name: 'Finalize costing' }).click();
+  await expect(page.getByRole('alert')).toContainText('Completion changed. Save draft');
+  await expect(
+    page.locator('input[aria-label="Stitching approved rate per piece"]:enabled'),
+  ).toHaveValue('25');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(
+    page.getByText('Accepted Ready to Dispatch pieces: 8', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('input[aria-label="Stitching approved rate per piece"]:enabled'),
+  ).toHaveValue('25');
+  await page.getByRole('button', { name: 'Finalize costing', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Finalize costing' })).toHaveCount(0);
-  expect(saves.map(({ p_finalize }) => p_finalize)).toEqual([false, true]);
+  expect(saves.map(({ p_finalize }) => p_finalize)).toEqual([false, true, false, true]);
 
   await nav.getByRole('button', { name: 'Items produced', exact: true }).click();
   await page.getByRole('button', { name: '+ Record stock-in' }).click();

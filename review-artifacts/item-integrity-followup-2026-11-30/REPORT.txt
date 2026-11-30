@@ -1,0 +1,131 @@
+ITEM INTEGRITY FOLLOW-UP — 30 NOVEMBER 2026
+
+Base: current GitHub dev 4d2bcb284de5d3f29b7c3c03766266d8e5e4d9eb.
+PR #93 was already merged; user approved a new corrective PR to dev.
+Original dirty checkout and held mockups preserved. No hosted writes, merge or deployment.
+
+CONFIRMED AND CORRECTED
+1. Unbilled price headers were mutable. New immutable_price_version trigger
+   makes all saved amounts, versions, dates, price types and product links
+   append-only. Existing billed-price guards and costing-reference immutability stay.
+2. No DB uniqueness for Variant x catalogue part type. Retain variant_item;
+   add its server-maintained part_list_id integrity key, composite FK to
+   item_part(id,part_list_id), and deferred UNIQUE(variant_id,part_list_id).
+   The extra key is necessary for real concurrent uniqueness, not a new business
+   entity or a second editable relationship. Conflicting data stops migration.
+   Backfill changes no identity, ownership or financial value. A narrowly scoped
+   guard exception allows only the matching derived key on otherwise identical
+   manufactured association records; every original ownership/use guard stays.
+3. Empty Variants disappeared from the completion join. The shared matrix now
+   retains them as zero for every size. Costing choices/start, finalization and
+   receipt checks use this source. Sample editing also saves/reopens empty Variants.
+4. Costing save/finalization did not recheck completed_units after rectification.
+   A changed denominator rejects finalization, including direct SQL. Save draft
+   refreshes it, retains draft ID/manual amounts and optimistic revision checks,
+   then requires another operator review/finalize action. Finalized versions and
+   lower-receipt accounting remain untouched. Existing draft-start retries stay.
+5. Snapshot insertion was atomic but direct Variant renames and stage writes did
+   not all share the receipt's lock. Before-write triggers now take the same Item
+   lock for structure, names, receipt creation and production evidence. Snapshot
+   membership/name/weight and quantities cannot interleave with these edits.
+6. A global Item advisory lock and whole-database ownership scans serialized
+   unrelated edits. Replace them with ordered Item locks and affected-owner
+   validation. Profiling also demonstrated repeated unrelated Fabric graph checks
+   on Item rows. For Item/part/association mutations, retain affected requirement
+   brand validation; leave every existing Fabric program/batch/reuse check and
+   its trigger/locking path intact for Fabric mutations.
+
+ALREADY COVERED / INCORRECT AUDIT IMPLICATIONS
+- sellable_product_price_costing already stores exact finalized receipt-linked
+  costings per constituent and price version. New versions leave prior references
+  unchanged. No costing FK belongs on sellable_product or sellable_unit; none added.
+- Verified recipes, finalized costing headers/lines and saved snapshots were
+  already immutable. No legacy costing history is inferred or fabricated.
+- Item-exclusive ownership, exclusive production-part association, share_weight=1,
+  flat parts, Job/challan identity and billing references already have DB guards.
+- Task Board already projects stable Item Part IDs, including unstarted parts,
+  with legacy Production QR resolution. No Board source, styles, preferences,
+  views or drawer component changed in this correction.
+- No active parent/root consumer found outside negative tests/backfill fixtures.
+  Historical migrations/baseline retain old names by design. No deployed Google
+  Sheets/App Script source exists here; workbook.js is the legacy Fabric sample,
+  not a live Item persistence path. External sheets/dynamic SQL need owner review.
+
+EXACT FORWARD MIGRATION
+20261130060205_item_integrity_followup.sql follows the original three:
+20261129143925 -> 20261129143926 -> 20261129143927 -> 20261130060205.
+Original migration bytes unchanged. No new table, dropped data, renumbered ID,
+new application grant/RPC, RLS relaxation or pricing/accounting source change.
+New helpers (owner-only EXECUTE, empty search_path): set_variant_part_type,
+item_structure_owners, lock_item_structure, lock_item_completion_evidence,
+check_costing_completion. Replacements: guard_finished_item_child,
+check_item_variant_ownership, check_lab_dip_traceability, item_completed_matrix,
+costing_ready_items, save_production_setup, public.erp_item_costing_save.
+Two supporting ownership indexes; derived-key/composite-FK/unique constraints;
+11 new BEFORE triggers. Existing guards and deferred ownership triggers remain.
+
+LOCAL VERIFICATION AT COMMIT
+PASS quality: 173 unit tests, 18 coherence tests, typecheck, lint, formatting,
+unused/duplicate checks and build. CI script tests: 12 PASS.
+PASS Chromium: 138 PASS, two existing opt-in tests skipped; focused costing
+regression retains manual input after stale finalization and reviews refreshed units.
+PASS complete scripts/ci/test-database.sh on a fresh disposable Supabase Postgres:
+clean baseline and all migrations; legacy conflict rollback; all SQL contracts;
+RLS/security/atomicity; Fabric ER/planner races; account/HR/contact/bank races;
+production, costing, receipt, pricing, packing/billing/stock/transfer contracts;
+new Item races; populated migration rehearsal; synthetic backup and restore.
+PASS hosted-baseline ACL/default-grant rehearsal and populated fourth migration.
+PASS duplicate combinations: exactly one succeeds at READ COMMITTED, REPEATABLE
+READ and SERIALIZABLE. Receipt races use the application's READ COMMITTED default.
+PASS concurrent same-request receipts reuse identity; competing receipts have one
+winner. Direct rename/delete/insert and stage edits wait while receipt is uncommitted.
+PASS stale finalization via RPC and direct SQL, empty Variant eligibility/receipt,
+price update/delete denial, old/new versions, snapshot membership and immutability.
+Initial local failures were investigated: wrong browser build configuration;
+comparison-field locator ambiguity; missing platform schema USAGE in custom
+bootstrap; repeated fixture seeding. Correct configuration, targeted locators and
+fresh platform/database replay resolved them. No gate or test was disabled.
+GitHub CI is recorded on the corrective PR after push; this file does not claim
+remote checks before they have run.
+
+PERFORMANCE (single local synthetic runs, not production capacity guarantees)
+Rollback-only benchmark.sql: 500 Items, 1000 Variants, 1000 flat unstarted parts.
+Committed baseline: creation+deferred validation 6242.07 ms; 1000 completion calls
+624.53 ms; Board workspace 158.27 ms; Finished Goods catalogue 12.19 ms.
+Final correction with indexes: 4401.81 ms; 580.89 ms; 206.25 ms; 10.77 ms respectively.
+The first prototype regressed to 60.6 seconds. Profiling identified the unrelated
+Fabric graph validation; the final scoped path fixes it. No claim of improved
+Board load time; no demonstrated need to replace its existing loading architecture.
+
+HOSTED READ-ONLY PREFLIGHT
+2026-11-30 06:19:53 UTC: 98 applied migrations, latest 20261129143835.
+All four Item migrations unapplied. Item, Variant, Item Part, association,
+production, Job, receipt, costing and price tables: zero rows; no duplicate
+Variant/part-type combinations or production parents. No hosted writes executed.
+Security advisor still reports baseline RLS/sandbox, search_path, SECURITY DEFINER
+and leaked-password warnings from the preceding audit; not introduced or silently
+fixed here. New helper privileges and existing app default-deny/RPC checks tested.
+
+RISKS / ROLLOUT
+Repeat preflight, drift check and backup/recovery verification before production.
+A duplicate Variant/part-type blocks the new migration; never delete/merge history
+automatically. Added key/constraints and backfill take table/row locks; 10s lock
+wait limit and transactional rollback apply to the fourth file. Large populations
+need a staging rehearsal and coordinated write pause. Each migration is atomic;
+the four-file sequence is not. No automatic down migration. Old-client/DB version
+compatibility and the Actions database-before-Worker window remain unchanged.
+Only GitHub Actions may perform an eventual approved release. External consumers
+and existing security debt require separate follow-up. No merge/deployment approval.
+
+EXACT CHANGED-FILE MANIFEST
+database/contracts/ownership.json
+database/tests/item-hierarchy-produced.sql
+fabric-poc/e2e/finished-goods-live.spec.js
+fabric-poc/integration/item-hierarchy.mjs
+fabric-poc/src/finished-goods/item-costing.js
+fabric-poc/src/production/item-model.js
+fabric-poc/tests/production.test.js
+formulas.md
+review-artifacts/item-integrity-followup-2026-11-30/REPORT.txt
+review-artifacts/item-integrity-followup-2026-11-30/benchmark.sql
+supabase/migrations/20261130060205_item_integrity_followup.sql

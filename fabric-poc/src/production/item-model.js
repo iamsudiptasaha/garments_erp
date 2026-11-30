@@ -27,17 +27,19 @@ export function itemSetup(data, id) {
         ...s,
         pieces: (data.item_cut_ratio || []).find((r) => r.item_size_list_id === s.id)?.pieces ?? '',
       })),
-    variants: [...new Set(links.map((v) => v.variant_id))].map((variantId) => ({
-      variant_id: variantId,
-      name: data.variant.find((d) => d.id === variantId)?.variant_name || '',
-      share_weight: 1,
-      parts: links
-        .filter((v) => v.variant_id === variantId)
-        .map((v) => ({
-          ...v,
-          part_list_id: parts.find((p) => p.id === v.item_part_id).part_list_id,
-        })),
-    })),
+    variants: data.variant
+      .filter((v) => v.item_id === id || (!v.item_id && links.some((l) => l.variant_id === v.id)))
+      .map((variant) => ({
+        variant_id: variant.id,
+        name: variant.variant_name || '',
+        share_weight: 1,
+        parts: links
+          .filter((v) => v.variant_id === variant.id)
+          .map((v) => ({
+            ...v,
+            part_list_id: parts.find((p) => p.id === v.item_part_id).part_list_id,
+          })),
+      })),
   };
 }
 export function saveItemSetup(data, itemId, setup) {
@@ -77,7 +79,6 @@ export function saveItemSetup(data, itemId, setup) {
     if (!name || seenNames.has(name.toLowerCase()))
       throw Error('Give each variant a distinct name.');
     seenNames.add(name.toLowerCase());
-    if (!variant.parts.length) throw Error('Add at least one part to every variant.');
     let named = next.variant.find((d) => d.id === variant.variant_id);
     if (named) {
       named.variant_name = name;

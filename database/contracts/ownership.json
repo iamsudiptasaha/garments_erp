@@ -551,8 +551,10 @@
     "productionIdentity": "production.item_part_id",
     "completionFunction": "garments_erp.item_completed_matrix",
     "migration": "20261129143925_item_exclusive_hierarchy",
+    "correctiveMigration": "20261130060205_item_integrity_followup",
+    "scope": "Item-owned editable Variant text, flat exclusive parts and share_weight=1. Empty Variants may be saved and reopened during editing; only the authoritative completion matrix/costing/receipt guards decide production eligibility. Sample legacy links are read only for browser-data compatibility; no new global Variant lookup or hosted save boundary.",
     "files": {
-      "fabric-poc/src/production/item-model.js": "a2ef4e5e1d2e028e53bb691758893558e7628710bfbea6b044de82f9f67e0803",
+      "fabric-poc/src/production/item-model.js": "e2012bdc2a163e2746427006e8d93e5074489c2fbfac888b68e49aefe1a05803",
       "fabric-poc/src/production/catalog.js": "30f7c145192ac98e64bc36a3f51f3de786a14679f159df5df7024d90424a276a"
     }
   }

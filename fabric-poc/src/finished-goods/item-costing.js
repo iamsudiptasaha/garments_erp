@@ -169,6 +169,12 @@ export function ItemCosting({ costing, canEdit, onSave, onFinalize }) {
     h('h2', null, 'Item costing'),
     h('p', null, `${costing.item_label} · Version ${costing.version} · ${costing.status}`),
     h('p', null, `Accepted Ready to Dispatch pieces: ${costing.completed_units ?? '—'}`),
+    editable &&
+      h(
+        'p',
+        { role: 'note' },
+        'Save draft refreshes completed pieces. Review the refreshed quantity and cost per unit before finalizing.',
+      ),
     sections.map((section) => {
       const rows = lines.filter((line) => line.section === section);
       return h(

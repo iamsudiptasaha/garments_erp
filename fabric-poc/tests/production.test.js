@@ -237,3 +237,18 @@ test('item batch number saves, displays, and remains optional on legacy items', 
   });
   assert.equal(cleared.item[0].batch_number, '');
 });
+
+test('Item editing retains an Item-owned empty Variant without creating a production part', async () => {
+  const { itemSetup, saveItemSetup } = await import('../src/production/item-model.js');
+  const data = initialFabric();
+  const setup = itemSetup(data, 'prod-item-1');
+  setup.sizes = setup.sizes.map((s) => ({ ...s, pieces: 100 }));
+  setup.variants.push({ name: 'Empty editable', share_weight: 1, parts: [] });
+  const saved = saveItemSetup(data, 'prod-item-1', setup);
+  assert.equal(saved.item_part.length, data.item_part.length);
+  assert.equal(saved.variant_item.length, data.variant_item.length);
+  assert.deepEqual(
+    itemSetup(saved, 'prod-item-1').variants.find((v) => v.name === 'Empty editable').parts,
+    [],
+  );
+});
