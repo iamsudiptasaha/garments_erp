@@ -111,7 +111,7 @@ async function fixture() {
     }));
     await rpc(c, 'erp_item_costing_save', [draft, cost.updated_at, JSON.stringify(lines), true]);
     await c.query('commit');
-    return { item, job, itemSize };
+    return { item, job, itemSize, type };
   } catch (error) {
     await c.query('rollback');
     throw error;
@@ -170,4 +170,97 @@ try {
 }
 console.log(
   'PASS concurrent idempotent retries, competing single receipts, snapshots and declared quantities',
+);
+
+// A real unique constraint must reject a concurrent duplicate even when each
+// transaction has a different MVCC snapshot. Part masters remain reusable
+// across the fixture's two distinct Variants.
+async function duplicatePart(f, type, isolation) {
+  const c = await connect();
+  try {
+    await c.query(`begin isolation level ${isolation}`);
+    await c.query('set constraints all deferred');
+    const part = (
+      await c.query(
+        'insert into garments_erp.item_part(item_id,part_list_id) values($1,$2) returning id',
+        [f.item, type],
+      )
+    ).rows[0].id;
+    await c.query(
+      'insert into garments_erp.variant_item(item_part_id,variant_id) select $1,id from garments_erp.variant where item_id=$2 order by id limit 1',
+      [part, f.item],
+    );
+    await c.query('commit');
+    return part;
+  } catch (error) {
+    await c.query('rollback');
+    throw error;
+  } finally {
+    await c.end();
+  }
+}
+for (const isolation of ['read committed', 'repeatable read', 'serializable']) {
+  const f = await fixture();
+  const admin = await connect();
+  const type = (
+    await admin.query('insert into garments_erp.part_list(part) values($1) returning id', [
+      `Duplicate race ${randomUUID()}`,
+    ])
+  ).rows[0].id;
+  await admin.end();
+  const results = await Promise.allSettled([
+    duplicatePart(f, type, isolation),
+    duplicatePart(f, type, isolation),
+  ]);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.ok(['23505', '40001'].includes(results.find((r) => r.status === 'rejected').reason.code));
+}
+
+// Hold a verified receipt uncommitted. Direct name, membership and quantity
+// edits must wait on the same Item, without relying on the frontend/RPC path.
+const snapshot = await fixture();
+const writer = await connect();
+const editor = await connect();
+try {
+  await writer.query('begin');
+  await actor(writer);
+  await rpc(writer, 'erp_create_finished_production', [
+    snapshot.item,
+    snapshot.job,
+    '900002',
+    JSON.stringify({ [snapshot.itemSize]: 18 }),
+    randomUUID(),
+  ]);
+  for (const sql of [
+    "update garments_erp.variant set variant_name=variant_name||' edited' where item_id=$1",
+    'delete from garments_erp.variant where item_id=$1',
+    "insert into garments_erp.variant(item_id,variant_name) values($1,'Late variant')",
+    'update garments_erp.stage_pieces sp set pieces_stock_in=1 from garments_erp.variant_item_per_job vj join garments_erp.job j on j.id=vj.job_id join garments_erp.production p on p.id=j.production_id join garments_erp.item_part ip on ip.id=p.item_part_id where sp.variant_item_per_job_id=vj.id and ip.item_id=$1 and j.latest',
+  ]) {
+    await editor.query('begin');
+    await editor.query("set local lock_timeout='200ms'");
+    await assert.rejects(editor.query(sql, [snapshot.item]), { code: '55P03' });
+    await editor.query('rollback');
+  }
+  await writer.query('commit');
+  const rows = (
+    await editor.query(
+      'select s.variant_name_snapshot,v.variant_name,s.share_weight_snapshot from garments_erp.item_produced_variant s join garments_erp.variant v on v.id=s.variant_id where v.item_id=$1',
+      [snapshot.item],
+    )
+  ).rows;
+  assert.equal(rows.length, 2);
+  assert.ok(
+    rows.every(
+      (r) => r.variant_name_snapshot === r.variant_name && Number(r.share_weight_snapshot) === 1,
+    ),
+  );
+} finally {
+  await writer.query('rollback');
+  await editor.query('rollback');
+  await writer.end();
+  await editor.end();
+}
+console.log(
+  'PASS duplicate Variant/part-type races at three isolation levels; direct Variant and stage edits serialize with atomic receipt snapshots',
 );

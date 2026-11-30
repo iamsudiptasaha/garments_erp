@@ -13,7 +13,7 @@ do $$begin
 end $$;
 insert into garments_erp.item(id,style_code) values(982001,'Hierarchy set'),(982002,'Unrelated Item');
 insert into garments_erp.variant(id,item_id,variant_name) values(982001,982001,'Red'),(982002,982001,'Black'),(982003,982002,'Red');
-insert into garments_erp.part_list(id,part) values(982001,'Top'),(982002,'Pant');
+insert into garments_erp.part_list(id,part) values(982001,'Top'),(982002,'Pant'),(982003,'Lining');
 insert into garments_erp.item_part(id,item_id,part_list_id) values(982001,982001,982001),(982002,982001,982001),(982003,982001,982002),(982004,982001,982002);
 insert into garments_erp.variant_item(id,item_part_id,variant_id) values(982001,982001,982001),(982002,982002,982002),(982003,982003,982001),(982004,982004,982002);
 insert into garments_erp.size_list(id,size) values(982001,'Hierarchy M'),(982002,'Hierarchy L');
@@ -50,11 +50,31 @@ end $$;
 do $$declare part bigint;begin
  begin
   set constraints all deferred;
-  insert into garments_erp.item_part(item_id,part_list_id) values(982001,982001) returning id into part;
+  insert into garments_erp.item_part(item_id,part_list_id) values(982001,982003) returning id into part;
   insert into garments_erp.variant_item(item_part_id,variant_id) values(part,982001);
   perform pg_temp.ok((select max(eligible_pieces)=0 from garments_erp.item_completed_matrix(982001)),'unstarted required combination blocks eligibility');
   raise exception using errcode='ZX001',message='rollback unstarted fixture';
  exception when sqlstate 'ZX001' then null;end;
+end $$;
+-- An editable empty Variant must block eligibility, new drafts and receipts.
+do $$declare v bigint;begin
+ begin
+  insert into garments_erp.variant(item_id,variant_name) values(982001,'Empty editable') returning id into v;
+  perform pg_temp.ok((select max(eligible_pieces)=0 from garments_erp.item_completed_matrix(982001)),'empty variant blocks all size eligibility');
+  begin perform public.erp_item_costing_start(982001);raise exception 'TEST: empty variant costed';
+  exception when raise_exception then if sqlerrm not like 'Every item part must have a current job%' and sqlerrm not like 'No accepted production pieces%' then raise;end if;end;
+  raise exception using errcode='ZX001',message='rollback empty fixture';
+ exception when sqlstate 'ZX001' then null;end;
+end $$;
+-- Duplicate part types are rejected by a real deferred unique constraint.
+do $$declare p bigint;begin
+ begin
+  set constraints all deferred;
+  insert into garments_erp.item_part(item_id,part_list_id) values(982001,982001) returning id into p;
+  insert into garments_erp.variant_item(item_part_id,variant_id) values(p,982001);
+  set constraints all immediate;
+  raise exception 'TEST: duplicate variant-part type accepted';
+ exception when unique_violation then null;end;
 end $$;
 -- Missing a completed cell cannot disappear from the denominator.
 do $$begin
@@ -69,7 +89,36 @@ do $$declare draft text;cost jsonb;lines jsonb;receipt text;job bigint;choices j
  cost:=public.erp_item_costing_read(982001)->0;
  perform pg_temp.ok((cost->>'completed_units')::numeric=160,'new draft denominator is per-size minimum sum');
  select jsonb_agg(jsonb_build_object('id',l->>'id','approved_quantity',case when l->>'peripheral_type' is null then 160 else null end,'approved_rate',case when l->>'peripheral_type' is null then 10 else 0 end)) into lines from jsonb_array_elements(cost->'lines') l;
+ -- Simulate authorized rectification after draft creation; retain manual lines.
+ reset role;
+ update garments_erp.stage_pieces set pieces_stock_in=99 where id=(select sp.id from garments_erp.stage_pieces sp join garments_erp.variant_item_per_job vj on vj.id=sp.variant_item_per_job_id join garments_erp.job j on j.id=vj.job_id where j.latest and vj.variant_item_id=982001 and sp.item_size_list_id=982001);
+ set local role authenticated;
+ begin perform public.erp_item_costing_save(draft::bigint,(cost->>'updated_at')::timestamptz,lines,true);raise exception 'TEST: stale draft finalized';
+ exception when raise_exception then if sqlerrm not like 'Completion changed.%' then raise;end if;end;
+ reset role;
+ begin update garments_erp.item_costing set item_costing_status_id=(select id from garments_erp.item_costing_status where name='finalized') where id=draft::bigint;raise exception 'TEST: direct stale finalization accepted';
+ exception when raise_exception then if sqlerrm not like 'Completion changed.%' then raise;end if;end;
+ set local role authenticated;
+ perform public.erp_item_costing_save(draft::bigint,(cost->>'updated_at')::timestamptz,lines,false);
+ cost:=public.erp_item_costing_read(982001)->0;
+ perform pg_temp.ok((cost->>'completed_units')::numeric=159,'save refreshes stale denominator for operator review');
+ perform pg_temp.ok(cost->>'id'=draft and exists(select 1 from jsonb_array_elements(cost->'lines') l where (l->>'approved_quantity')::numeric=160),'refresh preserves draft and manual input');
+ -- Restore evidence, save again and review before normal finalization.
+ reset role;
+ update garments_erp.stage_pieces set pieces_stock_in=100 where id=(select sp.id from garments_erp.stage_pieces sp join garments_erp.variant_item_per_job vj on vj.id=sp.variant_item_per_job_id join garments_erp.job j on j.id=vj.job_id where j.latest and vj.variant_item_id=982001 and sp.item_size_list_id=982001);
+ set local role authenticated;
+ perform public.erp_item_costing_save(draft::bigint,(cost->>'updated_at')::timestamptz,lines,false);
+ cost:=public.erp_item_costing_read(982001)->0;
  perform public.erp_item_costing_save(draft::bigint,(cost->>'updated_at')::timestamptz,lines,true);
+ -- An empty Variant added after final costing also blocks the receipt.
+ reset role;
+ begin
+  insert into garments_erp.variant(item_id,variant_name) values(982001,'Empty at receipt');
+  begin perform public.erp_create_finished_production(982001,(select j.id from garments_erp.job j join garments_erp.production p on p.id=j.production_id join garments_erp.item_part ip on ip.id=p.item_part_id where ip.item_id=982001 and j.latest limit 1),900002,'{"982001":1}','98200000-0000-4000-8000-000000000099');raise exception 'TEST: empty variant receipt accepted';
+  exception when raise_exception then if sqlerrm not like '%exceed completed eligibility%' then raise;end if;end;
+  raise exception using errcode='ZX001',message='rollback empty receipt fixture';
+ exception when sqlstate 'ZX001' then null;end;
+ set local role authenticated;
  choices:=public.erp_finished_goods_choices(false);
  perform pg_temp.ok(exists(select 1 from jsonb_array_elements(choices->'items') i where i->>'id'='982001' and jsonb_array_length(i->'completion_matrix')=8),'choices expose shared completion matrix');
  select (i->'jobs'->0->>'id')::bigint into job from jsonb_array_elements(choices->'items') i where i->>'id'='982001';
@@ -94,7 +143,24 @@ do $$declare c1 bigint;c2 bigint;draft text;cost jsonb;lines jsonb;prod1 bigint;
  select c.id,to_jsonb(c) into c1,old_cost from garments_erp.item_costing c where c.item_id=982001 order by version limit 1;
  draft:=public.erp_item_costing_start(982001);cost:=public.erp_item_costing_read(982001)->0;
  select jsonb_agg(jsonb_build_object('id',l->>'id','approved_quantity',case when l->>'peripheral_type' is null then 160 else null end,'approved_rate',case when l->>'peripheral_type' is null then 20 else 0 end)) into lines from jsonb_array_elements(cost->'lines') l;
+ -- Simulate authorized rectification after draft creation; retain manual lines.
+ reset role;
+ update garments_erp.stage_pieces set pieces_stock_in=99 where id=(select sp.id from garments_erp.stage_pieces sp join garments_erp.variant_item_per_job vj on vj.id=sp.variant_item_per_job_id join garments_erp.job j on j.id=vj.job_id where j.latest and vj.variant_item_id=982001 and sp.item_size_list_id=982001);
+ set local role authenticated;
+ begin perform public.erp_item_costing_save(draft::bigint,(cost->>'updated_at')::timestamptz,lines,true);raise exception 'TEST: stale draft finalized';
+ exception when raise_exception then if sqlerrm not like 'Completion changed.%' then raise;end if;end;
+ perform public.erp_item_costing_save(draft::bigint,(cost->>'updated_at')::timestamptz,lines,false);
+ cost:=public.erp_item_costing_read(982001)->0;
+ perform pg_temp.ok((cost->>'completed_units')::numeric=159,'save refreshes stale denominator for operator review');
+ perform pg_temp.ok(cost->>'id'=draft and exists(select 1 from jsonb_array_elements(cost->'lines') l where (l->>'approved_quantity')::numeric=160),'refresh preserves draft and manual input');
+ -- Restore evidence, save again and review before normal finalization.
+ reset role;
+ update garments_erp.stage_pieces set pieces_stock_in=100 where id=(select sp.id from garments_erp.stage_pieces sp join garments_erp.variant_item_per_job vj on vj.id=sp.variant_item_per_job_id join garments_erp.job j on j.id=vj.job_id where j.latest and vj.variant_item_id=982001 and sp.item_size_list_id=982001);
+ set local role authenticated;
+ perform public.erp_item_costing_save(draft::bigint,(cost->>'updated_at')::timestamptz,lines,false);
+ cost:=public.erp_item_costing_read(982001)->0;
  perform public.erp_item_costing_save(draft::bigint,(cost->>'updated_at')::timestamptz,lines,true);c2:=draft::bigint;
+ reset role;
  perform pg_temp.ok((select to_jsonb(c)=old_cost from garments_erp.item_costing c where c.id=c1),'new version preserves finalized historical record');
  prod1:=public.erp_create_finished_catalogue_entry('products','{"sku":"HIERARCHY-PRICE-X","name":"Set X","employee_id":"900002","components":[{"size_id":"982001","pieces":1},{"size_id":"982002","pieces":2}]}')::bigint;
  prod2:=public.erp_create_finished_catalogue_entry('products','{"sku":"HIERARCHY-PRICE-Y","name":"Set Y","employee_id":"900002","components":[{"size_id":"982001","pieces":1}]}')::bigint;
@@ -117,6 +183,9 @@ do $$declare c1 bigint;c2 bigint;draft text;cost jsonb;lines jsonb;prod1 bigint;
  perform pg_temp.ok((select count(*)=5 from garments_erp.sellable_product_price_costing where item_in_store_price_id in(price1,price2,price3)),'complete per-unit references across products and versions');
  perform pg_temp.ok((select bool_and(item_costing_id=c1) from garments_erp.sellable_product_price_costing where item_in_store_price_id=price1),'old price keeps old costing');
  begin update garments_erp.sellable_product_price_costing set item_costing_id=c2 where item_in_store_price_id=price1;raise exception 'TEST: price history mutable';exception when raise_exception then if sqlerrm not like 'Verified finished stock records%' then raise;end if;end;
+ begin update garments_erp.item_in_store_price set price_per_piece=price_per_piece+1 where id=price1;raise exception 'TEST: price amount mutable';exception when raise_exception then if sqlerrm not like 'Verified finished stock records%' then raise;end if;end;
+ begin update garments_erp.item_in_store_price set version='changed',date=current_date where id=price1;raise exception 'TEST: price identity mutable';exception when raise_exception then if sqlerrm not like 'Verified finished stock records%' then raise;end if;end;
+ begin delete from garments_erp.item_in_store_price where id=price1;raise exception 'TEST: price deleted';exception when raise_exception then if sqlerrm not like 'Verified finished stock records%' then raise;end if;end;
  begin delete from garments_erp.sellable_product_price_costing where item_in_store_price_id=price1;raise exception 'TEST: price history deleted';exception when raise_exception then if sqlerrm not like 'Verified finished stock records%' then raise;end if;end;
  -- Wrong-Item references are rejected independently of the public create command.
  insert into garments_erp.sellable_product(sku,name) values('HIERARCHY-FOREIGN','Unverified fixture') returning id into prod2;
