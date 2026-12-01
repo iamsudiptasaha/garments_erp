@@ -1,3 +1,4 @@
+import { ReviewForm, useSaveReview } from '../fabric/save-review.js';
 import { followWorkspaceLink } from '../access/workspace-routes.js';
 import { ProductionQuantities, HistoricalQuantities } from './detail-tables';
 import { useGridPreferences } from '../fabric/grid-preferences.js';
@@ -474,6 +475,12 @@ function Studio({
   const [chipPending, setChipPending] = useState(false);
   const chipRequest = useRef(false);
   const [chipsBlocked, blockChips] = useState(false);
+  const detailReview = useSaveReview();
+  type DetailDraft = Partial<Pick<Task, 'status' | 'due' | 'checklist'>>;
+  const [detailDrafts, setDetailDrafts] = useState<Record<string, DetailDraft>>({});
+  const [reviewPart, setReviewPart] = useState('');
+  const [detailDraftError, setDetailDraftError] = useState('');
+  const detailDraftOwners = useRef<Record<string, string>>({});
   const [selection, setSelection] = useState<RowSelectionState>({});
   const [toast, setToast] = useState('');
   const [saveName, setSaveName] = useState('');
@@ -629,6 +636,7 @@ function Studio({
     window.history.replaceState(window.history.state, '', url);
   }, [detail]);
   function openRelatedPart(id: string) {
+    if (detailReview.busy) return;
     const url = new URL(location.href);
     url.searchParams.set('part', id);
     window.history.pushState(null, '', url);
@@ -684,6 +692,119 @@ function Studio({
   );
   const current = tasks.find((t) => t.id === detail);
   const partDetails = detail ? detailsByPart[detail] : undefined;
+  const currentDraft = current ? detailDrafts[current.id] || {} : {};
+  const currentReview = {
+    ...detailReview,
+    pending:
+      reviewPart === current?.id && !(portal && !portal.canEdit) ? detailReview.pending : null,
+  };
+  const detailDirty = Object.keys(currentDraft).length > 0;
+  function draftDetails(patch: DetailDraft) {
+    if (!current || (portal && !portal.canEdit) || detailReview.busy) return;
+    const owner = `${current.currentJobId}:${current.visitId || '0'}`;
+    if (detailDraftOwners.current[current.id] && detailDraftOwners.current[current.id] !== owner) {
+      setDetailDraftError('Current Job or visit changed. Discard the old draft before editing.');
+      return;
+    }
+    detailDraftOwners.current[current.id] = owner;
+    setDetailDrafts((drafts) => ({ ...drafts, [current.id]: { ...drafts[current.id], ...patch } }));
+    setDetailDraftError('');
+  }
+  function discardDetails() {
+    if (!current || detailReview.busy) return;
+    delete detailDraftOwners.current[current.id];
+    setDetailDrafts((drafts) => {
+      const next = { ...drafts };
+      delete next[current.id];
+      return next;
+    });
+    setDetailDraftError('');
+  }
+  function reviewDetails() {
+    if (!current || !detailDirty || (portal && !portal.canEdit) || busy) return;
+    if (
+      detailDraftOwners.current[current.id] !== `${current.currentJobId}:${current.visitId || '0'}`
+    ) {
+      setDetailDraftError('Current Job or visit changed. Discard the old draft before reviewing.');
+      return;
+    }
+    const due = currentDraft.due ?? current.due;
+    const started = current.attempts.find(
+      (attempt) => attempt.id === current.currentJobId,
+    )?.started;
+    if (due && started && due < started) {
+      setDetailDraftError('Due date cannot be before this Job started.');
+      return;
+    }
+    const after = {
+      ...current,
+      ...currentDraft,
+      attempts: current.attempts.map((attempt) =>
+        attempt.id === current.currentJobId
+          ? { ...attempt, status: currentDraft.status ?? current.status }
+          : attempt,
+      ),
+    };
+    const next = tasks.map((task) =>
+      task.id === current.id
+        ? after
+        : !portal?.live &&
+            currentDraft.checklist &&
+            (portal ? task.itemId === current.itemId : task.style === current.style)
+          ? { ...task, checklist: after.checklist }
+          : task,
+    );
+    const rows: [string, string][] = [
+      ['Item Part', `${current.style} — ${current.part}`],
+      ['Job', current.attempts.find((attempt) => attempt.id === current.currentJobId)?.code || ''],
+      ['Previous Job status', current.status],
+      ['Proposed Job status', after.status],
+      ['Previous due date', current.due],
+      ['Proposed due date', after.due],
+      ['Assigned employees (unchanged)', current.assignees.join(', ')],
+      ['Flags (unchanged)', current.flags.join(', ')],
+    ];
+    for (const field of [
+      'FPT / GPT',
+      'Photoshoot sample',
+      'Shipment sample',
+      'Techpack acquired',
+      'Ordersheet acquired',
+    ]) {
+      rows.push(
+        [`${field} · previous`, current.checklist?.[field] || 'Not set'],
+        [`${field} · proposed`, after.checklist?.[field] || 'Not set'],
+      );
+    }
+    setReviewPart(current.id);
+    detailReview.prepare(
+      next,
+      rows,
+      async (payload) => {
+        await commitTasks(payload);
+        delete detailDraftOwners.current[current.id];
+        setDetailDrafts((drafts) => {
+          const next = { ...drafts };
+          delete next[current.id];
+          return next;
+        });
+      },
+      'Review Job and Item checklist',
+    );
+    const section = drawerRef.current?.querySelector<HTMLDetailsElement>(
+      '[data-detail-section="current-job"]',
+    );
+    if (section) section.open = true;
+  }
+  function reviewFromChecklist() {
+    const section = drawerRef.current?.querySelector<HTMLDetailsElement>(
+      '[data-detail-section="current-job"]',
+    );
+    if (section) section.open = true;
+    const form = section?.querySelector<HTMLFormElement>('form');
+    const submitter = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (form && submitter) form.requestSubmit(submitter);
+  }
   const selectedIds = Object.keys(selection).filter(
     (id) => selection[id] && tasks.some((t) => t.id === id),
   );
@@ -2338,7 +2459,11 @@ function Studio({
                 <Package size={15} />
                 Production / {current.style}
               </span>
-              <button aria-label="Close production details" onClick={() => setDetail(null)}>
+              <button
+                aria-label="Close production details"
+                disabled={detailReview.busy}
+                onClick={() => setDetail(null)}
+              >
                 <X size={19} />
               </button>
             </header>
@@ -2547,119 +2672,149 @@ function Studio({
                       <ProductionQuantities details={partDetails} />
                     </div>
                   </details>
-                  <details className="detail-accordion" open>
+                  <details className="detail-accordion" data-detail-section="current-job" open>
                     <summary>Current Job</summary>
                     <div className="detail-accordion-body">
-                      {' '}
-                      {!current.currentJobId && (
-                        <p role="status">
-                          Production has not started for this Item Part. Use Start production to
-                          create its first Job.
-                        </p>
-                      )}
-                      <div className="drawer-section-label">
-                        CURRENT JOB{' '}
-                        <span>
-                          {current.attempts.find((a) => a.id === current.currentJobId)?.code}
-                        </span>
-                      </div>
-                      <div className="detail-fields">
-                        <label>
-                          Current stage
-                          <select
-                            aria-label="Current stage"
-                            disabled={!current.currentJobId || !!(portal && !portal.canEdit)}
-                            value={current.stage}
-                            onChange={(e) => chooseStage(e.target.value)}
-                          >
-                            {!current.currentJobId && (
-                              <option value="Not started">Not started</option>
-                            )}
-                            {stages
-                              .filter(
-                                (stage, i) =>
-                                  i >= stages.indexOf(current.stage) ||
-                                  current.path.some(
-                                    (id) =>
-                                      current.attempts.find((a) => a.id === id)?.stage === stage,
-                                  ),
-                              )
-                              .map((stage) => (
-                                <option key={stage}>{stage}</option>
-                              ))}
-                          </select>
-                        </label>
-                        <label>
-                          Job status
-                          {!current.currentJobId ? (
-                            <span>{current.status}</span>
-                          ) : (
-                            <EditCell
-                              label="Detail job status"
-                              value={current.status}
-                              options={statuses}
-                              onChange={(v) =>
-                                patchTask(current.id, { status: v as Task['status'] })
-                              }
-                            />
+                      <ReviewForm
+                        review={currentReview}
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          reviewDetails();
+                        }}
+                        aria-label="Job and Item checklist changes"
+                      >
+                        <fieldset
+                          className="detail-review-fields"
+                          disabled={busy || detailReview.busy || !!(portal && !portal.canEdit)}
+                        >
+                          {' '}
+                          {!current.currentJobId && (
+                            <p role="status">
+                              Production has not started for this Item Part. Use Start production to
+                              create its first Job.
+                            </p>
                           )}
-                        </label>
-                        <label>
-                          Due date
-                          {!current.currentJobId ? (
-                            <span>—</span>
-                          ) : (
-                            <EditCell
-                              label="Detail due date"
-                              type="date"
-                              value={current.due}
-                              onChange={(v) => patchTask(current.id, { due: v })}
-                            />
-                          )}
-                        </label>
-                        <label>
-                          Job worker<span>{current.worker}</span>
-                        </label>
-                      </div>
-                      <div className="drawer-section-label">
-                        PRODUCTION BOARD <small>Persists across stages</small>
-                      </div>
-                      <div className="detail-fields">
-                        {!portal?.live && (
-                          <label>
-                            Priority
-                            <span className="preview-field">
-                              Preview only
-                              <EditCell
-                                label="Detail priority"
-                                value={current.priority}
-                                options={priorities}
-                                onChange={(v) =>
-                                  patchTask(current.id, { priority: v as Task['priority'] })
-                                }
-                              />
+                          <div className="drawer-section-label">
+                            CURRENT JOB{' '}
+                            <span>
+                              {current.attempts.find((a) => a.id === current.currentJobId)?.code}
                             </span>
-                          </label>
-                        )}
-                        <label>
-                          Planned pieces
-                          <input aria-label="Planned pieces" value={current.pieces} readOnly />
-                          <small className="fine-print">
-                            Total planned pieces across item sizes
-                          </small>
-                        </label>
-                        <label>
-                          Progress
-                          <span>
-                            <Progress value={current.progress} />
-                            <small className="fine-print">
-                              {portal?.live
-                                ? 'Position in the configured stage sequence'
-                                : 'Illustrative, not live piece completion'}
-                            </small>
-                          </span>
-                        </label>
-                      </div>
+                          </div>
+                          <div className="detail-fields">
+                            <label>
+                              Current stage
+                              <select
+                                aria-label="Current stage"
+                                disabled={!current.currentJobId || !!(portal && !portal.canEdit)}
+                                value={current.stage}
+                                onChange={(e) =>
+                                  detailDirty
+                                    ? notify(
+                                        'Review or discard Job/checklist changes before changing stage.',
+                                      )
+                                    : chooseStage(e.target.value)
+                                }
+                              >
+                                {!current.currentJobId && (
+                                  <option value="Not started">Not started</option>
+                                )}
+                                {stages
+                                  .filter(
+                                    (stage, i) =>
+                                      i >= stages.indexOf(current.stage) ||
+                                      current.path.some(
+                                        (id) =>
+                                          current.attempts.find((a) => a.id === id)?.stage ===
+                                          stage,
+                                      ),
+                                  )
+                                  .map((stage) => (
+                                    <option key={stage}>{stage}</option>
+                                  ))}
+                              </select>
+                            </label>
+                            <label>
+                              Job status
+                              {!current.currentJobId ? (
+                                <span>{current.status}</span>
+                              ) : (
+                                <EditCell
+                                  label="Detail job status"
+                                  value={currentDraft.status ?? current.status}
+                                  options={statuses}
+                                  onChange={(v) => draftDetails({ status: v as Task['status'] })}
+                                />
+                              )}
+                            </label>
+                            <label>
+                              Due date
+                              {!current.currentJobId ? (
+                                <span>—</span>
+                              ) : (
+                                <input
+                                  aria-label="Detail due date"
+                                  type="date"
+                                  value={currentDraft.due ?? current.due}
+                                  onChange={(event) => draftDetails({ due: event.target.value })}
+                                />
+                              )}
+                            </label>
+                            <label>
+                              Job worker<span>{current.worker}</span>
+                            </label>
+                          </div>
+                          <div className="drawer-section-label">
+                            PRODUCTION BOARD <small>Persists across stages</small>
+                          </div>
+                          <div className="detail-fields">
+                            {!portal?.live && (
+                              <label>
+                                Priority
+                                <span className="preview-field">
+                                  Preview only
+                                  <EditCell
+                                    label="Detail priority"
+                                    value={current.priority}
+                                    options={priorities}
+                                    onChange={(v) =>
+                                      patchTask(current.id, { priority: v as Task['priority'] })
+                                    }
+                                  />
+                                </span>
+                              </label>
+                            )}
+                            <label>
+                              Planned pieces
+                              <input aria-label="Planned pieces" value={current.pieces} readOnly />
+                              <small className="fine-print">
+                                Total planned pieces across item sizes
+                              </small>
+                            </label>
+                            <label>
+                              Progress
+                              <span>
+                                <Progress value={current.progress} />
+                                <small className="fine-print">
+                                  {portal?.live
+                                    ? 'Position in the configured stage sequence'
+                                    : 'Illustrative, not live piece completion'}
+                                </small>
+                              </span>
+                            </label>
+                          </div>
+                          {detailDraftError && <p role="alert">{detailDraftError}</p>}
+                          <div className="detail-review-actions">
+                            <button type="submit" disabled={!detailDirty || !current.currentJobId}>
+                              Review Job and checklist changes
+                            </button>
+                            {detailDirty && (
+                              <button type="button" onClick={discardDetails}>
+                                Discard Job/checklist changes
+                              </button>
+                            )}
+                          </div>
+                        </fieldset>
+                      </ReviewForm>
                     </div>
                   </details>
                   <details className="detail-accordion" open>
@@ -2682,23 +2837,25 @@ function Studio({
                             {field}
                             <select
                               aria-label={field}
-                              disabled={!current.currentJobId || !!(portal && !portal.canEdit)}
-                              value={current.checklist?.[field] || 'Yet to start'}
+                              disabled={
+                                busy ||
+                                detailReview.busy ||
+                                !!currentReview.pending ||
+                                !current.currentJobId ||
+                                !!(portal && !portal.canEdit)
+                              }
+                              value={
+                                (currentDraft.checklist || current.checklist)?.[field] ||
+                                'Yet to start'
+                              }
                               onChange={(e) =>
-                                setTasks((all) =>
-                                  all.map((task) =>
-                                    (
-                                      portal
-                                        ? task.itemId === current.itemId
-                                        : task.style === current.style
-                                    )
-                                      ? {
-                                          ...task,
-                                          checklist: { ...task.checklist, [field]: e.target.value },
-                                        }
-                                      : task,
-                                  ),
-                                )
+                                draftDetails({
+                                  checklist: {
+                                    ...current.checklist,
+                                    ...currentDraft.checklist,
+                                    [field]: e.target.value,
+                                  },
+                                })
                               }
                             >
                               <option value="">Not set</option>
@@ -2709,6 +2866,15 @@ function Studio({
                           </label>
                         ))}
                       </div>
+                      <button
+                        type="button"
+                        disabled={
+                          !detailDirty || busy || detailReview.busy || !!(portal && !portal.canEdit)
+                        }
+                        onClick={reviewFromChecklist}
+                      >
+                        Review Job and checklist changes
+                      </button>
                       <h3 className="detail-subtitle">Lab Dip statuses · per Fabric Sub Part</h3>
                       {partDetails?.fabrics.map((fabric) => (
                         <div className="detail-lab-status" key={fabric.id}>

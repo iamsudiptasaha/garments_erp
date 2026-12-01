@@ -9,6 +9,7 @@ async function liveWorkspace(
     itemPermissions = { view: true, edit: true, create: true },
     authenticated = true,
     rejectBoard = false,
+    rejectTask = false,
     productionPermissions = { view: true, edit: true, create: true },
     actor = '00000000-0000-4000-8000-000000000003',
     overviewPreferences = new Map(),
@@ -154,6 +155,11 @@ async function liveWorkspace(
       if (args.p_patch) studioPreferences = { ...studioPreferences, ...args.p_patch };
       body = studioPreferences;
     } else if (name === 'erp_edit_production_task') {
+      if (rejectTask)
+        return route.fulfill({
+          status: 409,
+          json: { code: '40001', message: 'Production changed. Reload and review again.' },
+        });
       snapshot.production_records[0].assignees = args.p_assignees;
       snapshot.production_records[0].flags = args.p_flags;
       snapshot.production_records[0].statuses[0].item_status_list_id = args.p_status;
@@ -230,6 +236,14 @@ test('live Task Board loads without Fabric permission and saves shared status ac
     await page.getByRole('tab', { name: mode, exact: true }).click();
   await page.getByText('Cotton polo · Navy · Body', { exact: true }).first().click();
   await page.getByLabel('Detail job status', { exact: true }).selectOption('Complete');
+  expect(calls.filter((call) => call.name === 'erp_edit_production_task')).toHaveLength(0);
+  await page
+    .getByRole('button', { name: 'Review Job and checklist changes', exact: true })
+    .first()
+    .click();
+  expect(calls.filter((call) => call.name === 'erp_edit_production_task')).toHaveLength(0);
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
+
   await expect
     .poll(() => calls.filter((c) => c.name === 'erp_edit_production_task').length)
     .toBe(1);
@@ -1042,4 +1056,74 @@ test.describe('V5 mobile touch', () => {
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole('heading', { name: 'LIVE-101 — Body' })).toBeVisible();
   });
+});
+test('V5 Job/checklist review retains drafts on Back and failure and writes once only on confirmation', async ({
+  page,
+}) => {
+  const { calls } = await liveWorkspace(page, { rejectTask: true });
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await page
+    .getByRole('button', { name: 'Cotton polo · Navy · Body LIVE-101', exact: true })
+    .click();
+  const drawer = page.getByRole('dialog', { name: 'Production details' });
+  await drawer.getByLabel('Detail job status', { exact: true }).selectOption('Complete');
+  await drawer.getByLabel('Detail due date', { exact: true }).fill('2026-12-12');
+  await drawer.getByLabel('FPT / GPT', { exact: true }).selectOption('Complete');
+  expect(calls.filter(({ name }) => name === 'erp_edit_production_task')).toHaveLength(0);
+  await drawer
+    .getByRole('button', { name: 'Review Job and checklist changes', exact: true })
+    .last()
+    .click();
+  const review = drawer.getByRole('region', { name: 'Review Job and Item checklist' });
+  await expect(review).toBeVisible();
+  expect(calls.filter(({ name }) => name === 'erp_edit_production_task')).toHaveLength(0);
+  await review.getByRole('button', { name: 'Back to edit' }).click();
+  await expect(
+    drawer.getByRole('button', { name: 'Review Job and checklist changes', exact: true }).first(),
+  ).toBeFocused();
+  await expect(drawer.getByLabel('Detail job status', { exact: true })).toHaveValue('Complete');
+  await expect(drawer.getByLabel('Detail due date', { exact: true })).toHaveValue('2026-12-12');
+  await expect(drawer.getByLabel('FPT / GPT', { exact: true })).toHaveValue('Complete');
+  await drawer
+    .getByRole('button', { name: 'Review Job and checklist changes', exact: true })
+    .first()
+    .click();
+  await review.getByRole('button', { name: 'Confirm save' }).click();
+  await expect(review.getByRole('alert')).toContainText('Production changed');
+  expect(calls.filter(({ name }) => name === 'erp_edit_production_task')).toHaveLength(1);
+  const payload = calls.find(({ name }) => name === 'erp_edit_production_task').args;
+  expect(payload.p_status).toBe('62');
+  expect(payload.p_due).toBe('2026-12-12');
+  expect(payload.p_checklist.fpt_gpt_status_id).toBe('62');
+  await review.getByRole('button', { name: 'Back to edit' }).click();
+  await drawer.getByRole('button', { name: 'Discard Job/checklist changes' }).click();
+  await expect(drawer.getByLabel('Detail job status', { exact: true })).toHaveValue('In process');
+  expect(calls.filter(({ name }) => name === 'erp_edit_production_task')).toHaveLength(1);
+});
+test('V5 draft cannot be silently applied to a different current Job or visit', async ({
+  page,
+}) => {
+  const { calls, snapshot } = await liveWorkspace(page);
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await page
+    .getByRole('button', { name: 'Cotton polo · Navy · Body LIVE-101', exact: true })
+    .click();
+  const drawer = page.getByRole('dialog', { name: 'Production details' });
+  await drawer.getByLabel('Detail job status', { exact: true }).selectOption('Complete');
+  snapshot.job[0].id = '42';
+  snapshot.job_item_status_list[0].job_id = '42';
+  snapshot.variant_item_per_job[0].job_id = '42';
+  const flags = drawer.getByRole('combobox', { name: 'Flags', exact: true });
+  await flags.fill('Rush');
+  await flags.press('ArrowDown');
+  await flags.press('Enter');
+  await expect(drawer.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await drawer
+    .getByRole('button', { name: 'Review Job and checklist changes', exact: true })
+    .first()
+    .click();
+  await expect(drawer.getByRole('alert')).toContainText('Current Job or visit changed');
+  expect(calls.filter(({ name }) => name === 'erp_edit_production_task')).toHaveLength(0);
+  await drawer.getByRole('button', { name: 'Discard Job/checklist changes' }).click();
+  await expect(drawer.getByLabel('Detail job status', { exact: true })).toHaveValue('In process');
 });

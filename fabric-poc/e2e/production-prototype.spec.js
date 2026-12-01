@@ -277,6 +277,11 @@ test('Task Board modal allows verified stage skips and shared item checklist edi
   await page.locator('[data-task="production-1"] .task-title').click();
   await expect(page.getByLabel('Planned pieces', { exact: true })).toHaveAttribute('readonly', '');
   await page.getByLabel('Techpack acquired', { exact: true }).selectOption('Complete');
+  await page
+    .getByRole('button', { name: 'Review Job and checklist changes', exact: true })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
   let data = await state(page);
   expect(data.tasks[0].pieces).toBe(480);
   expect(

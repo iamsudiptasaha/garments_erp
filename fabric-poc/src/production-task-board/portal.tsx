@@ -142,6 +142,15 @@ export function PortalTaskBoard({
       .operator-design__option--is-focused {background:#edf5fd;}
 
       .studio-modal {max-height:90dvh;}
+      .task-drawer .fabric-line {padding:16px;background:#f1f6fb;border:1px solid #dce6f0;border-radius:10px;}
+      .task-drawer .fabric-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;}
+      .task-drawer .fabric-fields dt {font-size:11px;color:#728a9d;}
+      .task-drawer .fabric-fields dd {margin:4px 0 0;font-size:12px;color:#243e53;overflow-wrap:anywhere;}
+      .task-drawer .fabric-line h3 {font-size:17px;margin:0 0 16px;}
+      .task-drawer .primary {background:#357fb7;color:#fff;}
+      .task-drawer .primary:hover {background:#286c9e;}
+      .task-drawer .form-error {color:#ad4f43;background:#fff0ed;padding:10px;}
+
       /* The detail record uses exact ERP text/status tokens, rather than the
          legacy Studio violet-to-blue approximation. */
       .task-drawer,.drawer-heading h2,.drawer-heading p,.detail-fields > label > span,

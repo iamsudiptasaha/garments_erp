@@ -481,6 +481,7 @@
       "productionGenders"
     ],
     "taskPermissionResource": "productionJobs",
+    "taskDetailReview": "Drawer Job status, due date and Item checklist stage per-Part drafts, bind to the original Job/visit and use shared ReviewForm before the existing atomic edit_production_task RPC. Back/failure preserve drafts; stage movement requires review or discard. Employee/flag chip saves remain immediate through their separate existing boundary.",
     "partDetailsRead": "garments_erp.production_part_details; productionJobs.view; scoped Item Part plus full owning Item hierarchy and requirement-keyed Lab Dip view labels; no browser table grants",
     "boardChipSave": "garments_erp.save_production_board; existing productionJobs.edit; Production revision, both complete chip sets, max 100, row lock; approved immediate-save exception only for employees and flags",
     "visitQuantities": "New transitions atomically capture source stock-in; immutable handover_pieces supplies stock-out; legacy missing snapshots stay NULL. Current initialized stock-out is uncleared. Overview uses latest separate visit per reached configured stage; History never combines visits.",
