@@ -22,6 +22,9 @@ for migration in supabase/migrations/*.sql; do
         docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-migration.log
     else
       if [[ "$version" == 20261129143925 ]]; then
+        node database/ci/seed.mjs /tmp/erp-ci-catalogue.sql --catalogue-only --before-item-hierarchy
+        docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < /tmp/erp-ci-catalogue.sql >/tmp/erp-ci-catalogue.log
+        bash scripts/ci/test-item-migration-release.sh
         docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-hierarchy-conflict-before.sql >/tmp/erp-ci-hierarchy-conflict-before.log
         if docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < "$migration" >/tmp/erp-ci-hierarchy-conflict.log 2>&1; then
           echo 'FAIL: ambiguous Item hierarchy migration was accepted' >&2
@@ -36,6 +39,9 @@ for migration in supabase/migrations/*.sql; do
       docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < "$migration" >/tmp/erp-ci-migration.log
       if [[ "$version" == 20261129143927 ]]; then
         docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-pricing-legacy-after.sql >/tmp/erp-ci-legacy-price-after.log
+      fi
+      if [[ "$version" == 20261130060205 ]]; then
+        docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-access-catalogue-after.sql >/tmp/erp-ci-item-catalogue-after.log
       fi
     fi
   fi

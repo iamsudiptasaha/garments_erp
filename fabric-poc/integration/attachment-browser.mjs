@@ -386,6 +386,61 @@ async function item() {
   const {
     rows: [record],
   } = await db.query('select id from garments_erp.item where style_code=$1', [name]);
+  // Exercise the approved Item Creator against the migrated, populated catalogue.
+  const variantRows = async () =>
+    (
+      await db.query(
+        'select id,variant_name from garments_erp.variant where item_id=$1 order by id',
+        [record.id],
+      )
+    ).rows;
+  const [original] = await variantRows();
+  const openItem = async () => {
+    await route('productionItems');
+    await page
+      .getByRole('table', { name: 'Items', exact: true })
+      .getByRole('row')
+      .filter({ hasText: name })
+      .getByRole('button')
+      .first()
+      .click();
+  };
+  const confirmItem = async () => {
+    await b('Review Item changes').click();
+    await b('Confirm save').click();
+    await hidden();
+  };
+  await openItem();
+  await b('+ Add Variant').click();
+  await dialog
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .fill('Disposable variant');
+  await confirmItem();
+  let variants = await variantRows();
+  assert.equal(variants.length, 2);
+  const added = variants.find((row) => row.id !== original.id);
+  await openItem();
+  await dialog
+    .getByRole('navigation', { name: 'Item Variants' })
+    .getByRole('button', { name: /Disposable variant/ })
+    .click();
+  await dialog
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .fill('Renamed disposable');
+  await confirmItem();
+  variants = await variantRows();
+  assert.equal(variants.find((row) => row.id === added.id).variant_name, 'Renamed disposable');
+  await openItem();
+  await dialog
+    .getByRole('navigation', { name: 'Item Variants' })
+    .getByRole('button', { name: /Renamed disposable/ })
+    .click();
+  await b('Remove Variant').click();
+  await confirmItem();
+  assert.deepEqual(await variantRows(), [original]);
+  console.log(
+    'PASS approved Item Creator persisted Variant add, rename and unused removal with original identity preserved',
+  );
   return record.id;
 }
 async function bill(pageKey, label, table, sourceLine) {
