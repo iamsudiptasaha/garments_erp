@@ -261,7 +261,7 @@ test('Miscellaneous grids retain worksheet controls and persist Overview prefere
   await page.keyboard.press('Escape');
   const row = purpose.getByRole('row').filter({ hasText: 'Raw material supplier' });
   await expect(purpose.locator('tbody tr')).toHaveCount(1);
-  await row.getByRole('cell').last().click();
+  await row.getByRole('cell').first().click();
   await expect(page.getByRole('dialog').getByLabel('Category name')).toHaveValue(
     'Raw material supplier',
   );

@@ -1,3 +1,4 @@
+import { ContactPurposeContacts } from '../miscellaneous/purpose-contacts.js';
 import { contactsCommands } from '../miscellaneous/live.js';
 import { AccessApp } from '../access/app.js';
 import { FilesWorkspace } from '../files/app.js';
@@ -164,6 +165,8 @@ function workspaceRoute() {
     floor: location.pathname === '/fabric.html' && params.get('floor') === '1',
     task: params.get('task'),
     plannerProgram: params.get('plannerProgram'),
+    contactPurpose: params.get('contactPurpose'),
+    contactRecord: params.get('contactRecord'),
   };
 }
 
@@ -267,8 +270,10 @@ function App({ live, refreshWorkspaceAccess }) {
   const [billingPO, setBillingPO] = useState(null);
   const [billingTransport, setBillingTransport] = useState(null);
   const [billingFormalPO, setBillingFormalPO] = useState(null);
-  const [{ page, finishedGoodsPage, floor, task, plannerProgram }, setRoute] =
-    useState(workspaceRoute);
+  const [
+    { page, finishedGoodsPage, floor, task, plannerProgram, contactPurpose, contactRecord },
+    setRoute,
+  ] = useState(workspaceRoute);
   const [workspaceDataStarted, setWorkspaceDataStarted] = useState(
     () => !isManagementPage(page, live),
   );
@@ -349,12 +354,16 @@ function App({ live, refreshWorkspaceAccess }) {
       productionChallans: 'Production Challans',
       files: 'Files · Garment workspace',
       'files-admin': 'Bucket settings · Garment workspace',
+      contactCategories: contactPurpose
+        ? 'Linked Contacts · Contact Purpose'
+        : 'Contact Purpose · Garment workspace',
+      materialContacts: 'Contacts · Garment workspace',
     };
     document.title =
       live && Object.hasOwn(adminTabs, page)
         ? 'User management · Garment workspace'
         : titles[page] || 'Fabric · Garment workspace';
-  }, [page, !!live]);
+  }, [page, !!live, contactPurpose]);
   const [liveReady, setLiveReady] = useState(!live),
     [liveError, setLiveError] = useState(''),
     [productionError, setProductionError] = useState(''),
@@ -585,6 +594,8 @@ function App({ live, refreshWorkspaceAccess }) {
       url.searchParams.delete('floor');
       url.searchParams.delete('task');
       url.searchParams.delete('plannerProgram');
+      url.searchParams.delete('contactPurpose');
+      url.searchParams.delete('contactRecord');
       if (finishedGoods) url.searchParams.set('finishedGoods', finishedGoods);
       url.hash = key === 'home' ? '' : key;
       if (url.href !== location.href) history.pushState(null, '', url);
@@ -617,6 +628,30 @@ function App({ live, refreshWorkspaceAccess }) {
           : undefined,
     });
   }
+  function recordPath(target, parameter, id) {
+    const url = new URL('/fabric.html', location.origin);
+    if (live) url.searchParams.set('live', '1');
+    url.searchParams.set(parameter, id);
+    url.hash = target;
+    return url.pathname + url.search + url.hash;
+  }
+  function followRecord(event, path) {
+    followWorkspaceLink(event, () => {
+      history.pushState(null, '', path);
+      syncRoute();
+    });
+  }
+  useEffect(() => {
+    if (
+      page === 'materialContacts' &&
+      contactRecord &&
+      liveReady &&
+      can('view', 'materialContacts')
+    ) {
+      if (data.contacts.some(({ id }) => id === contactRecord))
+        setEditor({ page, id: contactRecord });
+    }
+  }, [page, contactRecord, liveReady, data.contacts]);
   async function reloadContacts() {
     const snapshot = await contacts.load();
     setState((previous) => ({ ...previous, data: { ...previous.data, ...snapshot } }));
@@ -1023,6 +1058,22 @@ function App({ live, refreshWorkspaceAccess }) {
                 }
                 return overviewLink(fmt(value) ?? '—', inventoryOverviewTarget(page, key, record));
               }
+              if (
+                page === 'contactCategories' &&
+                key === 'uses' &&
+                can('view', 'materialContacts')
+              ) {
+                const path = recordPath(page, 'contactPurpose', row.original.id);
+                return h(
+                  'a',
+                  {
+                    href: path,
+                    'aria-label': value + ' linked role records for ' + row.original.name,
+                    onClick: (event) => followRecord(event, path),
+                  },
+                  value,
+                );
+              }
               if (miscellaneousColumns && key === 'is_company')
                 return h(
                   'span',
@@ -1247,6 +1298,22 @@ function App({ live, refreshWorkspaceAccess }) {
   const administrationPage = live && Object.hasOwn(adminTabs, page);
   const filesPage = page === 'files' || page === 'files-admin';
   function renderWorkspace() {
+    if (page === 'contactCategories' && contactPurpose) {
+      return can('view', 'contactCategories') && can('view', 'materialContacts')
+        ? h(ContactPurposeContacts, {
+            key: actor + ':' + contactPurpose,
+            purpose: contactPurpose,
+            name: data.contact_purpose.find(({ id }) => id === contactPurpose)?.type,
+            client: live ? getAccessClient() : null,
+            commands: contacts,
+            data,
+            can,
+            contactPath: (id) => recordPath('materialContacts', 'contactRecord', id),
+            followRecord,
+            onBack: () => navigate('contactCategories'),
+          })
+        : h('section', { className: 'access-denied' }, h('h1', null, 'Access restricted'));
+    }
     if (page === 'fabricPlanner') {
       return plannerView
         ? h(plannerProgram ? ProgramFabricPlanner : FabricPlanner, {

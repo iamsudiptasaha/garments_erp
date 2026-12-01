@@ -1,3 +1,4 @@
+import { contactPurposeContactsWorkflow } from './contact-purpose-contacts-browser.mjs';
 import { bankAccountTypesWorkflow } from './bank-account-types-browser.mjs';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -1952,7 +1953,7 @@ async function contactPurposeWorkflow() {
   await table
     .getByRole('row', { name: new RegExp(name) })
     .getByRole('cell')
-    .last()
+    .first()
     .click();
   assert.equal(await dialog.getByLabel('Category name').inputValue(), name);
   await dialog.getByLabel('Category name').fill(renamed);
@@ -1967,6 +1968,19 @@ async function contactPurposeWorkflow() {
 
   await page.reload();
   await table.getByRole('button', { name: renamed, exact: true }).waitFor();
+  await contactPurposeContactsWorkflow({
+    page,
+    db,
+    actor,
+    denied,
+    authenticatedContext,
+    viewerSession,
+    session,
+    app,
+    purpose: saved.id,
+    name: renamed,
+  });
+  await page.goto(app + route);
   await button(page, 'Sheet').click();
   await page.getByRole('combobox', { name: 'Sheet zoom' }).waitFor();
   await button(page, 'Print / PDF').click();
