@@ -1,7 +1,30 @@
+import { execFileSync } from 'node:child_process';
 const value = process.env.TEST_DATABASE_URL;
 if (!value) throw Error('TEST_DATABASE_URL is required');
 const url = new URL(value);
-if (
+const container = process.env.ITEM_HIERARCHY_TEST_CONTAINER;
+if (container) {
+  // An explicit local rehearsal may use a Docker-assigned port. Prove that it
+  // belongs to our dedicated disposable Postgres container; never accept a URL alone.
+  if (
+    !/^garments-item-hierarchy-\d+$/.test(container) ||
+    !['postgres:', 'postgresql:'].includes(url.protocol) ||
+    url.hostname !== '127.0.0.1' ||
+    url.pathname !== '/item_hierarchy_replay'
+  )
+    throw Error('Invalid isolated Item hierarchy rehearsal target');
+  const image = execFileSync('docker', ['inspect', '--format', '{{.Config.Image}}', container], {
+    encoding: 'utf8',
+  }).trim();
+  const ports = execFileSync('docker', ['port', container, '5432/tcp'], { encoding: 'utf8' })
+    .trim()
+    .split('\n');
+  if (
+    !image.startsWith('public.ecr.aws/supabase/postgres:') ||
+    !ports.includes(`127.0.0.1:${url.port}`)
+  )
+    throw Error('Disposable container and database URL differ');
+} else if (
   !['postgres:', 'postgresql:'].includes(url.protocol) ||
   !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) ||
   url.port !== '55422' ||

@@ -13,14 +13,8 @@ export function allocatePieces(pieces, weights) {
     throw Error('Enter whole non-negative pieces for every size.');
   if (!values.length || values.some((v) => !Number.isFinite(v) || v <= 0) || !Number.isFinite(sum))
     throw Error('Each variant needs a positive share weight.');
-  const exact = values.map((v) => total * (v / sum)),
-    allocated = exact.map(Math.floor),
-    remaining = total - allocated.reduce((n, v) => n + v, 0),
-    order = exact
-      .map((n, i) => ({ i, fraction: n - allocated[i] }))
-      .sort((a, b) => b.fraction - a.fraction || a.i - b.i);
-  for (let i = 0; i < remaining; i++) allocated[order[i].i]++;
-  return allocated;
+  if (values.some((v) => v !== 1)) throw Error('Only share weight 1 is supported.');
+  return values.map(() => total);
 }
 export function itemSetup(data, id) {
   const parts = data.item_part.filter((p) => p.item_id === id),
@@ -33,17 +27,19 @@ export function itemSetup(data, id) {
         ...s,
         pieces: (data.item_cut_ratio || []).find((r) => r.item_size_list_id === s.id)?.pieces ?? '',
       })),
-    variants: [...new Set(links.map((v) => v.variant_id))].map((variantId) => ({
-      variant_id: variantId,
-      name: data.variant.find((d) => d.id === variantId)?.variant_name || '',
-      share_weight: 1,
-      parts: links
-        .filter((v) => v.variant_id === variantId)
-        .map((v) => ({
-          ...v,
-          part_list_id: parts.find((p) => p.id === v.item_part_id).part_list_id,
-        })),
-    })),
+    variants: data.variant
+      .filter((v) => v.item_id === id || (!v.item_id && links.some((l) => l.variant_id === v.id)))
+      .map((variant) => ({
+        variant_id: variant.id,
+        name: variant.variant_name || '',
+        share_weight: 1,
+        parts: links
+          .filter((v) => v.variant_id === variant.id)
+          .map((v) => ({
+            ...v,
+            part_list_id: parts.find((p) => p.id === v.item_part_id).part_list_id,
+          })),
+      })),
   };
 }
 export function saveItemSetup(data, itemId, setup) {
@@ -83,13 +79,12 @@ export function saveItemSetup(data, itemId, setup) {
     if (!name || seenNames.has(name.toLowerCase()))
       throw Error('Give each variant a distinct name.');
     seenNames.add(name.toLowerCase());
-    if (!variant.parts.length) throw Error('Add at least one part to every variant.');
     let named = next.variant.find((d) => d.id === variant.variant_id);
     if (named) {
       named.variant_name = name;
       named.share_weight = 1;
     } else {
-      named = { id: crypto.randomUUID(), variant_name: name, share_weight: 1 };
+      named = { id: crypto.randomUUID(), item_id: itemId, variant_name: name, share_weight: 1 };
       next.variant.push(named);
     }
     const seenParts = new Set();
@@ -100,9 +95,7 @@ export function saveItemSetup(data, itemId, setup) {
       )
         throw Error('Select each part once per variant.');
       seenParts.add(entry.part_list_id);
-      let part = next.item_part.find(
-        (p) => p.item_id === itemId && p.part_list_id === entry.part_list_id,
-      );
+      let part = next.item_part.find((p) => p.id === entry.item_part_id && p.item_id === itemId);
       if (!part) {
         part = { id: crypto.randomUUID(), item_id: itemId, part_list_id: entry.part_list_id };
         next.item_part.push(part);

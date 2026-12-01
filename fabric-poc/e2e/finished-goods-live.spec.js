@@ -6,6 +6,7 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
   baseURL,
 }) => {
   test.skip(!['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname));
+  let completionChanged = false;
   const actor = '00000000-0000-4000-8000-000000000003';
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -44,7 +45,19 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
     name: 'Shirt set',
     active: true,
     verified: true,
-    components: [{ id: '11', item: item.label, size: 'M', pieces: 2, reference_cost: 23 }],
+    components: [
+      {
+        id: '11',
+        item: item.label,
+        size: 'M',
+        pieces: 2,
+        reference_cost: 23,
+        costing_versions: [
+          { id: '15', version: 1, final_unit_cost: 23 },
+          { id: '14', version: 0, final_unit_cost: 20 },
+        ],
+      },
+    ],
   };
   const products = [product];
   const costing = {
@@ -146,7 +159,20 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
             {
               ...item,
               costing_finalized: true,
-              sizes: [{ id: '13', label: 'M' }],
+              sizes: [{ id: '13', label: 'M', eligible_pieces: 12 }],
+              completion_matrix: [
+                {
+                  variant_item_id: '111',
+                  variant_id: '101',
+                  item_part_id: '21',
+                  item_size_list_id: '13',
+                  job_id: '22',
+                  variant: 'Navy',
+                  part: 'Body',
+                  completed_pieces: 12,
+                  eligible_pieces: 12,
+                },
+              ],
               jobs: [{ id: '22', label: 'RTD-22' }],
             },
           ],
@@ -165,7 +191,19 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
       case 'erp_create_finished_catalogue_entry':
         entries.push(args);
         if (args.p_kind === 'prices')
-          prices.push({ id: '18', product: product.sku, type: 'Wholesale', ...args.p_entry });
+          prices.push({
+            id: '18',
+            product: product.sku,
+            type: 'Wholesale',
+            ...args.p_entry,
+            costing_references: args.p_entry.costings.map((c) => ({
+              item: 'Test shirt',
+              version: 1,
+              final_unit_cost: 23,
+              share_weight: 2,
+              ...c,
+            })),
+          });
         if (args.p_kind === 'priceTypes') types.push({ id: '19', ...args.p_entry });
         if (args.p_kind === 'products')
           products.push({ id: '20', active: true, verified: true, ...args.p_entry });
@@ -180,6 +218,18 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
         break;
       case 'erp_item_costing_save':
         saves.push(args);
+        if (args.p_finalize && !completionChanged) {
+          completionChanged = true;
+          await route.fulfill({
+            status: 400,
+            json: {
+              message:
+                'Completion changed. Save draft, review the refreshed completed pieces and unit cost, then finalize.',
+            },
+          });
+          return;
+        }
+        if (completionChanged && !args.p_finalize) costing.completed_units = 8;
         Object.assign(costing.lines[0], args.p_lines[0]);
         costing.status = args.p_finalize ? 'finalized' : 'draft';
         costing.updated_at = args.p_finalize ? '2026-11-09T12:00:00Z' : '2026-11-09T11:00:00Z';
@@ -225,12 +275,25 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
   await expect(page.getByRole('region', { name: 'Item Costing lookup' })).toBeVisible();
   await expect(page.getByRole('cell', { name: '23', exact: true })).toBeVisible();
   await expect(page.getByLabel('Price per piece')).toHaveValue('');
+  await expect(page.getByText('Combined manufacturing cost: 46.00', { exact: true })).toBeVisible();
+  await page
+    .getByRole('combobox', { name: 'Costing · Test shirt · M', exact: true })
+    .fill('Version 0');
+  await page.getByRole('option', { name: 'Version 0 · 20', exact: true }).click();
+  await expect(page.getByText('Combined manufacturing cost: 40.00', { exact: true })).toBeVisible();
+  await page
+    .getByRole('combobox', { name: 'Costing · Test shirt · M', exact: true })
+    .fill('Version 1');
+  await page.getByRole('option', { name: 'Version 1 · 23', exact: true }).click();
+
   await page.getByRole('combobox', { name: 'Price type', exact: true }).fill('Whole');
   await page.getByRole('option', { name: 'Wholesale', exact: true }).click();
   await page.getByLabel('Version', { exact: true }).fill('v1');
   await page.getByLabel('Price per piece').fill('62.50');
   await page.getByLabel('Date', { exact: true }).fill('2026-11-09');
   await page.getByRole('button', { name: 'Add price version', exact: true }).click();
+  expect(entries).toHaveLength(0);
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
   await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
   expect(entries[0].p_entry).toMatchObject({ product_id: '9', price_per_piece: '62.50' });
 
@@ -273,15 +336,35 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
     .selectOption(oldVersion.id);
   await expect(page.getByRole('region', { name: 'Comparison version' })).toBeVisible();
   await page.getByRole('button', { name: 'Finalize costing' }).click();
+  await expect(page.getByRole('alert')).toContainText('Completion changed. Save draft');
+  await expect(
+    page.locator('input[aria-label="Stitching approved rate per piece"]:enabled'),
+  ).toHaveValue('25');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(
+    page.getByText('Accepted Ready to Dispatch pieces: 8', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('input[aria-label="Stitching approved rate per piece"]:enabled'),
+  ).toHaveValue('25');
+  await page.getByRole('button', { name: 'Finalize costing', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Finalize costing' })).toHaveCount(0);
-  expect(saves.map(({ p_finalize }) => p_finalize)).toEqual([false, true]);
+  expect(saves.map(({ p_finalize }) => p_finalize)).toEqual([false, true, false, true]);
 
   await nav.getByRole('button', { name: 'Items produced', exact: true }).click();
   await page.getByRole('button', { name: '+ Record stock-in' }).click();
   await page.getByRole('combobox', { name: 'Manufactured item' }).selectOption('7');
   await page.getByRole('combobox', { name: 'Verifying employee' }).selectOption('14');
+  await expect(page.getByLabel('Actual pieces · M')).toHaveValue('12');
+  await page.getByLabel('Actual pieces · M').fill('13');
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  expect(stockWrites).toHaveLength(0);
+  expect(
+    await page.getByLabel('Actual pieces · M').evaluate((input) => input.validity.rangeOverflow),
+  ).toBe(true);
   await page.getByLabel('Actual pieces · M').fill('10');
   await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
   await expect(page.locator('.erp-overview-table').getByText('31', { exact: true })).toBeVisible();
   expect(stockWrites[0]).toMatchObject({ p_job_id: '22', p_pieces: { 13: 10 } });
 
@@ -293,6 +376,7 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
   await page.getByLabel('Quantity change').fill('-2');
   await page.getByLabel('Reason').fill('Recount');
   await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
   await expect(
     page.locator('.erp-overview-table').getByText('Recount', { exact: true }),
   ).toBeVisible();
@@ -302,6 +386,7 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
   await page.getByRole('button', { name: '+ Add price type', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Retail');
   await page.getByRole('button', { name: 'Save price type' }).click();
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
   await expect(
     page.locator('.erp-overview-table').getByText('Retail', { exact: true }),
   ).toBeVisible();
@@ -317,6 +402,7 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
   await page.getByRole('combobox', { name: 'Verifying employee' }).fill('E-14');
   await page.getByRole('option', { name: 'E-14' }).click();
   await page.getByRole('button', { name: 'Verify composition' }).click();
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
   await expect(
     page.locator('.erp-overview-table').getByText('SHIRT-TRIO', { exact: true }),
   ).toBeVisible();

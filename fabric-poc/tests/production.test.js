@@ -144,7 +144,7 @@ test('complete item setup stores cutting pieces and maps each variant to existin
   };
   const saved = saveItemSetup(data, 'prod-item-1', setup);
   assert.equal(saved.variant_item.length, 3);
-  assert.equal(saved.variant_item[1].item_part_id, saved.variant_item[2].item_part_id);
+  assert.notEqual(saved.variant_item[1].item_part_id, saved.variant_item[2].item_part_id);
   assert.equal(saved.item_cut_ratio[0].pieces, 120);
   assert.equal(itemSetup(saved, 'prod-item-1').variants.length, 3);
   assert.equal(data.variant_item.length, 1);
@@ -171,12 +171,12 @@ test('complete item setup stores cutting pieces and maps each variant to existin
   );
 });
 
-test('share weights allocate whole pieces without multiplying or losing size totals', () => {
-  assert.deepEqual(allocatePieces(100, [1, 1]), [50, 50]);
-  assert.deepEqual(allocatePieces(100, [1, 1, 1]), [34, 33, 33]);
-  assert.deepEqual(allocatePieces(100, [2, 1]), [67, 33]);
+test('required variants each receive the full planned size quantity', () => {
+  assert.deepEqual(allocatePieces(100, [1, 1]), [100, 100]);
+  assert.deepEqual(allocatePieces(100, [1, 1, 1]), [100, 100, 100]);
+  assert.throws(() => allocatePieces(100, [2, 1]), /share weight 1/);
   assert.deepEqual(allocatePieces(0, [1, 1]), [0, 0]);
-  assert.deepEqual(allocatePieces(5, [1, 2, 1]), [1, 3, 1]);
+  assert.throws(() => allocatePieces(5, [1, 2, 1]), /share weight 1/);
   assert.throws(() => allocatePieces(10, [0, 1]), /positive share/);
   assert.throws(() => allocatePieces(10, [-1, 1]), /positive share/);
   assert.throws(() => allocatePieces(1.5, [1, 1]), /whole/);
@@ -236,4 +236,19 @@ test('item batch number saves, displays, and remains optional on legacy items', 
     lines: [],
   });
   assert.equal(cleared.item[0].batch_number, '');
+});
+
+test('Item editing retains an Item-owned empty Variant without creating a production part', async () => {
+  const { itemSetup, saveItemSetup } = await import('../src/production/item-model.js');
+  const data = initialFabric();
+  const setup = itemSetup(data, 'prod-item-1');
+  setup.sizes = setup.sizes.map((s) => ({ ...s, pieces: 100 }));
+  setup.variants.push({ name: 'Empty editable', share_weight: 1, parts: [] });
+  const saved = saveItemSetup(data, 'prod-item-1', setup);
+  assert.equal(saved.item_part.length, data.item_part.length);
+  assert.equal(saved.variant_item.length, data.variant_item.length);
+  assert.deepEqual(
+    itemSetup(saved, 'prod-item-1').variants.find((v) => v.name === 'Empty editable').parts,
+    [],
+  );
 });

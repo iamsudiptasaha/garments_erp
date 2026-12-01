@@ -4,7 +4,7 @@ insert into garments_erp.part_list(id,part) values (974001,'Test body');
 insert into garments_erp.item_part(id,item_id,part_list_id) values (974001,974001,974001);
 insert into garments_erp.size_list(id,size,sort_order) values (974001,'Test S',974001),(974002,'Test M',974002);
 insert into garments_erp.item_size_list(id,item_id,size_list_id) values (974001,974001,974001),(974002,974001,974002);
-insert into garments_erp.variant(id,variant_name) values (974001,'Test Indigo');
+insert into garments_erp.variant(id,item_id,variant_name) values (974001,974001,'Test Indigo');
 insert into garments_erp.variant_item(id,item_part_id,variant_id) values (974001,974001,974001);
 insert into garments_erp.stage_type(id,name) values (974001,'Test challan stage type');
 insert into garments_erp.stage(id,name,abbr,sort_order,stage_type_id,track_pieces,pp_stage)

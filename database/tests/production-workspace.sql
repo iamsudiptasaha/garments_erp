@@ -6,7 +6,7 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-00000000
 insert into garments_erp.item(id,style_code) values(970002,'Workspace other item');
 insert into garments_erp.part_list(id,part) values(970001,'Workspace body');
 insert into garments_erp.size_list(id,size) values(970001,'Workspace size');
-insert into garments_erp.variant(id,variant_name) values(970001,'Workspace shared');
+insert into garments_erp.variant(id,item_id,variant_name) values(970001,970002,'Other Item variant');
 insert into garments_erp.stage_type(id,name) values(970001,'Workspace type');
 insert into garments_erp.stage(id,name,abbr,sort_order,stage_type_id) values(970001,'Workspace start','WST',-2147483602,970001);
 insert into garments_erp.item_status_list(id,status) values(970001,'Workspace status');
@@ -21,7 +21,6 @@ begin
  select x->>'id' into category from jsonb_array_elements(snapshot->'contact_purpose') x limit 1;
  for cmd in select value from jsonb_array_elements(jsonb_build_array(
  jsonb_build_object('resource','productionWorkers','table','job_worker','values',jsonb_build_object('contacts_id','900001','contact_purpose_id',category)),
- jsonb_build_object('resource','productionDesigns','table','variant','values',jsonb_build_object('variant_name','Workspace reference variant','share_weight',1)),
  jsonb_build_object('resource','productionStages','table','stage','values',jsonb_build_object('name','Workspace reference stage','abbr','WRF','sort_order',2147483000,'stage_type_id','970001','track_pieces',false,'pp_stage',false)),
  jsonb_build_object('resource','productionStageTypes','table','stage_type','values',jsonb_build_object('name','Workspace reference type')),
  jsonb_build_object('resource','productionPartTypes','table','part_list','values',jsonb_build_object('part','Workspace reference part')),
@@ -34,10 +33,11 @@ begin
  end loop;
  root:=jsonb_build_object('table','item','id',temp_id,'before',null);
  changes:=jsonb_build_array(jsonb_build_object('table','item','id',temp_id,'before',null,'values',jsonb_build_object('style_code','WORKSPACE-TEST','batch_number','000123')),
+ jsonb_build_object('table','variant','id','77777777-7777-4777-8777-777777777777','before',null,'values',jsonb_build_object('item_id',temp_id,'variant_name','Owned variant','share_weight',1)),
  jsonb_build_object('table','item_part','id','22222222-2222-4222-8222-222222222222','before',null,'values',jsonb_build_object('item_id',temp_id,'part_list_id','970001')),
  jsonb_build_object('table','item_size_list','id','33333333-3333-4333-8333-333333333333','before',null,'values',jsonb_build_object('item_id',temp_id,'size_list_id','970001')),
  jsonb_build_object('table','item_cut_ratio','id','44444444-4444-4444-8444-444444444444','before',null,'values',jsonb_build_object('item_size_list_id','33333333-3333-4333-8333-333333333333','pieces',12)),
- jsonb_build_object('table','variant_item','id','55555555-5555-4555-8555-555555555555','before',null,'values',jsonb_build_object('item_part_id','22222222-2222-4222-8222-222222222222','variant_id','970001')));
+ jsonb_build_object('table','variant_item','id','55555555-5555-4555-8555-555555555555','before',null,'values',jsonb_build_object('item_part_id','22222222-2222-4222-8222-222222222222','variant_id','77777777-7777-4777-8777-777777777777')));
  snapshot:=public.erp_save_production_setup('productionItems',root,'create',changes);
  select x into item from jsonb_array_elements(snapshot->'item') x where x->>'style_code'='WORKSPACE-TEST';
  if item->>'batch_number'<>'000123' or jsonb_typeof(item->'id')<>'string' then raise exception 'TEST: item or safe ID missing';end if;
@@ -51,7 +51,7 @@ begin
  begin perform public.erp_save_production_setup('productionItems',root,'edit',jsonb_build_array(jsonb_build_object('table','variant','id','970001','before',null,'values','{"variant_name":"hijack"}'::jsonb)));raise exception 'TEST: linked variant edit accepted';exception when serialization_failure then null;end;
  -- A completely current root must still not authorize shared variant writes.
  snapshot:=public.erp_production_workspace();select x into item from jsonb_array_elements(snapshot->'item') x where x->>'style_code'='WORKSPACE-TEST';root:=root||jsonb_build_object('before',item);
- begin perform public.erp_save_production_setup('productionItems',root,'edit',jsonb_build_array(jsonb_build_object('table','variant','id','970001','before',null,'values','{"variant_name":"hijack"}'::jsonb)));raise exception 'TEST: linked variant edit accepted';exception when raise_exception then if sqlerrm<>'Row outside setup contract' then raise;end if;end;
+ begin perform public.erp_save_production_setup('productionItems',root,'edit',jsonb_build_array(jsonb_build_object('table','variant','id','970001','before',null,'values','{"variant_name":"hijack"}'::jsonb)));raise exception 'TEST: linked variant edit accepted';exception when raise_exception then if sqlerrm<>'Invalid temporary identity' then raise;end if;end;
  begin perform public.erp_save_production_setup('productionItems',root,'edit',jsonb_build_array(jsonb_build_object('table','item_size_list','id','66666666-6666-4666-8666-666666666666','before',null,'values',jsonb_build_object('item_id','970002','size_list_id','970001'))));raise exception 'TEST: cross-item child insertion accepted';exception when raise_exception then if sqlerrm<>'New row outside item' then raise;end if;end;
  -- Start and edit through actual public RPCs, with unchanged snapshot revision rejected.
  r:=public.erp_move_production(jsonb_build_object('action','start','item_part_id',part->>'id','to_stage_id','970001','verified_by','900001'),null);

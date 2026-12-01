@@ -1,7 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-const endpoint = 'http://127.0.0.1:55431';
-const token = process.env.CHALLAN_TEST_TOKEN;
+const directRest = process.env.CHALLAN_TEST_REST_HOST;
+if (directRest && !/^127\.0\.0\.1:[0-9]+$/.test(directRest))
+  throw Error('Challan REST fixture must use loopback');
+const endpoint = directRest ? 'http://' + directRest : 'http://127.0.0.1:55431';
+const restPrefix = directRest ? '' : '/rest/v1';
+const token = process.env.CHALLAN_TEST_TOKEN_FILE
+  ? JSON.parse(readFileSync(process.env.CHALLAN_TEST_TOKEN_FILE, 'utf8')).access_token
+  : process.env.CHALLAN_TEST_TOKEN;
+if (process.env.CHALLAN_AUTH_HOST && !/^127\.0\.0\.1:[0-9]+$/.test(process.env.CHALLAN_AUTH_HOST))
+  throw Error('Challan Auth fixture must use loopback');
 const key = process.env.CHALLAN_TEST_KEY;
 const actor = process.env.CHALLAN_TEST_ACTOR || '00000000-0000-4000-8000-000000000001';
 
@@ -33,13 +42,21 @@ test('authenticated Challan and Worker Bill CRUD with real Supabase', async ({ p
   await page.route('https://example.invalid/**', async (route) => {
     const url = new URL(route.request().url());
     const response = await route.fetch({
-      url: endpoint + url.pathname + url.search,
+      url:
+        process.env.CHALLAN_AUTH_HOST && url.pathname.startsWith('/auth/v1')
+          ? 'http://' +
+            process.env.CHALLAN_AUTH_HOST +
+            url.pathname.replace('/auth/v1', '') +
+            url.search
+          : endpoint +
+            (directRest ? url.pathname.replace('/rest/v1', '') : url.pathname) +
+            url.search,
       headers: { ...route.request().headers(), apikey: key },
     });
     await route.fulfill({ response });
   });
   const rpc = (name, data) =>
-    request.post(endpoint + '/rest/v1/rpc/' + name, {
+    request.post(endpoint + restPrefix + '/rpc/' + name, {
       headers: { apikey: key, Authorization: 'Bearer ' + token },
       data,
     });

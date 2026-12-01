@@ -40,7 +40,7 @@ begin
  insert into garments_erp.item(style_code,brand_id) values('EDITION-TEST',b) returning id into style;
  insert into garments_erp.part_list(part) values('Edition top') returning id into part;
  insert into garments_erp.item_part(item_id,part_list_id) values(style,part) returning id into part;
- insert into garments_erp.variant(variant_name) values('Shared variant') returning id into variant;
+ insert into garments_erp.variant(item_id,variant_name) values(style,'Shared variant') returning id into variant;
  insert into garments_erp.variant_item(item_part_id,variant_id,lab_dip_id) values(part,variant,other_lab) returning id into vi;
  insert into garments_erp.size_list(size) values('Edition size') returning id into size;
  insert into garments_erp.item_size_list(item_id,size_list_id) values(style,size) returning id into size_id;
