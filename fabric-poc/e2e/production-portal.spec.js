@@ -157,7 +157,10 @@ test('Flags and Gender pages save references and survive reload', async ({ page 
   expect(data.gender.some((g) => g.name === 'Test gender')).toBe(true);
   await nav.getByRole('button', { name: 'Task Board', exact: true }).click();
   await page.locator('[data-task] .task-title').first().click();
-  await expect(page.getByLabel('Awaiting trim approval', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Flags', exact: true }).fill('Awaiting trim');
+  await expect(
+    page.getByRole('option', { name: 'Awaiting trim approval', exact: true }),
+  ).toBeVisible();
 });
 
 test('Task Board starts a prepared item part once at the first stage', async ({ page }) => {

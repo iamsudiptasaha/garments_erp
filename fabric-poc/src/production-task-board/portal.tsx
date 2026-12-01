@@ -54,6 +54,8 @@ type Props = {
   preferenceClient?: PortalBoardOptions['preferenceClient'];
   liveTasks?: Task[];
   onImage?: (id: string) => Promise<string>;
+  onLoadPart?: (id: string) => Promise<Task>;
+  onOpenItem?: (id: string) => void;
   onCommit?: (before: Task[], after: Task[]) => Promise<Task[]>;
   onOpenFloor?: (url: string) => void;
   onStart?: (part: string, employee: string) => Promise<void>;
@@ -73,6 +75,8 @@ export function PortalTaskBoard({
   onStart,
   onOpenFloor,
   onImage,
+  onLoadPart,
+  onOpenItem,
 }: Props) {
   const [starting, setStarting] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -93,6 +97,8 @@ export function PortalTaskBoard({
     live,
     preferenceClient,
     onCommit,
+    onLoadPart,
+    onOpenItem,
     actor,
     mode,
     canEdit,
@@ -136,6 +142,26 @@ export function PortalTaskBoard({
       .operator-design__option--is-focused {background:#edf5fd;}
 
       .studio-modal {max-height:90dvh;}
+      .task-drawer .fabric-line {padding:16px;background:#f1f6fb;border:1px solid #dce6f0;border-radius:10px;}
+      .task-drawer .fabric-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;}
+      .task-drawer .fabric-fields dt {font-size:11px;color:#728a9d;}
+      .task-drawer .fabric-fields dd {margin:4px 0 0;font-size:12px;color:#243e53;overflow-wrap:anywhere;}
+      .task-drawer .fabric-line h3 {font-size:17px;margin:0 0 16px;}
+      .task-drawer .primary {background:#357fb7;color:#fff;}
+      .task-drawer .primary:hover {background:#286c9e;}
+      .task-drawer .form-error {color:#ad4f43;background:#fff0ed;padding:10px;}
+
+      /* The detail record uses exact ERP text/status tokens, rather than the
+         legacy Studio violet-to-blue approximation. */
+      .task-drawer,.drawer-heading h2,.drawer-heading p,.detail-fields > label > span,
+      .detail-fields .cell-editor,.detail-subtitle,.detail-accordion > summary {color:#243e53;}
+      .detail-fields > label,.drawer-section-label,.task-drawer .fine-print {color:#728a9d;}
+      .drawer-tabs button.active {color:#357fb7;border-color:#357fb7;}
+      .task-drawer .status-pill {--tone:#226b9b!important;background:#dcedfc;}
+      .task-drawer .status-pill[data-status="In process"] {--tone:#226b9b!important;background:#dcedfc;}
+      .task-drawer .status-pill[data-status="Complete"] {--tone:#33724f!important;background:#e5f3ea;}
+      .task-drawer .status-pill[data-status="Redo"],.task-drawer .status-pill[data-status="Disputed"] {--tone:#a35237!important;background:#fff0e9;}
+
     `}
             </style>
             {mode === 'board' && canCreate && (

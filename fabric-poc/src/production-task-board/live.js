@@ -98,7 +98,9 @@ export function productionTasks(data) {
             stages.map((s) => [s.name, find('stage_type', s.stage_type_id)?.name || 'Unassigned']),
           ),
           untrackedStages: stages.filter((s) => s.pp_stage || !s.track_pieces).map((s) => s.name),
-          employeeNames: rows('employee').map(employeeLabel),
+          employeeNames: rows('employee')
+            .filter((employee) => employee.is_active !== false)
+            .map(employeeLabel),
           flagOptions: rows('flags_list').map((f) => f.name),
           statusOptions: rows('item_status_list').map((s) => s.status),
           pieceSchema: inputs(current),
@@ -244,7 +246,7 @@ export function mergeProductionSnapshot(base, snapshot) {
 export function productionCommands(client) {
   async function rpc(name, args = {}) {
     const { data, error } = await client.rpc(name, args);
-    if (error) throw Error(error.message);
+    if (error) throw Object.assign(Error(error.message), { code: error.code });
     if (data?._live) {
       for (const rows of Object.values(data))
         if (Array.isArray(rows))
@@ -262,6 +264,12 @@ export function productionCommands(client) {
   const load = () => rpc('erp_production_workspace');
   return {
     load,
+    async part(data, id) {
+      const snapshot = await rpc('erp_production_part_details', { p_part: id });
+      const task = productionTasks({ ...data, ...snapshot }).find((row) => row.id === id);
+      if (!task) throw Error('Item Part is no longer available.');
+      return { ...task, details: snapshot.details };
+    },
     async image(id) {
       const result = await liveFileCommands(client).store([]).open({ id });
       return result.url;
@@ -334,6 +342,28 @@ export function productionCommands(client) {
         throw Error('Priority is unavailable in the live database.');
       const idFor = (table, label, field) =>
         data[table].find((r) => r[field] === label)?.id || null;
+      const boardOnly = Object.keys(after).every(
+        (key) =>
+          ['assignees', 'flags', 'details', 'resolveImage'].includes(key) ||
+          JSON.stringify(after[key]) === JSON.stringify(before[key]),
+      );
+      if (boardOnly) {
+        await rpc('erp_save_production_board', {
+          p_id: before.productionId,
+          p_expected: record.revision,
+          p_assignees: after.assignees.map((label) => {
+            const employee = data.employee.find((row) => employeeLabel(row) === label);
+            if (!employee) throw Error('Reload employee choices.');
+            return employee.id;
+          }),
+          p_flags: after.flags.map((label) => {
+            const flag = data.flags_list.find((row) => row.name === label);
+            if (!flag) throw Error('Reload flag choices.');
+            return flag.id;
+          }),
+        });
+        return load();
+      }
       return rpc('erp_edit_production_task', {
         p_id: before.productionId,
         p_expected: record.revision,

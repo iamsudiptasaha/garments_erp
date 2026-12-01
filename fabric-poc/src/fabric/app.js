@@ -1,3 +1,4 @@
+import { ContactPurposeContacts } from '../miscellaneous/purpose-contacts.js';
 import { contactsCommands } from '../miscellaneous/live.js';
 import { AccessApp } from '../access/app.js';
 import { FilesWorkspace } from '../files/app.js';
@@ -164,6 +165,8 @@ function workspaceRoute() {
     floor: location.pathname === '/fabric.html' && params.get('floor') === '1',
     task: params.get('task'),
     plannerProgram: params.get('plannerProgram'),
+    contactPurpose: params.get('contactPurpose'),
+    contactRecord: params.get('contactRecord'),
   };
 }
 
@@ -267,12 +270,16 @@ function App({ live, refreshWorkspaceAccess }) {
   const [billingPO, setBillingPO] = useState(null);
   const [billingTransport, setBillingTransport] = useState(null);
   const [billingFormalPO, setBillingFormalPO] = useState(null);
-  const [{ page, finishedGoodsPage, floor, task, plannerProgram }, setRoute] =
-    useState(workspaceRoute);
+  const [
+    { page, finishedGoodsPage, floor, task, plannerProgram, contactPurpose, contactRecord },
+    setRoute,
+  ] = useState(workspaceRoute);
   const [workspaceDataStarted, setWorkspaceDataStarted] = useState(
     () => !isManagementPage(page, live),
   );
   const routeHref = useRef(location.href);
+  const currentRoutePage = useRef(page);
+  currentRoutePage.current = page;
   const [sidebarOpen, setSidebarOpen] = useWorkspaceMenu();
   const [access, setAccess] = useState(() => (live ? sessionAccessModel(live) : loadAccess())),
     [actor, setActor] = useState(live?.actor || 'owner');
@@ -327,6 +334,8 @@ function App({ live, refreshWorkspaceAccess }) {
     routeHref.current = location.href;
     const next = workspaceRoute();
     setRoute(next);
+    // Record navigation inside the Board must leave its mounted presentation intact.
+    if (next.page === currentRoutePage.current && next.page === 'productionTaskBoard') return;
     if (!isManagementPage(next.page, live)) setWorkspaceDataStarted(true);
     setQuery('');
     setSelected(null);
@@ -349,12 +358,16 @@ function App({ live, refreshWorkspaceAccess }) {
       productionChallans: 'Production Challans',
       files: 'Files · Garment workspace',
       'files-admin': 'Bucket settings · Garment workspace',
+      contactCategories: contactPurpose
+        ? 'Linked Contacts · Contact Purpose'
+        : 'Contact Purpose · Garment workspace',
+      materialContacts: 'Contacts · Garment workspace',
     };
     document.title =
       live && Object.hasOwn(adminTabs, page)
         ? 'User management · Garment workspace'
         : titles[page] || 'Fabric · Garment workspace';
-  }, [page, !!live]);
+  }, [page, !!live, contactPurpose]);
   const [liveReady, setLiveReady] = useState(!live),
     [liveError, setLiveError] = useState(''),
     [productionError, setProductionError] = useState(''),
@@ -450,10 +463,10 @@ function App({ live, refreshWorkspaceAccess }) {
         const old = before.find((r) => r.id === task.id);
         if (old && JSON.stringify(old) !== JSON.stringify(task)) {
           const expected = state.data.production_records.find(
-            (r) => r.production.id === task.id,
+            (r) => r.production.id === task.productionId,
           )?.revision;
           const current = snapshot.production_records.find(
-            (r) => r.production.id === task.id,
+            (r) => r.production.id === task.productionId,
           )?.revision;
           if (expected !== current)
             throw Error('A selected task changed. Reload and review it before saving.');
@@ -470,7 +483,7 @@ function App({ live, refreshWorkspaceAccess }) {
           'Records reloaded. Review the save error before trying again.',
         );
       } catch {
-        /* Keep original error. */
+        error.requireReload = true;
       }
       throw error;
     }
@@ -519,6 +532,45 @@ function App({ live, refreshWorkspaceAccess }) {
     }),
     [state.data, access.users],
   );
+  const itemRouteId = new URLSearchParams(location.search).get('item');
+  useEffect(() => {
+    if (page !== 'productionTaskBoard' || !liveReady) return;
+    if (!itemRouteId) {
+      setEditor((previous) => (previous?.fromBoard ? null : previous));
+      return;
+    }
+    if (!can('view', 'productionItems') || !data.item.some((row) => row.id === itemRouteId)) {
+      setNotice('Your role cannot view this Item, or it is no longer available.');
+      setEditor(null);
+      return;
+    }
+    setEditor({
+      page: 'productionItems',
+      id: itemRouteId,
+      fromBoard: true,
+      readOnly: !can('edit', 'productionItems'),
+    });
+  }, [itemRouteId, page, liveReady, access, actor]);
+  function openBoardItem(id) {
+    if (!can('view', 'productionItems')) return;
+    const url = new URL(location.href);
+    url.searchParams.set('item', id);
+    history.pushState({ boardItem: true }, '', url);
+    syncRoute();
+  }
+  function closeEditor() {
+    if (editor?.fromBoard) {
+      if (history.state?.boardItem) {
+        history.back();
+        return;
+      }
+      const url = new URL(location.href);
+      url.searchParams.delete('item');
+      history.replaceState(null, '', url);
+      syncRoute();
+    }
+    setEditor(null);
+  }
   const spec = pages[page],
     preferences = state.preferences[page] || {},
     totals = useMemo(() => fabricTotals(data), [data]);
@@ -585,6 +637,8 @@ function App({ live, refreshWorkspaceAccess }) {
       url.searchParams.delete('floor');
       url.searchParams.delete('task');
       url.searchParams.delete('plannerProgram');
+      url.searchParams.delete('contactPurpose');
+      url.searchParams.delete('contactRecord');
       if (finishedGoods) url.searchParams.set('finishedGoods', finishedGoods);
       url.hash = key === 'home' ? '' : key;
       if (url.href !== location.href) history.pushState(null, '', url);
@@ -604,19 +658,52 @@ function App({ live, refreshWorkspaceAccess }) {
       setNotice('This stock receipt is maintained by its verified dyed fabric bill.');
       return;
     }
-    if (!can(id && page === 'materialContacts' ? 'view' : id ? 'edit' : 'create')) {
+    if (
+      !can(
+        id && ['materialContacts', 'productionItems'].includes(page)
+          ? 'view'
+          : id
+            ? 'edit'
+            : 'create',
+      )
+    ) {
       setNotice('Your role does not allow this action.');
       return;
     }
     setEditor({
       page,
       id,
+      readOnly: page === 'productionItems' && !can('edit'),
       accountType:
         page === 'bankAccountTypes'
           ? data.bank_account_type.find((row) => row.id === id)
           : undefined,
     });
   }
+  function recordPath(target, parameter, id) {
+    const url = new URL('/fabric.html', location.origin);
+    if (live) url.searchParams.set('live', '1');
+    url.searchParams.set(parameter, id);
+    url.hash = target;
+    return url.pathname + url.search + url.hash;
+  }
+  function followRecord(event, path) {
+    followWorkspaceLink(event, () => {
+      history.pushState(null, '', path);
+      syncRoute();
+    });
+  }
+  useEffect(() => {
+    if (
+      page === 'materialContacts' &&
+      contactRecord &&
+      liveReady &&
+      can('view', 'materialContacts')
+    ) {
+      if (data.contacts.some(({ id }) => id === contactRecord))
+        setEditor({ page, id: contactRecord });
+    }
+  }, [page, contactRecord, liveReady, data.contacts]);
   async function reloadContacts() {
     const snapshot = await contacts.load();
     setState((previous) => ({ ...previous, data: { ...previous.data, ...snapshot } }));
@@ -1023,6 +1110,22 @@ function App({ live, refreshWorkspaceAccess }) {
                 }
                 return overviewLink(fmt(value) ?? '—', inventoryOverviewTarget(page, key, record));
               }
+              if (
+                page === 'contactCategories' &&
+                key === 'uses' &&
+                can('view', 'materialContacts')
+              ) {
+                const path = recordPath(page, 'contactPurpose', row.original.id);
+                return h(
+                  'a',
+                  {
+                    href: path,
+                    'aria-label': value + ' linked role records for ' + row.original.name,
+                    onClick: (event) => followRecord(event, path),
+                  },
+                  value,
+                );
+              }
               if (miscellaneousColumns && key === 'is_company')
                 return h(
                   'span',
@@ -1247,6 +1350,22 @@ function App({ live, refreshWorkspaceAccess }) {
   const administrationPage = live && Object.hasOwn(adminTabs, page);
   const filesPage = page === 'files' || page === 'files-admin';
   function renderWorkspace() {
+    if (page === 'contactCategories' && contactPurpose) {
+      return can('view', 'contactCategories') && can('view', 'materialContacts')
+        ? h(ContactPurposeContacts, {
+            key: actor + ':' + contactPurpose,
+            purpose: contactPurpose,
+            name: data.contact_purpose.find(({ id }) => id === contactPurpose)?.type,
+            client: live ? getAccessClient() : null,
+            commands: contacts,
+            data,
+            can,
+            contactPath: (id) => recordPath('materialContacts', 'contactRecord', id),
+            followRecord,
+            onBack: () => navigate('contactCategories'),
+          })
+        : h('section', { className: 'access-denied' }, h('h1', null, 'Access restricted'));
+    }
     if (page === 'fabricPlanner') {
       return plannerView
         ? h(plannerProgram ? ProgramFabricPlanner : FabricPlanner, {
@@ -1498,6 +1617,10 @@ function App({ live, refreshWorkspaceAccess }) {
                                   liveTasks: live ? productionTasks(data) : undefined,
                                   onCommit: live ? commitProduction : undefined,
                                   onImage: live ? production.image : undefined,
+                                  onLoadPart: live ? (id) => production.part(data, id) : undefined,
+                                  onOpenItem: can('view', 'productionItems')
+                                    ? openBoardItem
+                                    : undefined,
                                   onStart: live
                                     ? async (part, employee) =>
                                         applyProduction(
@@ -1720,6 +1843,10 @@ function App({ live, refreshWorkspaceAccess }) {
           page: editor.page,
           id: editor.sourceId || editor.id,
           mode: editor.mode,
+          readOnly:
+            !!editor.readOnly ||
+            (editor.page === 'productionItems' && !can('edit', 'productionItems')),
+          returnLabel: editor.fromBoard ? 'Back to Task Board' : 'Close',
           data: data,
           receiptId: editor.receiptId,
           reconciliation: editor.reconciliation,
@@ -1745,7 +1872,7 @@ function App({ live, refreshWorkspaceAccess }) {
                 )
                 .map((u) => ({ id: u.id, label: `${u.name} · ${u.employeeCode || 'Preview'}` })),
           can,
-          onClose: () => setEditor(null),
+          onClose: closeEditor,
         },
       ),
   );

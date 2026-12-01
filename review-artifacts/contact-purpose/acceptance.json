@@ -1,0 +1,41 @@
+{
+  "scope": "Miscellaneous / Contact Purpose linked Contacts",
+  "database": "Disposable local Supabase only; no hosted writes",
+  "counts": {
+    "role_records": "Distinct source table + source ID; Employee primary/emergency use one role record per purpose",
+    "relationships": "Each matching purpose FK; Employee primary/emergency remain separate",
+    "contacts": "Distinct non-null Contact IDs"
+  },
+  "permissions": {
+    "required": [
+      "contactCategories:view",
+      "materialContacts:view"
+    ],
+    "role_scopes": {
+      "raw_material_supplier_list": "materialSuppliers:view",
+      "yarn_supplier/knitter/dyer": "suppliers:view",
+      "employee (primary/emergency)": "employees:view",
+      "brand_list": "brands:view",
+      "buyer_list": "billingBuyerPO:view",
+      "job_worker": "productionWorkers:view",
+      "transporter": "billingDispatch:view; all carriers only with create, otherwise carriers referenced by visible dispatches"
+    },
+    "details": "No Contact child or bank projections; existing RBAC checks, RLS policies and table grants unchanged"
+  },
+  "checks": {
+    "quality": "PASS: coherence 18, unit 173, typecheck, lint, formatting, unused/duplicate checks, build",
+    "chromium": "PASS: full suite 148 passed, 2 intentional skips",
+    "local_sql": "PASS: 58 role records / 59 relationship links / 2 unique Contacts, global filtering/sort, 50-row pages, restricted roles, denied Contacts permission and anon",
+    "authenticated_chromium": "PASS: real local Auth + MFA + PostgreSQL RPC; independent count click, original editor, emergency Contact identity, Back/Forward, shell identity, pagination/search/filter/sort, preference reload, separate browser session, account isolation and 1440/1024/390 layouts",
+    "local_full_replay": "NOT COMPLETED: existing baseline tables prevented empty-database bootstrap; clean replay required in PR CI"
+  },
+  "screenshots": [
+    "linked-contacts-1440.png",
+    "linked-contacts-1024.png",
+    "linked-contacts-390.png"
+  ],
+  "limitations": [
+    "Grouping is explicitly limited to the loaded page; search/filter/sort operate across all authorized relationships."
+  ],
+  "release": "PR targets dev; no merge or deployment"
+}

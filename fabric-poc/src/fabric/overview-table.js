@@ -205,6 +205,8 @@ export function OverviewTable({
   tableClassName,
   externalSearch,
   manualFiltering = false,
+  manualSorting = false,
+  onQuery,
 }) {
   const { preferences, ready, save, error } = useGridPreferences(
     client,
@@ -234,6 +236,10 @@ export function OverviewTable({
   const rules = preferences.filters ?? [];
   const grouping = preferences.grouping ?? [];
   const sorting = preferences.sorting ?? [];
+  const serverQuery = JSON.stringify({ search: query.trim(), filters: rules, sorting });
+  useEffect(() => {
+    if (ready) onQuery?.(JSON.parse(serverQuery));
+  }, [ready, serverQuery, onQuery]);
   const columnFilters = ids.flatMap((id) => {
     const matches = rules.filter((rule) => rule.id === id);
     return matches.length ? [{ id, value: matches }] : [];
@@ -242,6 +248,7 @@ export function OverviewTable({
     data: records,
     autoResetAll: false,
     manualFiltering,
+    manualSorting,
     columns: columns.map((column, index) => ({ ...column, enableHiding: index > 0 })),
     defaultColumn: { filterFn: filterRules, minSize: 48, maxSize: 1600 },
     getRowId,

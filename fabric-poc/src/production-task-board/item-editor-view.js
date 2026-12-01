@@ -48,6 +48,8 @@ function Field({ label, choices, value, onChange, ...props }) {
 // Presentation only: identities, normalization, review and writes remain in ProductionItemEditor.
 export function ItemEditorView({
   dialog,
+  readOnly = false,
+  returnLabel = 'Close',
   data,
   id,
   header,
@@ -106,6 +108,127 @@ export function ItemEditorView({
     const card = event.target.closest('details.item-part-card');
     if (card) card.open = true;
   }
+  // View mode is part of the existing Item Editor, not a disabled edit form.
+  // It has no save/review/upload controls or mutation handlers.
+  if (readOnly)
+    return h(
+      'dialog',
+      {
+        ref: dialog,
+        className: 'fabric-dialog production-editor approved-item-editor',
+        'aria-label': 'View Item',
+        onCancel: close,
+      },
+      h(
+        'div',
+        { className: 'creator-main' },
+        h(RecordPageHeading, {
+          eyebrow: 'PRODUCTION / ITEMS',
+          title: header.style_code,
+          description: 'Item · read only',
+        }),
+        h('button', { type: 'button', onClick: close }, returnLabel),
+        h(
+          'section',
+          { className: 'editor-section' },
+          h('h2', null, 'Item information'),
+          h(
+            'dl',
+            { className: 'fabric-fields' },
+            Object.entries(header)
+              .filter(
+                ([key]) => !['id', 'image_attachment', 'created_at', 'updated_at'].includes(key),
+              )
+              .map(([key, value]) => {
+                const field = pages.productionItems.header?.find((entry) => entry.key === key);
+                const choices = field?.source ? optionsFor(data, field.source) : [];
+                const label = choices?.find?.(([id]) => id === value)?.[1];
+                return h(
+                  'div',
+                  { key },
+                  h('dt', null, field?.label || key.replaceAll('_', ' ')),
+                  h(
+                    'dd',
+                    null,
+                    label || (key.endsWith('_id') ? 'Not available' : String(value ?? '—')),
+                  ),
+                );
+              }),
+          ),
+        ),
+        h(
+          'section',
+          { className: 'editor-section' },
+          h('h2', null, 'Planned sizes'),
+          sizes.map((size) =>
+            h(
+              'p',
+              { key: size.id },
+              data.size_list.find((row) => row.id === size.size_list_id)?.size,
+              ': ',
+              size.pieces,
+            ),
+          ),
+        ),
+        variants.map((v) =>
+          h(
+            'details',
+            { key: v.id, className: 'editor-section', open: true },
+            h('summary', null, v.variant_name),
+            links
+              .filter((link) => link.variant_id === v.id)
+              .map((link) =>
+                h(
+                  'section',
+                  { key: link.id },
+                  h(
+                    'h3',
+                    null,
+                    data.part_list.find((part) => part.id === link.part_list_id)?.part ||
+                      'Item Part',
+                  ),
+                  requirements
+                    .filter((f) => f.variant_item_id === link.id)
+                    .map((f) =>
+                      h(
+                        'p',
+                        { key: f.id },
+                        f.sub_part_name ||
+                          data.sub_part_list?.find((part) => part.id === f.sub_part_list_id)
+                            ?.part ||
+                          'Fabric Sub Part',
+                        ' · ',
+                        fabricOptions.fabrics.find(([id]) => id === f.fabric_type_id)?.[1] ||
+                          'Fabric',
+                        ' · ',
+                        f.consumption_per_piece_kg,
+                        ' kg/piece',
+                        ' · ',
+                        fabricOptions.labs.find(([id]) => id === f.lab_dip_id)?.[1] ||
+                          'No Lab Dip selected',
+                      ),
+                    ),
+                ),
+              ),
+          ),
+        ),
+        h(
+          'section',
+          { className: 'editor-section' },
+          h('h2', null, 'Production checklist'),
+          Object.entries(checklistColumns).map(([label, key]) =>
+            h(
+              'p',
+              { key },
+              label,
+              ': ',
+              data.item_status_list.find((status) => status.id === checklist[key])?.status ||
+                'Not set',
+            ),
+          ),
+        ),
+      ),
+    );
   return h(
     'dialog',
     {

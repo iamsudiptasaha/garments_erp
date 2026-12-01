@@ -1,3 +1,4 @@
+import { samplePurposeContacts } from './purpose-model.js';
 import { validateContactPrimaries } from './primary.js';
 export function initialMiscellaneous() {
   return {
@@ -67,14 +68,11 @@ export function miscellaneousRows(data, page) {
       name: dash(r.type),
       uses:
         r.uses ??
-        ['raw_material_supplier_list', 'yarn_supplier', 'knitter', 'dyer', 'employee'].reduce(
-          (n, table) =>
-            n +
-            (data[table] || []).filter(
-              (x) => x.contact_purpose_id === r.id || x.contact_purpose_emergency_id === r.id,
-            ).length,
-          0,
-        ),
+        new Set(
+          samplePurposeContacts(data, r.id, () => true).map(
+            (link) => link.source_table + ':' + link.source_id,
+          ),
+        ).size,
     }));
   if (page === 'bankAccountTypes')
     return data.bank_account_type.map((r) => ({ ...identity(r), name: r.name }));
