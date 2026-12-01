@@ -8,6 +8,8 @@ async function liveWorkspace(
     rejectSetup = false,
     itemPermissions = { view: true, edit: true, create: true },
     authenticated = true,
+    rejectBoard = false,
+    productionPermissions = { view: true, edit: true, create: true },
     actor = '00000000-0000-4000-8000-000000000003',
     overviewPreferences = new Map(),
   } = {},
@@ -59,12 +61,87 @@ async function liveWorkspace(
             'productionStatuses',
           ].map((k) => [
             k,
-            k === 'productionItems' ? itemPermissions : { view: true, edit: true, create: true },
+            k === 'productionItems'
+              ? itemPermissions
+              : k === 'productionJobs'
+                ? productionPermissions
+                : { view: true, edit: true, create: true },
           ]),
         ),
       };
     else if (name === 'erp_production_workspace') body = snapshot;
-    else if (name === 'erp_grid_preferences' && args.p_grid === 'workspace-navigation') body = {};
+    else if (name === 'erp_production_part_details') {
+      const part = snapshot.item_part.find((part) => part.id === args.p_part);
+      body = {
+        item_part: [part],
+        production_records: snapshot.production_records.filter(
+          (record) => record.item_part.id === part.id,
+        ),
+        details: {
+          hierarchy: [
+            {
+              id: '101',
+              name: 'Navy',
+              parts: snapshot.item_part.map((part) => ({
+                id: part.id,
+                name:
+                  snapshot.part_list.find((row) => row.id === part.part_list_id)?.part || 'Body',
+              })),
+            },
+          ],
+          sizes: [
+            { id: '91', name: 'M', planned: 50 },
+            { id: '94', name: 'L', planned: 50 },
+          ],
+          fabrics: [
+            {
+              id: 'fabric-1',
+              name: 'Main fabric',
+              fabric: 'Piqué',
+              consumption: 0.3,
+              labDipId: 'dip-1',
+              edition: 2,
+              version: 1,
+              status: 'Approved',
+            },
+            {
+              id: 'fabric-2',
+              name: 'Trim',
+              fabric: 'Rib',
+              consumption: 0.1,
+              labDipId: null,
+              edition: null,
+              version: null,
+              status: 'Lab dip not selected',
+            },
+          ],
+          visits: [
+            {
+              id: 'current',
+              jobId: '41',
+              code: 'CUT/0001',
+              stageId: '1',
+              stage: 'Cutting',
+              sequence: 1,
+              tracked: true,
+              current: true,
+              incoming: [{ item_size_list_id: '91', pieces_stock_in: 50 }],
+              outgoing: null,
+            },
+          ],
+        },
+      };
+    } else if (name === 'erp_save_production_board') {
+      if (rejectBoard)
+        return route.fulfill({
+          status: 409,
+          json: { code: '40001', message: 'Production changed. Reload before saving.' },
+        });
+      snapshot.production_records[0].assignees = args.p_assignees;
+      snapshot.production_records[0].flags = args.p_flags;
+      snapshot.production_records[0].revision += '-chips';
+      body = { records: snapshot.production_records };
+    } else if (name === 'erp_grid_preferences' && args.p_grid === 'workspace-navigation') body = {};
     else if (name === 'erp_grid_preferences' && args.p_grid === 'overview-production-statuses') {
       expect(args.p_owner).toBe(actor);
       body = { ...overviewPreferences.get(actor), ...args.p_patch };
@@ -765,4 +842,204 @@ test('Item image previews are local before review and viewer closes independentl
   await page.getByRole('button', { name: 'Undo attachment change' }).click();
   await expect(preview).toHaveCount(0);
   expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(0);
+});
+for (const width of [1440, 768, 390]) {
+  test(`V5 detail navigation and immediate chips at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const { calls, snapshot } = await liveWorkspace(page, {
+      itemPermissions: { view: true, edit: false, create: false },
+    });
+    snapshot.item_part.push({ id: '23', item_id: snapshot.item[0].id, part_list_id: '24' });
+    snapshot.part_list.push({ id: '24', part: 'Sleeve' });
+    snapshot.variant_item.push({ id: '112', item_part_id: '23', variant_id: '101' });
+    await page.goto('/fabric.html?live=1#productionTaskBoard');
+    await page.getByRole('textbox', { name: 'Search productions' }).fill('Body');
+    await page
+      .getByRole('button', { name: /^Filter/ })
+      .first()
+      .click();
+    await page.getByRole('button', { name: 'Add filter rule', exact: true }).click();
+    await page.getByLabel('Filter field', { exact: true }).selectOption('stage');
+    await page.getByLabel('Filter value', { exact: true }).selectOption('Cutting');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+    await page
+      .getByRole('button', { name: /^Group/ })
+      .first()
+      .click();
+    await page.getByLabel('Grouping level 1', { exact: true }).selectOption('part');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.getByRole('button', { name: /^Sort/ }).first().click();
+    await page.getByRole('button', { name: 'Add sort rule', exact: true }).click();
+    await page.getByLabel('Sort field 1', { exact: true }).selectOption('style');
+    await page.getByLabel('Sort direction 1', { exact: true }).selectOption('desc');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+    await page
+      .getByRole('button', { name: 'Cotton polo · Navy · Body LIVE-101', exact: true })
+      .first()
+      .click();
+    const drawer = page.getByRole('dialog', { name: 'Production details' });
+    await expect(drawer.getByRole('heading', { name: 'LIVE-101 — Body' })).toBeVisible();
+    await expect(drawer.locator('.detail-accordion')).toHaveCount(8);
+    await expect(drawer.locator('.drawer-heading h2')).toHaveCSS('color', 'rgb(36, 62, 83)');
+    const employeeHeader = drawer
+      .locator('.detail-accordion > summary')
+      .filter({ hasText: /^Assigned Employees$/ });
+    await employeeHeader.focus();
+    await employeeHeader.press('Enter');
+    await expect(drawer.getByRole('combobox', { name: 'Assigned Employees' })).toBeHidden();
+    await expect(drawer.getByRole('combobox', { name: 'Flags', exact: true })).toBeVisible();
+    await employeeHeader.press('Enter');
+
+    await page.screenshot({ path: test.info().outputPath(`v5-drawer-${width}.png`) });
+    await expect(drawer.getByText('Main fabric', { exact: true }).last()).toBeVisible();
+    const assigned = drawer.getByRole('combobox', { name: 'Assigned Employees' });
+    await assigned.fill('EMP-72');
+    await assigned.press('ArrowDown');
+    await assigned.press('Enter');
+    await expect(drawer.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+    expect(calls.filter((call) => call.name === 'erp_save_production_board')).toHaveLength(1);
+    expect(
+      calls.find((call) => call.name === 'erp_save_production_board').args.p_assignees,
+    ).toEqual(['72']);
+    const flag = drawer.getByRole('combobox', { name: 'Flags' });
+    await flag.fill('Rush');
+    await flag.press('ArrowDown');
+    await flag.press('Enter');
+    await expect
+      .poll(() => calls.filter((call) => call.name === 'erp_save_production_board').length)
+      .toBe(2);
+    await expect(drawer.getByText('Saved', { exact: true })).toBeVisible();
+    await assigned.focus();
+    await assigned.press('Backspace');
+    await expect
+      .poll(() => calls.filter((call) => call.name === 'erp_save_production_board').length)
+      .toBe(3);
+    await expect(drawer.getByText('Saved', { exact: true })).toBeVisible();
+    await drawer.getByRole('button', { name: 'Sleeve', exact: true }).click();
+    await expect(drawer.getByRole('heading', { name: 'LIVE-101 — Sleeve' })).toBeVisible();
+    await page.goBack();
+    await expect(drawer.getByRole('heading', { name: 'LIVE-101 — Body' })).toBeVisible();
+    const link = drawer.getByRole('link', { name: 'LIVE-101', exact: true });
+    await link.focus();
+    const scroll = await drawer.locator('.drawer-body').evaluate((node) => node.scrollTop);
+    await link.press('Enter');
+    const viewer = page.getByRole('dialog', { name: 'View Item', exact: true });
+    await expect(viewer).toBeVisible();
+    await expect(viewer.getByRole('heading', { name: 'LIVE-101', exact: true })).toBeVisible();
+    await expect(viewer.locator('input,select,textarea')).toHaveCount(0);
+    await expect(viewer.getByRole('button', { name: /save|review/i })).toHaveCount(0);
+    await page.goBack();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('heading', { name: 'LIVE-101 — Body' })).toBeVisible();
+    await page.goForward();
+    await expect(viewer).toBeVisible();
+    await viewer.getByRole('button', { name: 'Back to Task Board' }).click();
+    await expect(drawer).toBeVisible();
+    await expect
+      .poll(() => drawer.locator('.drawer-body').evaluate((node) => node.scrollTop))
+      .toBe(scroll);
+    await drawer.getByRole('button', { name: 'Job history', exact: false }).click();
+    await expect(
+      drawer.getByRole('region', { name: 'Historical size-wise quantities' }).locator('thead th'),
+    ).toHaveText(['Size', 'Planned', 'Stock In', 'Stock Out']);
+
+    await drawer.getByRole('button', { name: 'Close production details' }).click();
+    await expect(page.getByRole('textbox', { name: 'Search productions' })).toHaveValue('Body');
+    await page
+      .getByRole('button', { name: /^Filter/ })
+      .first()
+      .click();
+    await expect(page.getByLabel('Filter field', { exact: true })).toHaveValue('stage');
+    await expect(page.getByLabel('Filter value', { exact: true })).toHaveValue('Cutting');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+    await page
+      .getByRole('button', { name: /^Group/ })
+      .first()
+      .click();
+    await expect(page.getByLabel('Grouping level 1', { exact: true })).toHaveValue('part');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.getByRole('button', { name: /^Sort/ }).first().click();
+    await expect(page.getByLabel('Sort field 1', { exact: true })).toHaveValue('style');
+    await expect(page.getByLabel('Sort direction 1', { exact: true })).toHaveValue('desc');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    expect(errors).toEqual([]);
+  });
+}
+test('V5 chip save failure rolls back and refreshes without retrying or editing Item/Job', async ({
+  page,
+}) => {
+  const { calls } = await liveWorkspace(page, { rejectBoard: true });
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await page
+    .getByRole('button', { name: 'Cotton polo · Navy · Body LIVE-101', exact: true })
+    .first()
+    .click();
+  const drawer = page.getByRole('dialog', { name: 'Production details' });
+  const flags = drawer.getByRole('combobox', { name: 'Flags' });
+  await flags.fill('Rush');
+  await flags.press('ArrowDown');
+  await flags.press('Enter');
+  await expect(drawer.getByText(/Not saved: Production changed/)).toBeVisible();
+  await expect(drawer.locator('.task-select__multi-value')).toHaveCount(0);
+  expect(calls.filter((call) => call.name === 'erp_save_production_board')).toHaveLength(1);
+  expect(
+    calls.filter(
+      (call) =>
+        call.name === 'erp_edit_production_task' || call.name === 'erp_save_production_setup',
+    ),
+  ).toHaveLength(0);
+});
+test('V5 read-only Production cannot mutate chips or open an unauthorized Item', async ({
+  page,
+}) => {
+  const { calls } = await liveWorkspace(page, {
+    productionPermissions: { view: true, edit: false, create: false },
+    itemPermissions: { view: false, edit: false, create: false },
+  });
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await page
+    .getByRole('button', { name: 'Cotton polo · Navy · Body LIVE-101', exact: true })
+    .click();
+  const drawer = page.getByRole('dialog', { name: 'Production details' });
+  await expect(drawer.getByRole('combobox', { name: 'Assigned Employees' })).toBeDisabled();
+  await expect(drawer.getByRole('combobox', { name: 'Flags', exact: true })).toBeDisabled();
+  await expect(drawer.getByRole('link', { name: 'LIVE-101', exact: true })).toHaveCount(0);
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set('item', '9007199254740993');
+    history.pushState(null, '', url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByRole('dialog', { name: 'View Item', exact: true })).toHaveCount(0);
+  expect(
+    calls.filter(
+      ({ name }) => name === 'erp_save_production_board' || name === 'erp_save_production_setup',
+    ),
+  ).toHaveLength(0);
+});
+test.describe('V5 mobile touch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test('tile and Item navigation reuse one drawer and return on touch', async ({ page }) => {
+    await liveWorkspace(page, { itemPermissions: { view: true, edit: false, create: false } });
+    await page.goto('/fabric.html?live=1#productionTaskBoard');
+    await page
+      .getByRole('button', { name: 'Cotton polo · Navy · Body LIVE-101', exact: true })
+      .tap();
+    const drawer = page.getByRole('dialog', { name: 'Production details' });
+    await expect(drawer.locator('.relation-part-tile')).toHaveCount(1);
+    expect(
+      (await drawer.locator('.relation-part-tile').boundingBox()).height,
+    ).toBeGreaterThanOrEqual(44);
+    await drawer.getByRole('link', { name: 'LIVE-101', exact: true }).tap();
+    const viewer = page.getByRole('dialog', { name: 'View Item', exact: true });
+    await expect(viewer).toBeVisible();
+    await viewer.getByRole('button', { name: 'Back to Task Board' }).tap();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('heading', { name: 'LIVE-101 — Body' })).toBeVisible();
+  });
 });

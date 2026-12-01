@@ -52,6 +52,10 @@ FabricSheet owns GridSort, GridColumns, Zoom, protected values, formatting and c
 
 Reuse named native dialogs (`showModal()`, `.fabric-dialog`, Close and Escape), existing record handlers and Review → Confirm. Do not replace an existing editor with a disabled form for viewing. Dashboard cards, Production Studio, compact document detail tables and historical standalone demos are existing scoped exceptions, not templates for new record lists. Shared extension points may supply grouped report bodies and group-preserving worksheet ordering; they must leave existing consumers unchanged and never fork controls or business calculations. When a report supplies one shared filtered dataset to both views, use OverviewTable’s optional `manualFiltering` flag to prevent a second filtering pass inside the table. Ordinary Overview lists retain the default shared filtering behaviour.
 
+## Approved immediate relationship controls
+
+Task Board Assigned Employees and Flags are the approved exception to the review step: selecting or removing a chip saves immediately through `erp_save_production_board`. Both sets belong to Production, not the current Job, worker or verifying employee. Keep the existing edit permission, Production revision lock, pending-request guard, rollback and authoritative refresh after errors. Other Item, checklist, Job and production workflows retain their own save boundaries; this exception does not authorize unrelated immediate mutations.
+
 ## Mandatory review before saving
 
 Every ERP create or edit form, including full-page editors, dialogs and attachment mutations, follows **Enter Data → Review → Confirm Save**. Enter and the primary form action validate and open the review. They must never write a record, reserve an upload, or change a relationship. Back to edit restores the same inputs, selections and staged files. Closing review before confirming leaves server data untouched.

@@ -129,6 +129,37 @@ try {
     1,
   );
   console.log('PASS concurrent production advances serialize and reject the stale second move');
+  const snapshot = (
+    await c.query('select garments_erp.production_document($1) document', [production])
+  ).rows[0].document;
+  const revision = (
+    await c.query('select md5(garments_erp.production_document($1)::text) revision', [production])
+  ).rows[0].revision;
+  await a.query('begin');
+  await b.query('begin');
+  await actor(a);
+  await actor(b);
+  await a.query('select public.erp_save_production_board($1,$2,$3,$4)', [
+    production,
+    revision,
+    ['900001'],
+    [],
+  ]);
+  const competing = b
+    .query('select public.erp_save_production_board($1,$2,$3,$4)', [production, revision, [], []])
+    .then(
+      () => null,
+      (error) => error.code,
+    );
+  await a.query('commit');
+  assert.equal(await competing, '40001', 'concurrent chip replacement rejects stale complete sets');
+  await b.query('rollback');
+  const saved = (
+    await c.query('select garments_erp.production_document($1) document', [production])
+  ).rows[0].document;
+  assert.deepEqual(saved.assignees, ['900001']);
+  assert.deepEqual(saved.jobs, snapshot.jobs, 'chip writes do not change Job ownership or worker');
+  console.log('PASS concurrent chip changes preserve assignments and reject stale replacement');
 } finally {
   await Promise.allSettled([a.query('rollback'), b.query('rollback'), c.query('rollback')]);
   await Promise.all([a.end(), b.end(), c.end()]);

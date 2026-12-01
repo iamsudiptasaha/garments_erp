@@ -77,7 +77,40 @@ type Attempt = {
   status: Status;
   abandoned?: boolean;
 };
+export type PartDetails = {
+  hierarchy: { id: string; name: string; parts: { id: string; name: string }[] }[];
+  sizes: { id: string; name: string; planned: number | null }[];
+  fabrics: {
+    id: string;
+    name: string;
+    fabric: string;
+    consumption: number;
+    labDipId: string | null;
+    edition: number | null;
+    version: number | null;
+    status: string;
+  }[];
+  visits: {
+    id: string;
+    jobId: string;
+    code: string;
+    stageId: string;
+    stage: string;
+    sequence: number;
+    tracked: boolean;
+    current: boolean;
+    incoming: QuantityCell[] | null;
+    outgoing: QuantityCell[] | null;
+  }[];
+};
+type QuantityCell = {
+  item_size_list_id: string;
+  variant_item_id: string;
+  pieces_stock_in?: number;
+  pieces_stock_out?: number;
+};
 export type Task = {
+  details?: PartDetails;
   productionId?: string;
   itemReference?: [string, string][];
   fabricDetails?: string[];

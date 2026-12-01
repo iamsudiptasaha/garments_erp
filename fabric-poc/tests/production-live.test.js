@@ -159,3 +159,56 @@ test('unstarted parts remain rows without fabricated Jobs and keep identity afte
     /not started/,
   );
 });
+test('chip changes use only the authorized Production board boundary then refresh its returned revision', async () => {
+  const data = productionFixture(),
+    before = productionTasks(data)[0],
+    calls = [];
+  const api = productionCommands({
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      return { data };
+    },
+  });
+  await api.saveTask(data, before, { ...before, flags: ['Rush'] });
+  assert.deepEqual(
+    calls.map((call) => call.name),
+    ['erp_save_production_board', 'erp_production_workspace'],
+  );
+  assert.deepEqual(calls[0].args, {
+    p_id: '31',
+    p_expected: 'revision-1',
+    p_assignees: [],
+    p_flags: ['81'],
+  });
+});
+test('failed immediate chip save does not retry or broaden its write payload', async () => {
+  const data = productionFixture(),
+    before = productionTasks(data)[0],
+    calls = [];
+  const api = productionCommands({
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      return { error: { code: '40001', message: 'Production changed' } };
+    },
+  });
+  await assert.rejects(
+    api.saveTask(data, before, { ...before, flags: ['Rush'] }),
+    /Production changed/,
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, 'erp_save_production_board');
+});
+
+test('all assigned employee labels remain readable while inactive employees are not offered for new assignment', () => {
+  const data = productionFixture();
+  data.employee.push({
+    id: '73',
+    name: 'Historical Employee',
+    employee_code: 'EMP-73',
+    is_active: false,
+  });
+  data.production_records[0].assignees.push('73');
+  const task = productionTasks(data)[0];
+  assert.ok(task.assignees.includes('Historical Employee (EMP-73)'));
+  assert.ok(!task.employeeNames.includes('Historical Employee (EMP-73)'));
+});

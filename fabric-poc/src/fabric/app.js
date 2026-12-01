@@ -278,6 +278,8 @@ function App({ live, refreshWorkspaceAccess }) {
     () => !isManagementPage(page, live),
   );
   const routeHref = useRef(location.href);
+  const currentRoutePage = useRef(page);
+  currentRoutePage.current = page;
   const [sidebarOpen, setSidebarOpen] = useWorkspaceMenu();
   const [access, setAccess] = useState(() => (live ? sessionAccessModel(live) : loadAccess())),
     [actor, setActor] = useState(live?.actor || 'owner');
@@ -332,6 +334,8 @@ function App({ live, refreshWorkspaceAccess }) {
     routeHref.current = location.href;
     const next = workspaceRoute();
     setRoute(next);
+    // Record navigation inside the Board must leave its mounted presentation intact.
+    if (next.page === currentRoutePage.current && next.page === 'productionTaskBoard') return;
     if (!isManagementPage(next.page, live)) setWorkspaceDataStarted(true);
     setQuery('');
     setSelected(null);
@@ -459,10 +463,10 @@ function App({ live, refreshWorkspaceAccess }) {
         const old = before.find((r) => r.id === task.id);
         if (old && JSON.stringify(old) !== JSON.stringify(task)) {
           const expected = state.data.production_records.find(
-            (r) => r.production.id === task.id,
+            (r) => r.production.id === task.productionId,
           )?.revision;
           const current = snapshot.production_records.find(
-            (r) => r.production.id === task.id,
+            (r) => r.production.id === task.productionId,
           )?.revision;
           if (expected !== current)
             throw Error('A selected task changed. Reload and review it before saving.');
@@ -479,7 +483,7 @@ function App({ live, refreshWorkspaceAccess }) {
           'Records reloaded. Review the save error before trying again.',
         );
       } catch {
-        /* Keep original error. */
+        error.requireReload = true;
       }
       throw error;
     }
@@ -528,6 +532,45 @@ function App({ live, refreshWorkspaceAccess }) {
     }),
     [state.data, access.users],
   );
+  const itemRouteId = new URLSearchParams(location.search).get('item');
+  useEffect(() => {
+    if (page !== 'productionTaskBoard' || !liveReady) return;
+    if (!itemRouteId) {
+      setEditor((previous) => (previous?.fromBoard ? null : previous));
+      return;
+    }
+    if (!can('view', 'productionItems') || !data.item.some((row) => row.id === itemRouteId)) {
+      setNotice('Your role cannot view this Item, or it is no longer available.');
+      setEditor(null);
+      return;
+    }
+    setEditor({
+      page: 'productionItems',
+      id: itemRouteId,
+      fromBoard: true,
+      readOnly: !can('edit', 'productionItems'),
+    });
+  }, [itemRouteId, page, liveReady, access, actor]);
+  function openBoardItem(id) {
+    if (!can('view', 'productionItems')) return;
+    const url = new URL(location.href);
+    url.searchParams.set('item', id);
+    history.pushState({ boardItem: true }, '', url);
+    syncRoute();
+  }
+  function closeEditor() {
+    if (editor?.fromBoard) {
+      if (history.state?.boardItem) {
+        history.back();
+        return;
+      }
+      const url = new URL(location.href);
+      url.searchParams.delete('item');
+      history.replaceState(null, '', url);
+      syncRoute();
+    }
+    setEditor(null);
+  }
   const spec = pages[page],
     preferences = state.preferences[page] || {},
     totals = useMemo(() => fabricTotals(data), [data]);
@@ -615,13 +658,22 @@ function App({ live, refreshWorkspaceAccess }) {
       setNotice('This stock receipt is maintained by its verified dyed fabric bill.');
       return;
     }
-    if (!can(id && page === 'materialContacts' ? 'view' : id ? 'edit' : 'create')) {
+    if (
+      !can(
+        id && ['materialContacts', 'productionItems'].includes(page)
+          ? 'view'
+          : id
+            ? 'edit'
+            : 'create',
+      )
+    ) {
       setNotice('Your role does not allow this action.');
       return;
     }
     setEditor({
       page,
       id,
+      readOnly: page === 'productionItems' && !can('edit'),
       accountType:
         page === 'bankAccountTypes'
           ? data.bank_account_type.find((row) => row.id === id)
@@ -1565,6 +1617,10 @@ function App({ live, refreshWorkspaceAccess }) {
                                   liveTasks: live ? productionTasks(data) : undefined,
                                   onCommit: live ? commitProduction : undefined,
                                   onImage: live ? production.image : undefined,
+                                  onLoadPart: live ? (id) => production.part(data, id) : undefined,
+                                  onOpenItem: can('view', 'productionItems')
+                                    ? openBoardItem
+                                    : undefined,
                                   onStart: live
                                     ? async (part, employee) =>
                                         applyProduction(
@@ -1787,6 +1843,10 @@ function App({ live, refreshWorkspaceAccess }) {
           page: editor.page,
           id: editor.sourceId || editor.id,
           mode: editor.mode,
+          readOnly:
+            !!editor.readOnly ||
+            (editor.page === 'productionItems' && !can('edit', 'productionItems')),
+          returnLabel: editor.fromBoard ? 'Back to Task Board' : 'Close',
           data: data,
           receiptId: editor.receiptId,
           reconciliation: editor.reconciliation,
@@ -1812,7 +1872,7 @@ function App({ live, refreshWorkspaceAccess }) {
                 )
                 .map((u) => ({ id: u.id, label: `${u.name} · ${u.employeeCode || 'Preview'}` })),
           can,
-          onClose: () => setEditor(null),
+          onClose: closeEditor,
         },
       ),
   );

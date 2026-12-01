@@ -147,9 +147,10 @@ test('shared modal edits fields and preserves history through one-time handovers
   page,
 }) => {
   await page.locator('[data-task="production-1"] .task-title').click();
-  await page.getByRole('combobox', { name: 'Task assignees' }).fill('Ananya');
+  await page.getByRole('combobox', { name: 'Assigned Employees' }).fill('Ananya');
   await page.getByRole('listbox').getByRole('option', { name: 'Ananya Sen', exact: true }).click();
-  await page.getByLabel('Fabric ready', { exact: true }).check();
+  await page.getByRole('combobox', { name: 'Flags', exact: true }).fill('Fabric ready');
+  await page.getByRole('option', { name: 'Fabric ready', exact: true }).click();
   await page.getByLabel('Current stage', { exact: true }).selectOption('Printing');
   await expect(page.getByRole('button', { name: /Hand over to/ })).toBeDisabled();
   await fillHandover(page);

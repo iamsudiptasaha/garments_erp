@@ -9,7 +9,16 @@ import { documentFor, saveDocument, optionsFor } from '../fabric/domain.js';
 import { checklistColumns } from './live.js';
 const h = React.createElement;
 // Item-owned children use the existing transactional setup command; images keep their Files boundary.
-export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, onFilesSaved }) {
+export function ProductionItemEditor({
+  data,
+  id,
+  onSave,
+  onClose,
+  canEditFiles,
+  onFilesSaved,
+  readOnly = false,
+  returnLabel,
+}) {
   const dialog = useRef(null);
   const [header, setHeader] = useState(() => documentFor(data, 'productionItems', id).header);
   const [sizes, setSizes] = useState(() =>
@@ -92,6 +101,7 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
     );
   function submit(e) {
     e.preventDefault();
+    if (readOnly) return;
     try {
       setError('');
       if (!sizes.length) throw Error('Add at least one size.');
@@ -308,6 +318,8 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
     }
   }
   return h(ItemEditorView, {
+    readOnly,
+    returnLabel,
     dialog,
     data,
     id,

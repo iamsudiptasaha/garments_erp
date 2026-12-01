@@ -1,3 +1,5 @@
+import { followWorkspaceLink } from '../access/workspace-routes.js';
+import { ProductionQuantities, HistoricalQuantities } from './detail-tables';
 import { useGridPreferences } from '../fabric/grid-preferences.js';
 import { fitGridColumns } from '../fabric/grid-layout.js';
 import { TaskHandover } from './handover';
@@ -44,7 +46,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   Table2,
-  Tag,
   Trash2,
   X,
 } from 'lucide-react';
@@ -183,6 +184,7 @@ function Status({ value }: { value: string }) {
   return (
     <span
       className="status-pill"
+      data-status={value}
       style={{ '--tone': statusColors[value] || '#7862da' } as React.CSSProperties}
     >
       <i />
@@ -332,6 +334,8 @@ export type PortalBoardOptions = {
   live?: boolean;
   preferenceClient?: Parameters<typeof useGridPreferences>[0];
   onCommit?: (before: Task[], after: Task[]) => Promise<Task[]>;
+  onLoadPart?: (id: string) => Promise<Task>;
+  onOpenItem?: (id: string) => void;
 };
 export function ProductionStudio({ portal }: { portal?: PortalBoardOptions } = {}) {
   return portal?.preferenceClient ? (
@@ -460,7 +464,16 @@ function Studio({
   const [views, setViews] = useState<SavedView[]>(loaded.views);
   const [activeView, setActiveView] = useState<string>('');
   const [panel, setPanel] = useState<string | null>(null);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(() =>
+    new URLSearchParams(location.search).get('part'),
+  );
+  const [detailsByPart, cacheDetails] = useState<Record<string, NonNullable<Task['details']>>>({});
+  const [detailError, setDetailError] = useState('');
+  const [chipFeedback, setChipFeedback] = useState('');
+  const [chipFeedbackPart, setChipFeedbackPart] = useState('');
+  const [chipPending, setChipPending] = useState(false);
+  const chipRequest = useRef(false);
+  const [chipsBlocked, blockChips] = useState(false);
   const [selection, setSelection] = useState<RowSelectionState>({});
   const [toast, setToast] = useState('');
   const [saveName, setSaveName] = useState('');
@@ -496,6 +509,8 @@ function Studio({
     return () => observer.disconnect();
   }, [portal?.live]);
   const drawerRef = useRef<HTMLDialogElement>(null);
+  const itemReturnScroll = useRef(0);
+  const returningFromItem = useRef(false);
   useEffect(() => {
     if (saveViews) {
       const previous = lastPresentation.current;
@@ -528,8 +543,8 @@ function Studio({
     return () => clearTimeout(timer);
   }, [toast]);
   useLayoutEffect(() => {
-    if (detail) drawerRef.current?.showModal();
-  }, [detail]);
+    if (detail && !new URLSearchParams(location.search).has('item')) drawerRef.current?.showModal();
+  }, [detail, tasks.some((task) => task.id === detail)]);
   const changeConfig = (patch: Partial<Config>) => setConfig((c) => ({ ...c, ...patch }));
   const notify = (message: string) => setToast(message);
   const patchTask = (id: string, patch: Partial<Task>) => {
@@ -561,11 +576,114 @@ function Studio({
       ),
     );
   };
+  useEffect(() => {
+    if (!detail || !portal?.onLoadPart) return;
+    let active = true;
+    setDetailError('');
+    void portal
+      .onLoadPart(detail)
+      .then((task) => {
+        if (!active) return;
+        if (task.details) cacheDetails((cache) => ({ ...cache, [task.id]: task.details! }));
+        setTasksState((all) =>
+          all.some((row) => row.id === task.id)
+            ? all.map((row) => (row.id === task.id ? task : row))
+            : [...all, task],
+        );
+      })
+      .catch((error) => {
+        if (active) setDetailError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [detail, portal?.tasks]);
+  useEffect(() => {
+    const restore = () => {
+      const params = new URLSearchParams(location.search);
+      if (params.has('item')) {
+        returningFromItem.current = true;
+        drawerRef.current?.close();
+      } else {
+        setDetail(params.get('part'));
+        if (params.has('part') && !drawerRef.current?.open) drawerRef.current?.showModal();
+        if (!returningFromItem.current) return;
+        returningFromItem.current = false;
+        requestAnimationFrame(() => {
+          const body = drawerRef.current?.querySelector('.drawer-body');
+          if (body) body.scrollTop = itemReturnScroll.current;
+          drawerRef.current
+            ?.querySelector<HTMLAnchorElement>('.relation-item a')
+            ?.focus({ preventScroll: true });
+        });
+      }
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+  useEffect(() => {
+    if (!portal || new URLSearchParams(location.search).has('item')) return;
+    const url = new URL(location.href);
+    if (detail) url.searchParams.set('part', detail);
+    else url.searchParams.delete('part');
+    window.history.replaceState(window.history.state, '', url);
+  }, [detail]);
+  function openRelatedPart(id: string) {
+    const url = new URL(location.href);
+    url.searchParams.set('part', id);
+    window.history.pushState(null, '', url);
+    setDetail(id);
+  }
+  async function saveChips(patch: Pick<Partial<Task>, 'assignees' | 'flags'>) {
+    const before = tasks.find((row) => row.id === detail);
+    if (
+      !before ||
+      saving.current ||
+      chipRequest.current ||
+      chipsBlocked ||
+      (portal && !portal.canEdit)
+    )
+      return;
+    chipRequest.current = true;
+    setChipPending(true);
+    const next = tasks.map((row) => (row.id === before.id ? { ...row, ...patch } : row));
+    setChipFeedbackPart(before.id);
+    setChipFeedback('Saving…');
+    const pending = commitTasks(next);
+    setTasksState(next);
+    try {
+      await pending;
+      setChipFeedback('Saved');
+    } catch (error) {
+      setTasksState((all) => all.map((row) => (row.id === before.id ? before : row)));
+      const failure = error as Error & { code?: string };
+      const outcome = ['40001', '42501', '23503', '23514'].includes(failure.code || '')
+        ? 'Not saved'
+        : 'Save outcome unconfirmed';
+      setChipFeedback(`${outcome}: ${failure.message}`);
+      // A stale revision or ambiguous network failure requires authoritative state
+      // before a retry; never retry a stale replacement of the other chip set.
+      if ((error as Error & { requireReload?: boolean }).requireReload) blockChips(true);
+      if (portal?.onLoadPart) {
+        try {
+          const fresh = await portal.onLoadPart(before.id);
+          setTasksState((all) => all.map((row) => (row.id === fresh.id ? fresh : row)));
+        } catch {
+          blockChips(true);
+          setChipFeedback('Save failed and refresh is unavailable. Reload before trying again.');
+        }
+      }
+    } finally {
+      chipRequest.current = false;
+      setChipPending(false);
+    }
+  }
   const visibleTasks = useMemo(
     () => filterTasks(tasks, config.search, config.filters),
     [tasks, config.search, config.filters],
   );
   const current = tasks.find((t) => t.id === detail);
+  const partDetails = detail ? detailsByPart[detail] : undefined;
   const selectedIds = Object.keys(selection).filter(
     (id) => selection[id] && tasks.some((t) => t.id === id),
   );
@@ -2228,12 +2346,16 @@ function Studio({
               <span className="eyebrow">
                 {current.brand} · {current.part}
               </span>
-              <h2>{current.name}</h2>
+              <h2>
+                {current.style} — {current.part}
+              </h2>
+              <p>
+                Variant: {current.itemReference?.find(([label]) => label === 'Variant')?.[1] || '—'}
+              </p>
               <ItemImage task={current} />
               <p>Stage type: {groupValue(current, 'stageType')}</p>
               <div>
                 <Status value={current.status} />
-                <span className="record-id">{current.id}</span>
               </div>
             </div>
             <nav className="drawer-tabs">
@@ -2249,218 +2371,366 @@ function Studio({
               ))}
             </nav>
             <div className="drawer-body">
+              {detailError && (
+                <p role="alert">
+                  Detail refresh failed: {detailError}. Displayed details may be out of date.{' '}
+                  <button type="button" onClick={() => window.location.reload()}>
+                    Reload details
+                  </button>
+                </p>
+              )}
               {drawerTab === 'Overview' && (
                 <>
-                  {current.itemReference && (
-                    <>
-                      <div className="drawer-section-label">ITEM / VARIANT / ITEM PART</div>
+                  <details className="detail-accordion" open>
+                    <summary>Item Part Information</summary>
+                    <div className="detail-accordion-body">
+                      {' '}
+                      {current.itemReference && (
+                        <>
+                          <div className="drawer-section-label">ITEM / VARIANT / ITEM PART</div>
+                          <div className="detail-fields">
+                            {current.itemReference.map(([label, value]) => (
+                              <label key={label}>
+                                {label}
+                                <span>{value}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </details>
+                  <details className="detail-accordion" open>
+                    <summary>Finding Relations</summary>
+                    <div className="detail-accordion-body">
+                      <p className="relation-item">
+                        Item:{' '}
+                        {portal?.onOpenItem ? (
+                          <a
+                            href={`?${new URLSearchParams({ live: '1', part: current.id, item: current.itemId || '' })}#productionTaskBoard`}
+                            onClick={(event) =>
+                              followWorkspaceLink(event, () => {
+                                returningFromItem.current = true;
+                                itemReturnScroll.current =
+                                  drawerRef.current?.querySelector('.drawer-body')?.scrollTop || 0;
+                                drawerRef.current?.close();
+                                portal.onOpenItem!(current.itemId!);
+                              })
+                            }
+                          >
+                            {current.style}
+                          </a>
+                        ) : (
+                          current.style
+                        )}
+                      </p>
+                      {partDetails?.hierarchy.map((variant) => (
+                        <details key={variant.id} className="relation-variant" open>
+                          <summary>{variant.name}</summary>
+                          <div className="relation-part-tiles">
+                            {variant.parts.map((part) => (
+                              <button
+                                key={part.id}
+                                type="button"
+                                className="relation-part-tile"
+                                aria-current={part.id === current.id ? 'true' : undefined}
+                                onClick={() => openRelatedPart(part.id)}
+                              >
+                                {part.name}
+                                {part.id === current.id && <small>Current Item Part</small>}
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      ))}
+                      {!partDetails && (
+                        <p role="status">{detailError || 'Loading complete Item hierarchy…'}</p>
+                      )}
+                    </div>
+                  </details>
+                  <details className="detail-accordion" open>
+                    <summary>Assigned Employees</summary>
+                    <div className="detail-accordion-body">
+                      <p className="fine-print">
+                        Assigned to Production across stages; separate from Job worker and verifying
+                        employee.
+                      </p>
+                      <Select
+                        isDisabled={
+                          busy ||
+                          chipPending ||
+                          chipsBlocked ||
+                          !current.currentJobId ||
+                          !!(portal && !portal.canEdit)
+                        }
+                        unstyled
+                        className="task-assignee-picker"
+                        isMulti
+                        isClearable={false}
+                        closeMenuOnSelect={false}
+                        classNamePrefix="task-select"
+                        aria-label="Assigned Employees"
+                        options={people
+                          .map((person) => person.name)
+                          .map((name) => ({ value: name, label: name }))}
+                        value={current.assignees.map((name) => ({ value: name, label: name }))}
+                        onChange={(options) =>
+                          void saveChips({
+                            assignees: [...new Set(options.map((option) => option.value))],
+                          })
+                        }
+                        placeholder="Search Assigned Employees…"
+                      />
+                    </div>
+                  </details>
+                  <details className="detail-accordion" open>
+                    <summary>Flags</summary>
+                    <div className="detail-accordion-body">
+                      <Select
+                        isDisabled={
+                          busy ||
+                          chipPending ||
+                          chipsBlocked ||
+                          !current.currentJobId ||
+                          !!(portal && !portal.canEdit)
+                        }
+                        unstyled
+                        className="task-assignee-picker"
+                        isMulti
+                        isClearable={false}
+                        closeMenuOnSelect={false}
+                        classNamePrefix="task-select"
+                        aria-label="Flags"
+                        options={availableFlags.map((name) => ({ value: name, label: name }))}
+                        value={current.flags.map((name) => ({ value: name, label: name }))}
+                        onChange={(options) =>
+                          void saveChips({
+                            flags: [...new Set(options.map((option) => option.value))],
+                          })
+                        }
+                        placeholder="Search Flags…"
+                      />
+                    </div>
+                  </details>
+                  <details className="detail-accordion" open>
+                    <summary>Fabric Sub Parts</summary>
+                    <div className="detail-accordion-body">
+                      {partDetails ? (
+                        partDetails.fabrics.map((fabric) => (
+                          <p key={fabric.id} className="fine-print">
+                            <strong>{fabric.name}</strong> · {fabric.fabric} · {fabric.consumption}{' '}
+                            kg/piece
+                          </p>
+                        ))
+                      ) : (
+                        <>
+                          {' '}
+                          {current.fabricDetails && current.fabricDetails.length > 0 && (
+                            <>
+                              <h3 className="detail-subtitle">
+                                Fabric sub-parts · consumption only
+                              </h3>
+                              {current.fabricDetails.map((value, index) => (
+                                <p className="fine-print" key={index}>
+                                  {value}
+                                </p>
+                              ))}
+                            </>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </details>
+                  <details className="detail-accordion" open>
+                    <summary>Size-wise Production</summary>
+                    <div className="detail-accordion-body">
+                      <ProductionQuantities details={partDetails} />
+                    </div>
+                  </details>
+                  <details className="detail-accordion" open>
+                    <summary>Current Job</summary>
+                    <div className="detail-accordion-body">
+                      {' '}
+                      {!current.currentJobId && (
+                        <p role="status">
+                          Production has not started for this Item Part. Use Start production to
+                          create its first Job.
+                        </p>
+                      )}
+                      <div className="drawer-section-label">
+                        CURRENT JOB{' '}
+                        <span>
+                          {current.attempts.find((a) => a.id === current.currentJobId)?.code}
+                        </span>
+                      </div>
                       <div className="detail-fields">
-                        {current.itemReference.map(([label, value]) => (
-                          <label key={label}>
-                            {label}
-                            <span>{value}</span>
+                        <label>
+                          Current stage
+                          <select
+                            aria-label="Current stage"
+                            disabled={!current.currentJobId || !!(portal && !portal.canEdit)}
+                            value={current.stage}
+                            onChange={(e) => chooseStage(e.target.value)}
+                          >
+                            {!current.currentJobId && (
+                              <option value="Not started">Not started</option>
+                            )}
+                            {stages
+                              .filter(
+                                (stage, i) =>
+                                  i >= stages.indexOf(current.stage) ||
+                                  current.path.some(
+                                    (id) =>
+                                      current.attempts.find((a) => a.id === id)?.stage === stage,
+                                  ),
+                              )
+                              .map((stage) => (
+                                <option key={stage}>{stage}</option>
+                              ))}
+                          </select>
+                        </label>
+                        <label>
+                          Job status
+                          {!current.currentJobId ? (
+                            <span>{current.status}</span>
+                          ) : (
+                            <EditCell
+                              label="Detail job status"
+                              value={current.status}
+                              options={statuses}
+                              onChange={(v) =>
+                                patchTask(current.id, { status: v as Task['status'] })
+                              }
+                            />
+                          )}
+                        </label>
+                        <label>
+                          Due date
+                          {!current.currentJobId ? (
+                            <span>—</span>
+                          ) : (
+                            <EditCell
+                              label="Detail due date"
+                              type="date"
+                              value={current.due}
+                              onChange={(v) => patchTask(current.id, { due: v })}
+                            />
+                          )}
+                        </label>
+                        <label>
+                          Job worker<span>{current.worker}</span>
+                        </label>
+                      </div>
+                      <div className="drawer-section-label">
+                        PRODUCTION BOARD <small>Persists across stages</small>
+                      </div>
+                      <div className="detail-fields">
+                        {!portal?.live && (
+                          <label>
+                            Priority
+                            <span className="preview-field">
+                              Preview only
+                              <EditCell
+                                label="Detail priority"
+                                value={current.priority}
+                                options={priorities}
+                                onChange={(v) =>
+                                  patchTask(current.id, { priority: v as Task['priority'] })
+                                }
+                              />
+                            </span>
+                          </label>
+                        )}
+                        <label>
+                          Planned pieces
+                          <input aria-label="Planned pieces" value={current.pieces} readOnly />
+                          <small className="fine-print">
+                            Total planned pieces across item sizes
+                          </small>
+                        </label>
+                        <label>
+                          Progress
+                          <span>
+                            <Progress value={current.progress} />
+                            <small className="fine-print">
+                              {portal?.live
+                                ? 'Position in the configured stage sequence'
+                                : 'Illustrative, not live piece completion'}
+                            </small>
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                  </details>
+                  <details className="detail-accordion" open>
+                    <summary>Production Checklist</summary>
+                    <div className="detail-accordion-body">
+                      {' '}
+                      <h3 className="detail-subtitle">Production checklist</h3>
+                      <p className="fine-print">
+                        Shared by every part of {current.style}. Changes apply to this item.
+                      </p>
+                      <div className="detail-fields checklist-fields">
+                        {[
+                          'FPT / GPT',
+                          'Photoshoot sample',
+                          'Shipment sample',
+                          'Techpack acquired',
+                          'Ordersheet acquired',
+                        ].map((field) => (
+                          <label key={field}>
+                            {field}
+                            <select
+                              aria-label={field}
+                              disabled={!current.currentJobId || !!(portal && !portal.canEdit)}
+                              value={current.checklist?.[field] || 'Yet to start'}
+                              onChange={(e) =>
+                                setTasks((all) =>
+                                  all.map((task) =>
+                                    (
+                                      portal
+                                        ? task.itemId === current.itemId
+                                        : task.style === current.style
+                                    )
+                                      ? {
+                                          ...task,
+                                          checklist: { ...task.checklist, [field]: e.target.value },
+                                        }
+                                      : task,
+                                  ),
+                                )
+                              }
+                            >
+                              <option value="">Not set</option>
+                              {statuses.map((status) => (
+                                <option key={status}>{status}</option>
+                              ))}
+                            </select>
                           </label>
                         ))}
                       </div>
-                    </>
-                  )}
-                  {current.fabricDetails && current.fabricDetails.length > 0 && (
-                    <>
-                      <h3 className="detail-subtitle">Fabric sub-parts · consumption only</h3>
-                      {current.fabricDetails.map((value, index) => (
-                        <p className="fine-print" key={index}>
-                          {value}
-                        </p>
+                      <h3 className="detail-subtitle">Lab Dip statuses · per Fabric Sub Part</h3>
+                      {partDetails?.fabrics.map((fabric) => (
+                        <div className="detail-lab-status" key={fabric.id}>
+                          <strong>{fabric.name}</strong>
+                          <span>
+                            {fabric.labDipId
+                              ? `Edition ${fabric.edition ?? '—'} · Version ${fabric.version ?? '—'}`
+                              : 'No Lab Dip selected'}
+                          </span>
+                          <span>{fabric.status}</span>
+                        </div>
                       ))}
-                    </>
-                  )}
-                  {!current.currentJobId && (
-                    <p role="status">
-                      Production has not started for this Item Part. Use Start production to create
-                      its first Job.
-                    </p>
-                  )}
-                  <div className="drawer-section-label">
-                    CURRENT JOB{' '}
-                    <span>{current.attempts.find((a) => a.id === current.currentJobId)?.code}</span>
-                  </div>
-                  <div className="detail-fields">
-                    <label>
-                      Current stage
-                      <select
-                        aria-label="Current stage"
-                        disabled={!current.currentJobId}
-                        value={current.stage}
-                        onChange={(e) => chooseStage(e.target.value)}
-                      >
-                        {!current.currentJobId && <option value="Not started">Not started</option>}
-                        {stages
-                          .filter(
-                            (stage, i) =>
-                              i >= stages.indexOf(current.stage) ||
-                              current.path.some(
-                                (id) => current.attempts.find((a) => a.id === id)?.stage === stage,
-                              ),
-                          )
-                          .map((stage) => (
-                            <option key={stage}>{stage}</option>
-                          ))}
-                      </select>
-                    </label>
-                    <label>
-                      Job status
-                      {!current.currentJobId ? (
-                        <span>{current.status}</span>
-                      ) : (
-                        <EditCell
-                          label="Detail job status"
-                          value={current.status}
-                          options={statuses}
-                          onChange={(v) => patchTask(current.id, { status: v as Task['status'] })}
-                        />
+                      {partDetails && !partDetails.fabrics.length && (
+                        <p className="fine-print">No Fabric Sub Part requirements.</p>
                       )}
-                    </label>
-                    <label>
-                      Due date
-                      {!current.currentJobId ? (
-                        <span>—</span>
-                      ) : (
-                        <EditCell
-                          label="Detail due date"
-                          type="date"
-                          value={current.due}
-                          onChange={(v) => patchTask(current.id, { due: v })}
-                        />
-                      )}
-                    </label>
-                    <label>
-                      Job worker<span>{current.worker}</span>
-                    </label>
-                  </div>
-                  <div className="drawer-section-label">
-                    PRODUCTION BOARD <small>Persists across stages</small>
-                  </div>
-                  <div className="detail-fields">
-                    {!portal?.live && (
-                      <label>
-                        Priority
-                        <span className="preview-field">
-                          Preview only
-                          <EditCell
-                            label="Detail priority"
-                            value={current.priority}
-                            options={priorities}
-                            onChange={(v) =>
-                              patchTask(current.id, { priority: v as Task['priority'] })
-                            }
-                          />
-                        </span>
-                      </label>
-                    )}
-                    <label>
-                      Planned pieces
-                      <input aria-label="Planned pieces" value={current.pieces} readOnly />
-                      <small className="fine-print">Total planned pieces across item sizes</small>
-                    </label>
-                    <label>
-                      Progress
-                      <span>
-                        <Progress value={current.progress} />
-                        <small className="fine-print">
-                          {portal?.live
-                            ? 'Position in the configured stage sequence'
-                            : 'Illustrative, not live piece completion'}
-                        </small>
-                      </span>
-                    </label>
-                  </div>
-                  <h3 className="detail-subtitle">
-                    Assignees <Avatars names={current.assignees} />
-                  </h3>
-                  <Select
-                    isDisabled={!current.currentJobId}
-                    unstyled
-                    className="task-assignee-picker"
-                    isMulti
-                    aria-label="Task assignees"
-                    classNamePrefix="task-select"
-                    options={people.map((p) => ({ value: p.name, label: p.name }))}
-                    value={current.assignees.map((name) => ({ value: name, label: name }))}
-                    onChange={(options) =>
-                      patchTask(current.id, { assignees: options.map((o) => o.value) })
-                    }
-                    placeholder="Select team members…"
-                  />
-                  <h3 className="detail-subtitle">Production checklist</h3>
-                  <p className="fine-print">
-                    Shared by every part of {current.style}. Changes apply to this item.
-                  </p>
-                  <div className="detail-fields checklist-fields">
-                    {[
-                      'FPT / GPT',
-                      'Photoshoot sample',
-                      'Shipment sample',
-                      'Techpack acquired',
-                      'Ordersheet acquired',
-                    ].map((field) => (
-                      <label key={field}>
-                        {field}
-                        <select
-                          aria-label={field}
-                          disabled={!current.currentJobId}
-                          value={current.checklist?.[field] || 'Yet to start'}
-                          onChange={(e) =>
-                            setTasks((all) =>
-                              all.map((task) =>
-                                (
-                                  portal
-                                    ? task.itemId === current.itemId
-                                    : task.style === current.style
-                                )
-                                  ? {
-                                      ...task,
-                                      checklist: { ...task.checklist, [field]: e.target.value },
-                                    }
-                                  : task,
-                              ),
-                            )
-                          }
-                        >
-                          <option value="">Not set</option>
-                          {statuses.map((status) => (
-                            <option key={status}>{status}</option>
-                          ))}
-                        </select>
-                      </label>
-                    ))}
-                  </div>
-                  <h3 className="detail-subtitle">
-                    <Tag size={15} />
-                    Board flags
-                  </h3>
-                  <div className="flag-options">
-                    {availableFlags.map((flag) => (
-                      <label key={flag} className={current.flags.includes(flag) ? 'checked' : ''}>
-                        <input
-                          type="checkbox"
-                          disabled={!current.currentJobId}
-                          checked={current.flags.includes(flag)}
-                          onChange={(e) =>
-                            patchTask(current.id, {
-                              flags: e.target.checked
-                                ? [...current.flags, flag]
-                                : current.flags.filter((f) => f !== flag),
-                            })
-                          }
-                        />
-                        {flag}
-                      </label>
-                    ))}
-                  </div>
+                    </div>
+                  </details>
                 </>
               )}
               {drawerTab === 'Job history' && (
                 <>
+                  <HistoricalQuantities key={current.id} details={partDetails} />
                   <p className="panel-description">
                     Original identities are retained. Exactly one job is current; abandoned branches
                     remain visible.
@@ -2496,7 +2766,9 @@ function Studio({
               {drawerTab === 'Activity' && (
                 <>
                   <p className="panel-description">
-                    Local simulated movements. The live transition log is append-only.
+                    {portal?.live
+                      ? 'Production movements · append-only history.'
+                      : 'Local simulated movements. The live transition log is append-only.'}
                   </p>
                   {current.events.map((event, i) => (
                     <div className="activity-entry" key={i}>
@@ -2511,10 +2783,21 @@ function Studio({
               )}
             </div>
             <footer className="drawer-footer">
-              <span>
+              <span role="status">
                 <i />
-                Local mock · changes sync to all views
+                {chipFeedbackPart === current.id && chipFeedback
+                  ? chipFeedback
+                  : portal?.live
+                    ? busy
+                      ? 'Saving…'
+                      : 'Live Production records'
+                    : 'Local mock · changes sync to all views'}
               </span>
+              {chipsBlocked && (
+                <button type="button" onClick={() => window.location.reload()}>
+                  Reload assignments
+                </button>
+              )}
               <button onClick={() => setDetail(null)}>Close</button>
             </footer>
           </div>
