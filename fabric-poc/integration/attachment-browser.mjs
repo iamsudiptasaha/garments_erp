@@ -346,6 +346,18 @@ async function employee() {
   await b('Close').click();
   return record.id;
 }
+async function verifyItemPreview() {
+  const preview = dialog.getByRole('img', { name: 'Item image preview', exact: true });
+  await preview.waitFor();
+  await preview.evaluate((image) => image.decode());
+  await b('Expand item image').click();
+  const viewer = page.getByRole('dialog', { name: 'Item image viewer', exact: true });
+  await viewer.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  assert.equal(await viewer.getByLabel('Image zoom').textContent(), '150%');
+  await viewer.getByRole('button', { name: 'Reset zoom' }).click();
+  assert.equal(await viewer.getByLabel('Image zoom').textContent(), '100%');
+  await viewer.getByRole('button', { name: 'Close viewer' }).click();
+}
 async function item() {
   await route('productionItems');
   const name = 'Browser item ' + Date.now();
@@ -361,6 +373,7 @@ async function item() {
   await b('+ Add Item Part').click();
   await pick(dialog, 'Shared Part master', 'Billing test body');
   await upload(dialog, 'Upload item image', 'item-image.png');
+  await verifyItemPreview();
   await b('Review Item changes').click();
   await dialog.getByText(/Upload item-image.png/).waitFor();
   await b('Back to edit').click();
@@ -850,11 +863,41 @@ async function nativeRecordModal(target, createdId) {
       await dialog.getByLabel('Verifying employee').selectOption(String(operator.employee_id));
       await dialog.getByLabel('Verification password', { exact: true }).fill(password);
     }
+    if (
+      target.key === 'itemImage' &&
+      before.attachment &&
+      (await dialog.getByText(/Replace .* with /).count())
+    ) {
+      const endpoint = 'https://erp-local.invalid/functions/v1/erp-files';
+      let failedUpload = false;
+      const failUpload = async (route) => {
+        if (
+          !failedUpload &&
+          route.request().headers()['content-type']?.includes('multipart/form-data')
+        ) {
+          failedUpload = true;
+          await route.fulfill({ status: 500, json: { error: 'Simulated upload failure' } });
+        } else await route.fallback();
+      };
+      await context.route(endpoint, failUpload);
+      await b(confirm).click();
+      await dialog.getByRole('alert').filter({ hasText: 'was not updated' }).waitFor();
+      assert.deepEqual(await readCurrent(target, row.id), before);
+      await context.unroute(endpoint, failUpload);
+    }
     await b(confirm).click();
     await hidden();
   };
   const field = target.label.toLowerCase();
   await open();
+  if (target.key === 'itemImage' && (await readCurrent(target, row.id)).attachment) {
+    await verifyItemPreview();
+    const original = await readCurrent(target, row.id);
+    await b('Remove item image').click();
+    await b('Undo attachment change').click();
+    await verifyItemPreview();
+    assert.deepEqual(await readCurrent(target, row.id), original);
+  }
   if (createdId) {
     const saved = await verifySaved(target, row.id, 'employee-photo.png');
     await viewModalFile(b('View ' + field), saved);
@@ -867,10 +910,12 @@ async function nativeRecordModal(target, createdId) {
     const name = target.key + '-modal-' + suffix + '.png';
     await upload(dialog, action + ' ' + field, name);
     if (target.key === 'employeePhoto') await verifyPhotoPreview();
+    if (target.key === 'itemImage') await verifyItemPreview();
     await save(new RegExp(name.replace('.', '[.]')));
     const saved = await verifySaved(target, row.id, name);
     await open();
     if (target.key === 'employeePhoto') await verifyPhotoPreview();
+    if (target.key === 'itemImage') await verifyItemPreview();
     await viewModalFile(b('View ' + field), saved);
   }
   const before = await readCurrent(target, row.id);

@@ -204,6 +204,8 @@ export function ItemEditorView({
                 attachments,
                 client: fileClient,
                 targetKey: 'itemImage',
+                previewImage: true,
+                expandImage: true,
                 recordId: id,
                 canWrite: canEditFiles,
               }),

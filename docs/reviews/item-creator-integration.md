@@ -49,3 +49,15 @@ Desktop (1440px) and phone (390px) browser captures compare the size table, Vari
 Local full quality: coherence (18 tests), typecheck, lint, formatting, unused/duplicate checks, unit tests (173) and build. Local full Chromium suite: 143 passed, 2 intentionally skipped before final source-format-only conversion; the final focused browser rerun passed 16 tests. CI provides final-head database and full-suite results. Real private-Storage lifecycle and database authorization/concurrency checks run in the disposable GitHub Actions database job. Hosted schema/data were not modified or used for acceptance.
 
 The first CI run identified the pre-existing critical cross-spawn advisory GHSA-ghv9-86vm-4v8m. A compatible transitive lock update removes that finding; no security gates are bypassed. The updated lock audits with zero vulnerabilities.
+
+## Item image preview enhancement
+
+Rechecked GitHub before this enhancement: dev `2502b39`, open/unmerged PR #95 head `1de5f03`, and successful ERP CI #287. The isolated PR worktree had no tracked edits; the unrelated main checkout is untouched.
+
+Item's existing RecordAttachmentField now enables its existing opt-in local object-URL and authorized signed-URL previews. An additional opt-in native image dialog supplies zoom (100–400%), reset, Close and Escape with native focus return; aspect ratio is retained, and zoomed content scrolls inside the viewer. Other attachment slots keep their existing presentation. Object URLs are revoked on replacement/unmount; saved preview requests ignore stale results. Preview failure does not alter the saved attachment and the original View action remains available.
+
+No new persistence or upload path: canWrite, route availability, validation, authorization, reviewed before-link, record receipt and retry all remain in the existing Files service. Selection, Undo, draft discard and dialog close do not upload/remove files. Failed replacement preserves the previous database link and bytes; only successful confirmation replaces the link.
+
+Enhancement files: `src/files/record-attachments.js`, `src/files/styles.css`, `src/production-task-board/item-editor-view.js`, `e2e/production-live.spec.js`, `integration/attachment-browser.mjs` (all under fabric-poc), and this review document. No schema changes.
+
+Verification: full local quality passed (18 coherence tests, 173 unit tests, typecheck, lint, formatting, unused/duplicate checks, build); full Chromium passed 144 tests with 2 intentional skips. Added browser checks for immediate local preview, no setup save on selection, zoom/reset, Escape closing only the viewer, focus return, Undo and phone fit. Disposable-database attachment acceptance additionally decodes selected/saved Item images, exercises the viewer before save and after reopen, checks undo retains the link, and injects a replacement upload failure before retry while asserting the saved link is unchanged. Existing acceptance verifies exact private Storage bytes and allowed/denied access. Final CI results are reported on the PR.

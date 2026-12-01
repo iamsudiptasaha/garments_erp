@@ -726,3 +726,43 @@ test('verified Item structure is disabled without changing database safeguards',
   ).toBeDisabled();
   expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(0);
 });
+
+test('Item image previews are local before review and viewer closes independently', async ({
+  page,
+}) => {
+  const { calls } = await liveWorkspace(page);
+  await page.route('https://example.invalid/rest/v1/rpc/erp_file_routes', (route) =>
+    route.fulfill({
+      json: [{ key: 'itemImage', enabled: true, mime: ['image/png'], group: 'images' }],
+    }),
+  );
+  await openItem(page);
+  const picker = page.getByLabel('Upload item image', { exact: true });
+  await picker.setInputFiles({
+    name: 'preview.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uoAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  });
+  const preview = page.getByRole('img', { name: 'Item image preview', exact: true });
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveAttribute('src', /^blob:/);
+  await page.getByRole('button', { name: 'Expand item image', exact: true }).click();
+  const viewer = page.getByRole('dialog', { name: 'Item image viewer', exact: true });
+  await expect(viewer).toBeVisible();
+  await viewer.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await expect(viewer.getByLabel('Image zoom')).toHaveText('150%');
+  await viewer.getByRole('button', { name: 'Reset zoom' }).click();
+  await expect(viewer.getByLabel('Image zoom')).toHaveText('100%');
+  await page.keyboard.press('Escape');
+  await expect(viewer).not.toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Edit Item', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Expand item image' })).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await preview.boundingBox()).width).toBeLessThan(390);
+  await page.getByRole('button', { name: 'Undo attachment change' }).click();
+  await expect(preview).toHaveCount(0);
+  expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(0);
+});
