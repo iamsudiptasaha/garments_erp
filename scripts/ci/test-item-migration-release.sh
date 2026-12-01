@@ -23,7 +23,13 @@ docker exec "$container" createdb -U postgres --template=template0 "$database"
 query -c 'create schema extensions; create extension if not exists pgcrypto with schema extensions; create extension if not exists "uuid-ossp" with schema extensions;' >"$work/extensions.log" 2>&1
 docker exec -i "$container" pg_restore -U supabase_admin -d "$database" --exit-on-error <"$work/before.dump" >"$work/restore.log" 2>&1
 mkdir -p "$work/supabase/migrations"
-cp supabase/migrations/*.sql "$work/supabase/migrations/"
+# Keep this historical release fixture bounded to its four Item migrations.
+# Newer files are applied by test-database.sh in the full schema replay.
+for file in supabase/migrations/*.sql; do
+  version=${file##*/}; version=${version%%_*}
+  if [[ "$version" > 20261130060205 ]]; then continue; fi
+  cp "$file" "$work/supabase/migrations/"
+done
 {
   echo 'create schema if not exists supabase_migrations;'
   echo 'create table if not exists supabase_migrations.schema_migrations(version text primary key,name text,statements text[]);'

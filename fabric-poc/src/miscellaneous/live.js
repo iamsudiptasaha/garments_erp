@@ -79,6 +79,8 @@ export function contactsCommands(client) {
   return {
     load: () => rpc('erp_contacts_workspace'),
     loadPurposes: () => rpc('erp_contact_purpose_workspace'),
+    purposeContacts: (purpose, query, offset) =>
+      rpc('erp_contact_purpose_contacts', { p_purpose: purpose, p_query: query, p_offset: offset }),
     loadAccountTypes: () => rpc('erp_bank_account_types'),
     saveAccountType: (id, { name, updated_at }) =>
       rpc('erp_save_bank_account_type', {
