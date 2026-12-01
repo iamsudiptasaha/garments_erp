@@ -2,7 +2,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { FILE_GROUPS, FILE_TARGETS } from '../../fabric-poc/src/files/model.js';
 const catalogue = JSON.parse(readFileSync('database/catalogue/screen-table-map.json', 'utf8'));
 const literal = (value) => "'" + value.replaceAll("'", "''") + "'";
-let sql = `insert into auth.users(id,email) values ('00000000-0000-4000-8000-000000000001','admin@example.invalid'),('00000000-0000-4000-8000-000000000002','viewer@example.invalid');
+let sql = process.argv.includes('--catalogue-only')
+  ? ''
+  : `insert into auth.users(id,email) values ('00000000-0000-4000-8000-000000000001','admin@example.invalid'),('00000000-0000-4000-8000-000000000002','viewer@example.invalid');
 insert into garments_erp.contacts(id,company_name) values (900001,'Synthetic CI administrator'),(900002,'Synthetic CI viewer');
 insert into garments_erp.contact_purpose(id,type) values (900001,'CI fixture');
 insert into garments_erp.employee(id,employee_code,contacts_id,contact_purpose_id) values (900001,'SCE/90001',900001,900001),(900002,'SCE/90002',900002,900001);
@@ -16,8 +18,29 @@ for (const r of catalogue.resources.filter((r) => r.parent))
   sql += `update garments_access.app_resource set parent_resource_id=(select id from garments_access.app_resource where key=${literal(r.parent)}) where key=${literal(r.key)};\n`;
 for (const t of catalogue.tables)
   sql += `insert into garments_access.app_db_table(schema_name,table_name) values (${literal(t.schema_name)},${literal(t.table_name)}) on conflict(schema_name,table_name) do nothing;\n`;
-for (const m of catalogue.mappings)
+for (const mapping of catalogue.mappings) {
+  // Reproduce the inspected production state before the four Item migrations.
+  const legacyVariant =
+    process.argv.includes('--before-item-hierarchy') &&
+    mapping.schema_name === 'garments_erp' &&
+    mapping.table_name === 'variant';
+  const m =
+    legacyVariant && ['productionItems', 'productionDesigns'].includes(mapping.resource_key)
+      ? {
+          ...mapping,
+          relation_type: mapping.resource_key === 'productionItems' ? 'lookup' : 'primary',
+          can_create: mapping.resource_key === 'productionDesigns',
+          can_edit: mapping.resource_key === 'productionDesigns',
+          can_delete: false,
+        }
+      : mapping;
   sql += `insert into garments_access.app_resource_table(app_resource_id,app_db_table_id,relation_type,can_view,can_create,can_edit,can_delete) select r.id,t.id,${literal(m.relation_type)},${m.can_view},${m.can_create},${m.can_edit},${m.can_delete} from garments_access.app_resource r,garments_access.app_db_table t where r.key=${literal(m.resource_key)} and t.schema_name=${literal(m.schema_name)} and t.table_name=${literal(m.table_name)} on conflict(app_resource_id,app_db_table_id) do nothing;\n`;
+}
+// Populate access metadata before replay without users, roles or business fixtures.
+if (process.argv.includes('--catalogue-only')) {
+  writeFileSync(process.argv[2], sql);
+  process.exit(0);
+}
 sql += `insert into garments_access.app_role_resource_permission(app_role_id,app_resource_id,can_view) select role.id,r.id,true from garments_access.app_role role,garments_access.app_resource r where role.key='ci_viewer' and r.key='colours';\n`;
 sql += `insert into auth.sessions(id,user_id,aal,created_at,updated_at) values ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','aal2',now(),now()),('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','aal2',now(),now());\n`;
 // Synthetic verified factors for SQL-only fixture sessions; real Auth integration enrolls its own.

@@ -446,7 +446,7 @@ drop trigger check_item_part_production_root on garments_erp.production;
 drop function garments_erp.check_item_part_production_root();
 alter table garments_erp.item_part drop column parent_item_part_id;
 alter table garments_erp.item_part drop constraint item_part_item_identity;
-update garments_access.app_resource_table m set relation_type='owned',can_create=true,can_edit=true,can_delete=true from garments_access.app_resource r,garments_access.app_db_table t where m.app_resource_id=r.id and m.app_db_table_id=t.id and r.key='productionItems' and t.schema_name='garments_erp' and t.table_name='variant';
+update garments_access.app_resource_table m set relation_type='detail',can_create=true,can_edit=true,can_delete=true from garments_access.app_resource r,garments_access.app_db_table t where m.app_resource_id=r.id and m.app_db_table_id=t.id and r.key='productionItems' and t.schema_name='garments_erp' and t.table_name='variant';
 update garments_access.app_resource_table m set relation_type='lookup',can_create=false,can_edit=false,can_delete=false from garments_access.app_resource r,garments_access.app_db_table t where m.app_resource_id=r.id and m.app_db_table_id=t.id and r.key='productionDesigns' and t.schema_name='garments_erp' and t.table_name='variant';
 revoke all on function garments_erp.check_item_variant_ownership() from public,anon,authenticated;
 
