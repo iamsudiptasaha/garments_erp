@@ -157,6 +157,7 @@ export function PortalTaskBoard({
       .detail-fields .cell-editor,.detail-subtitle,.detail-accordion > summary {color:#243e53;}
       .detail-fields > label,.drawer-section-label,.task-drawer .fine-print {color:#728a9d;}
       .drawer-tabs button.active {color:#357fb7;border-color:#357fb7;}
+      .task-drawer .status-pill {--tone:#226b9b!important;background:#dcedfc;}
       .task-drawer .status-pill[data-status="In process"] {--tone:#226b9b!important;background:#dcedfc;}
       .task-drawer .status-pill[data-status="Complete"] {--tone:#33724f!important;background:#e5f3ea;}
       .task-drawer .status-pill[data-status="Redo"],.task-drawer .status-pill[data-status="Disputed"] {--tone:#a35237!important;background:#fff0e9;}

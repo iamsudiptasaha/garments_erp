@@ -1127,3 +1127,18 @@ test('V5 draft cannot be silently applied to a different current Job or visit', 
   await drawer.getByRole('button', { name: 'Discard Job/checklist changes' }).click();
   await expect(drawer.getByLabel('Detail job status', { exact: true })).toHaveValue('In process');
 });
+test('V5 configured custom status uses the ERP status fallback', async ({ page }) => {
+  const { snapshot } = await liveWorkspace(page);
+  snapshot.item_status_list.push({ id: '63', status: 'Awaiting inspection' });
+  snapshot.production_records[0].statuses[0].item_status_list_id = '63';
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await page
+    .getByRole('button', { name: 'Cotton polo · Navy · Body LIVE-101', exact: true })
+    .click();
+  const status = page
+    .getByRole('dialog', { name: 'Production details' })
+    .locator('.drawer-heading .status-pill');
+  await expect(status).toHaveText('Awaiting inspection');
+  await expect(status).toHaveCSS('color', 'rgb(34, 107, 155)');
+  await expect(status).toHaveCSS('background-color', 'rgb(220, 237, 252)');
+});
