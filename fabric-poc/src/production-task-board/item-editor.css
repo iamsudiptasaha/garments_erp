@@ -1,0 +1,418 @@
+/* Frozen approved Creator presentation, scoped away from the Task Board. */
+.fabric-dialog.approved-item-editor {
+  inset: 0;
+  margin: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--erp-text, #243e53);
+}
+.approved-item-editor .item-visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.approved-item-editor .creator-main {
+  padding: 28px 38px;
+  max-width: 1600px;
+  margin: auto;
+}
+.approved-item-editor .creator-topline {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  font-size: 12px;
+}
+.approved-item-editor .creator-topline > button {
+  margin-left: auto;
+}
+.approved-item-editor .chip {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 6px 11px;
+  background: #dcedfc;
+  color: #226b9b;
+  font-size: 11px;
+  font-weight: 600;
+}
+.approved-item-editor .chip.complete {
+  background: #e5f3ea;
+  color: #33724f;
+}
+.approved-item-editor .chip.neutral {
+  background: #edf1f5;
+  color: #556b7d;
+}
+.approved-item-editor .editor-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.approved-item-editor .editor-section {
+  border: 1px solid #dce6f0;
+  border-radius: 10px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+.approved-item-editor .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.approved-item-editor .section-title h2 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 600;
+}
+.approved-item-editor .section-title h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.approved-item-editor .section-title > span,
+.approved-item-editor .fine-note,
+.approved-item-editor .fine-note small {
+  font-size: 11px;
+  color: #526f84;
+  line-height: 1.6;
+}
+.approved-item-editor .item-header-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.approved-item-editor .review-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.approved-item-editor .review-field label {
+  font-size: 11px;
+  color: #526f84;
+}
+.approved-item-editor .review-field input,
+.approved-item-editor .review-field select {
+  width: 100%;
+}
+.approved-item-editor .fine-note {
+  margin: 10px 0 0;
+}
+.approved-item-editor .variant-workspace {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 22px;
+}
+.approved-item-editor .variant-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  border-right: 1px solid #dce6f0;
+  padding-right: 18px;
+}
+.approved-item-editor .variant-nav button {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px 14px;
+}
+.approved-item-editor .variant-nav button small {
+  color: #526f84;
+  font-size: 11px;
+}
+.approved-item-editor .variant-nav button[aria-pressed='true'] {
+  background: #dcedfc;
+  border-color: #6aa7d2;
+}
+.approved-item-editor .variant-heading {
+  display: flex;
+  gap: 16px;
+  align-items: end;
+}
+.approved-item-editor .variant-heading .review-field {
+  flex: 1;
+}
+.approved-item-editor .variant-content {
+  min-width: 0;
+}
+.approved-item-editor .variant-content .fine-note {
+  margin: 9px 0 16px;
+}
+.approved-item-editor .part-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+.approved-item-editor .requirement-row {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 15px;
+  margin: 10px 0;
+}
+.approved-item-editor .requirement-row .fabric-fields {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.approved-item-editor .requirement-row label {
+  font-size: 10px;
+  color: #526f84;
+}
+.approved-item-editor .requirement-row input,
+.approved-item-editor .requirement-row select {
+  font-size: 12px;
+  padding: 9px 8px;
+  width: 100%;
+}
+.approved-item-editor .requirement-row > button {
+  padding: 9px;
+  font-size: 11px;
+}
+.approved-item-editor .requirement-number {
+  font-size: 11px;
+  color: #526f84;
+  align-self: center;
+}
+.approved-item-editor .checklist > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.approved-item-editor .checklist .fabric-fields {
+  margin-top: 18px;
+}
+.approved-item-editor .sticky-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 0;
+  background: #fff;
+  border-top: 1px solid #dce6f0;
+  z-index: 2;
+}
+.approved-item-editor .sticky-actions > span {
+  margin-right: auto;
+  font-size: 11px;
+  color: #526f84;
+}
+.approved-item-editor .empty-inline {
+  padding: 15px;
+  background: #fff5e9;
+  color: #77562f;
+  font-size: 12px;
+  line-height: 1.6;
+  border-radius: 7px;
+}
+@media (max-width: 1100px) {
+  .approved-item-editor .creator-main {
+    padding: 25px;
+  }
+  .approved-item-editor .item-header-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .approved-item-editor .requirement-row .fabric-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .approved-item-editor .variant-workspace {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .approved-item-editor .creator-main {
+    padding: 20px 15px;
+  }
+  .approved-item-editor .editor-section {
+    padding: 16px;
+  }
+  .approved-item-editor .item-header-fields {
+    grid-template-columns: 1fr;
+  }
+  .approved-item-editor .variant-workspace {
+    grid-template-columns: 1fr;
+  }
+  .approved-item-editor .variant-nav {
+    border-right: 0;
+    border-bottom: 1px solid #dce6f0;
+    padding: 0 0 15px;
+    flex-direction: row;
+    overflow: auto;
+  }
+  .approved-item-editor .variant-nav button {
+    min-width: 145px;
+  }
+  .approved-item-editor .variant-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .approved-item-editor .requirement-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .approved-item-editor .requirement-row .fabric-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .approved-item-editor .requirement-row input,
+  .approved-item-editor .requirement-row select,
+  .approved-item-editor .review-field input,
+  .approved-item-editor .review-field select {
+    font-size: 16px;
+  }
+  .approved-item-editor .requirement-row > button {
+    justify-self: start;
+  }
+  .approved-item-editor .sticky-actions {
+    flex-wrap: wrap;
+  }
+  .approved-item-editor .sticky-actions > span {
+    width: 100%;
+  }
+}
+
+/* Creator review revision: scoped to the Creator, with unchanged Board styles. */
+.approved-item-editor .creator-main .size-table-wrap {
+  max-width: 520px;
+  margin-bottom: 12px;
+  overflow: auto;
+}
+.approved-item-editor .creator-main .size-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  table-layout: fixed;
+}
+.approved-item-editor .creator-main .size-table th {
+  font-size: 11px;
+  color: #526f84;
+  font-weight: 600;
+  padding: 8px;
+  background: #edf5fc;
+}
+.approved-item-editor .creator-main .size-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e4edf5;
+}
+.approved-item-editor .creator-main .size-table th:first-child {
+  width: 30%;
+}
+.approved-item-editor .creator-main .size-table th:last-child {
+  width: 28%;
+}
+.approved-item-editor .creator-main .size-table .review-field label {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.approved-item-editor .creator-main .size-table button {
+  padding: 9px;
+  font-size: 11px;
+}
+.approved-item-editor .creator-main .item-part-card {
+  border: 1px solid #dce6f0;
+  border-radius: 8px;
+  background: #f8fbfe;
+  min-width: 0;
+}
+.approved-item-editor .creator-main .item-part-card > summary {
+  cursor: pointer;
+  padding: 14px;
+  font-size: 13px;
+  background: #edf5fc;
+  border-radius: 8px;
+}
+.approved-item-editor .creator-main .item-part-card > summary span {
+  font-size: 11px;
+  color: #526f84;
+  margin-left: 14px;
+}
+.approved-item-editor .creator-main .item-part-content {
+  padding: 14px;
+  min-width: 0;
+}
+.approved-item-editor .creator-main .part-master-row {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.approved-item-editor .creator-main .part-master-row .review-field {
+  flex: 1;
+  min-width: 150px;
+}
+.approved-item-editor .creator-main .part-master-row small {
+  font-size: 11px;
+  color: #526f84;
+  align-self: center;
+}
+.approved-item-editor .creator-main .part-master-row button {
+  font-size: 11px;
+}
+.approved-item-editor .creator-main .part-fabrics {
+  margin-top: 18px;
+}
+.approved-item-editor .creator-main .part-fabrics .section-title {
+  margin-bottom: 8px;
+}
+.approved-item-editor .creator-main .part-fabrics h3 {
+  font-size: 13px;
+}
+.approved-item-editor .creator-main .requirement-row {
+  grid-template-columns: 20px minmax(0, 1fr);
+  padding: 12px;
+  gap: 10px;
+}
+.approved-item-editor .creator-main .requirement-row .fabric-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.approved-item-editor .creator-main .requirement-row > button {
+  grid-column: 2;
+  justify-self: end;
+}
+@media (max-width: 700px) {
+  .approved-item-editor .creator-main .size-table th,
+  .approved-item-editor .creator-main .size-table td {
+    padding: 6px 4px;
+  }
+  .approved-item-editor .creator-main .size-table input,
+  .approved-item-editor .creator-main .size-table select {
+    padding: 8px 5px;
+  }
+  .approved-item-editor .creator-main .size-table button {
+    padding: 8px 5px;
+  }
+  .approved-item-editor .creator-main .item-part-card > summary span {
+    display: block;
+    margin: 6px 0 0 16px;
+  }
+  .approved-item-editor .creator-main .item-part-content {
+    padding: 10px;
+  }
+  .approved-item-editor .creator-main .requirement-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .approved-item-editor .creator-main .requirement-row .fabric-fields {
+    grid-template-columns: 1fr;
+  }
+  .approved-item-editor .creator-main .requirement-row > button {
+    grid-column: 1;
+  }
+  .approved-item-editor .creator-main .part-fabrics .section-title {
+    align-items: start;
+    flex-direction: column;
+  }
+}

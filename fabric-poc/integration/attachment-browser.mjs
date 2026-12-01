@@ -351,19 +351,21 @@ async function item() {
   const name = 'Browser item ' + Date.now();
   await button(page, '+ Create item').click();
   await dialog.getByLabel('Style code', { exact: true }).fill(name);
-  await b('Add size').click();
+  await b('+ Add Size').click();
   await pick(dialog, 'Size 1', 'Billing test S');
-  await dialog.getByLabel('Pieces 1', { exact: true }).fill('3');
-  await b('Add variant').click();
-  await dialog.getByLabel('Variant name', { exact: true }).fill('Browser variant');
-  await b('Add Item Part').click();
-  await pick(dialog, 'Part 1', 'Billing test body');
+  await dialog.getByLabel('Planned Pieces 1', { exact: true }).fill('3');
+  await b('+ Add Variant').click();
+  await dialog
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .fill('Browser variant');
+  await b('+ Add Item Part').click();
+  await pick(dialog, 'Shared Part master', 'Billing test body');
   await upload(dialog, 'Upload item image', 'item-image.png');
-  await b('Review item').click();
+  await b('Review Item changes').click();
   await dialog.getByText(/Upload item-image.png/).waitFor();
   await b('Back to edit').click();
   await dialog.getByText('Selected: item-image.png', { exact: true }).waitFor();
-  await b('Review item').click();
+  await b('Review Item changes').click();
   newResult('Review');
   await b('Confirm save').click();
   newResult('Confirm Save');
@@ -771,7 +773,7 @@ const nativeEditors = {
     'style_code',
     'Browser item %',
     null,
-    'Review item',
+    'Review Item changes',
     'Confirm save',
   ],
   employeePhoto: [
@@ -1117,30 +1119,32 @@ async function fabricPlannerWorkflow() {
   await button(page, '+ Create item').click();
   await dialog.getByLabel('Style code', { exact: true }).fill(style);
   await pick(dialog, 'Brand', 'Verification brand');
-  await b('Add size').click();
+  await b('+ Add Size').click();
   await pick(dialog, 'Size 1', 'Billing test S');
-  await dialog.getByLabel('Pieces 1', { exact: true }).fill('3');
-  await b('Add variant').click();
-  await dialog.getByLabel('Variant name', { exact: true }).fill('Browser variant');
+  await dialog.getByLabel('Planned Pieces 1', { exact: true }).fill('3');
+  await b('+ Add Variant').click();
+  await dialog
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .fill('Browser variant');
   for (const [n, part] of [
     [1, 'Billing test body'],
     [2, 'Planner sleeve'],
   ]) {
-    await b('Add Item Part').click();
-    await pick(dialog, 'Part ' + n, part);
+    await b('+ Add Item Part').click();
+    await dialog
+      .getByLabel('Shared Part master', { exact: true })
+      .nth(n - 1)
+      .selectOption({ label: part });
   }
-  const sleeve = dialog
-    .locator('.fabric-line')
-    .filter({ has: page.getByLabel('Part 2', { exact: true }) })
-    .first();
-  await sleeve.getByRole('button', { name: 'Add fabric sub-part', exact: true }).click();
+  const sleeve = dialog.locator('.item-part-card').nth(1);
+  await sleeve.getByRole('button', { name: '+ Add Fabric Sub Part', exact: true }).click();
   await dialog.getByLabel('Sub-part name', { exact: true }).fill('Contrast cuff');
   await pick(dialog, 'Fabric type', 'Verification fabric');
   await dialog.getByLabel('Component lab dip', { exact: true }).selectOption(String(contrast.id));
   await dialog.getByLabel('Consumption per piece · kg', { exact: true }).fill('0.025');
 
   // Creation remains Item-owned; Planner inspects requirements and explicitly opens editing.
-  await sleeve.getByRole('button', { name: 'Add fabric sub-part', exact: true }).click();
+  await sleeve.getByRole('button', { name: '+ Add Fabric Sub Part', exact: true }).click();
   await dialog.getByLabel('Sub-part name', { exact: true }).nth(1).fill('Main sleeve');
   await dialog
     .getByLabel('Fabric type', { exact: true })
@@ -1152,7 +1156,7 @@ async function fabricPlannerWorkflow() {
     .selectOption(String(isolatedLine.lab_dip_id));
   await dialog.getByLabel('Consumption per piece · kg', { exact: true }).nth(1).fill('0.1');
 
-  await b('Review item').click();
+  await b('Review Item changes').click();
   await b('Confirm save').click();
   await hidden();
   await button(page, 'Fabric Planner').click();
@@ -1451,7 +1455,7 @@ async function fabricPlannerWorkflow() {
     await dialog
       .locator(`[id="item-component-${requirement.id}-item_part_fabric_status_id"]`)
       .selectOption(manual);
-    await b('Review item').click();
+    await b('Review Item changes').click();
     await b('Confirm save').click();
     await hidden();
     const {

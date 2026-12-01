@@ -1,13 +1,14 @@
 import { getAccessClient } from '../access/client.js';
-import { RecordAttachmentField, useRecordAttachments } from '../files/record-attachments.js';
-import { FabricRequirementFields } from '../fabric/requirement-fields.js';
-import { ReviewForm, useSaveReview } from '../fabric/save-review.js';
+import { useRecordAttachments } from '../files/record-attachments.js';
+import { ItemEditorView } from './item-editor-view.js';
+import './item-editor.css';
+import { useSaveReview } from '../fabric/save-review.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { pages } from '../fabric/catalog.js';
 import { documentFor, saveDocument, optionsFor } from '../fabric/domain.js';
 import { checklistColumns } from './live.js';
 const h = React.createElement;
-// Item-owned children are edited here; shared variants and image files keep their own write boundaries.
+// Item-owned children use the existing transactional setup command; images keep their Files boundary.
 export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, onFilesSaved }) {
   const dialog = useRef(null);
   const [header, setHeader] = useState(() => documentFor(data, 'productionItems', id).header);
@@ -64,28 +65,25 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
   review.locked = reviewedFiles.current?.saved;
   const fileClient = getAccessClient();
   const attachments = useRecordAttachments(fileClient);
-  const { busy } = review;
   useEffect(() => {
     dialog.current.showModal();
   }, []);
-  const select = (label, value, rows, change, required = true, disabled = false) =>
-    h(
-      'label',
-      null,
-      label,
-      h(
-        'select',
-        {
-          'aria-label': label,
-          value: value || '',
-          required,
-          disabled,
-          onChange: (e) => change(e.target.value),
-        },
-        h('option', { value: '' }, 'Choose\u2026'),
-        rows.map(([key, name]) => h('option', { key, value: key }, name)),
-      ),
-    );
+  const initial = useRef(null);
+  if (!initial.current)
+    initial.current = structuredClone({ header, sizes, links, variants, requirements, checklist });
+  function discard() {
+    if (review.busy || reviewedFiles.current?.saved) return;
+    const draft = structuredClone(initial.current);
+    setHeader(draft.header);
+    setSizes(draft.sizes);
+    setLinks(draft.links);
+    setVariants(draft.variants);
+    setRequirements(draft.requirements);
+    setChecklist(draft.checklist);
+    setSelectedVariant(draft.variants[0]?.id || '');
+    setError('');
+    attachments.change('itemImage', null);
+  }
   const usedPart = (link) =>
     (data.production_job_counts || []).some(
       (row) =>
@@ -309,310 +307,33 @@ export function ProductionItemEditor({ data, id, onSave, onClose, canEditFiles, 
       setError(cause.message);
     }
   }
-  function fabricRows(link) {
-    return h(
-      'section',
-      null,
-      h('h4', null, 'Fabric sub-parts'),
-      h('p', null, 'Consumption in kg per piece. Fabric sub-parts do not create Jobs.'),
-      requirements
-        .filter((f) => f.variant_item_id === link.id)
-        .map((f) =>
-          h(
-            'div',
-            { key: f.id, className: 'fabric-line' },
-            h(FabricRequirementFields, {
-              prefix: `item-component-${f.id}`,
-              row: f,
-              options: fabricOptions,
-              onChange: (row) =>
-                setRequirements(requirements.map((r) => (r.id === f.id ? row : r))),
-            }),
-            h(
-              'button',
-              {
-                type: 'button',
-                onClick: () => setRequirements(requirements.filter((r) => r.id !== f.id)),
-              },
-              'Remove fabric sub-part',
-            ),
-          ),
-        ),
-      h(
-        'button',
-        {
-          type: 'button',
-          onClick: () =>
-            setRequirements([
-              ...requirements,
-              {
-                id: crypto.randomUUID(),
-                variant_item_id: link.id,
-                fabric_type_id: '',
-                sub_part_list_id: null,
-                sub_part_name: '',
-                lab_dip_id: null,
-                consumption_per_piece_kg: '',
-                item_part_fabric_status_id: null,
-              },
-            ]),
-        },
-        'Add fabric sub-part',
-      ),
-    );
-  }
-  return h(
-    'dialog',
-    {
-      ref: dialog,
-      className: 'fabric-dialog production-editor',
-      onCancel: (event) => {
-        if (busy) event.preventDefault();
-        else onClose();
-      },
-    },
-    h(
-      'header',
-      { className: 'editor-heading' },
-      h('h2', null, review.pending ? 'Review item' : id ? 'Edit item' : 'Create item'),
-      h('button', { type: 'button', disabled: busy, onClick: onClose }, 'Close'),
-    ),
-    h(
-      ReviewForm,
-      { review, onSubmit: submit },
-      h(
-        'section',
-        null,
-        h('h3', null, 'Item details'),
-        h(
-          'div',
-          { className: 'fabric-fields' },
-          pages.productionItems.header
-            .filter((f) => f.key !== 'image_attachment')
-            .map((f) =>
-              f.type === 'select'
-                ? h(
-                    'span',
-                    { key: f.key },
-                    select(
-                      f.label,
-                      header[f.key],
-                      optionsFor(data, f.source),
-                      (value) => setHeader({ ...header, [f.key]: value }),
-                      f.required !== false,
-                    ),
-                  )
-                : h(
-                    'label',
-                    { key: f.key },
-                    f.label,
-                    h('input', {
-                      'aria-label': f.label,
-                      required: f.required !== false,
-                      type: f.type === 'number' ? 'number' : 'text',
-                      min: f.type === 'number' ? 0 : void 0,
-                      step: f.type === 'number' ? 'any' : void 0,
-                      value: header[f.key] ?? '',
-                      onChange: (e) => setHeader({ ...header, [f.key]: e.target.value }),
-                    }),
-                  ),
-            ),
-        ),
-        h(RecordAttachmentField, {
-          attachments,
-          client: fileClient,
-          targetKey: 'itemImage',
-          recordId: id,
-          canWrite: canEditFiles,
-        }),
-      ),
-      h(
-        'section',
-        null,
-        h('h3', null, 'Size allocations'),
-        sizes.map((s, i) =>
-          h(
-            'div',
-            { className: 'fabric-fields', key: i },
-            select(
-              `Size ${i + 1}`,
-              s.size_list_id,
-              data.size_list.map((r) => [r.id, r.size]),
-              (value) =>
-                setSizes(sizes.map((r, n) => (n === i ? { ...r, size_list_id: value } : r))),
-            ),
-            h(
-              'label',
-              null,
-              'Pieces',
-              h('input', {
-                'aria-label': `Pieces ${i + 1}`,
-                type: 'number',
-                min: '0',
-                step: '1',
-                required: true,
-                value: s.pieces,
-                onChange: (e) =>
-                  setSizes(sizes.map((r, n) => (n === i ? { ...r, pieces: e.target.value } : r))),
-              }),
-            ),
-            h(
-              'button',
-              { type: 'button', onClick: () => setSizes(sizes.filter((_, n) => n !== i)) },
-              'Remove size',
-            ),
-          ),
-        ),
-        h(
-          'button',
-          { type: 'button', onClick: () => setSizes([...sizes, { size_list_id: '', pieces: '' }]) },
-          'Add size',
-        ),
-      ),
-      h(
-        'section',
-        null,
-        h('h3', null, 'Item variants'),
-        variants.map((v) =>
-          h(
-            'div',
-            { className: 'fabric-fields', key: v.id },
-            h(
-              'label',
-              null,
-              'Variant name',
-              h('input', {
-                name: `variant-${v.id}`,
-                required: true,
-                value: v.variant_name,
-                onChange: (e) =>
-                  setVariants(
-                    variants.map((row) =>
-                      row.id === v.id ? { ...row, variant_name: e.target.value } : row,
-                    ),
-                  ),
-              }),
-            ),
-            h(
-              'button',
-              {
-                type: 'button',
-                onClick: () => setSelectedVariant(v.id),
-                'aria-pressed': selectedVariant === v.id,
-              },
-              'Open variant',
-            ),
-            h(
-              'button',
-              {
-                type: 'button',
-                onClick: () => {
-                  if (links.some((l) => l.variant_id === v.id)) {
-                    setError('Remove the variant’s parts and fabric sub-parts first.');
-                    return;
-                  }
-                  setVariants(variants.filter((row) => row.id !== v.id));
-                  if (selectedVariant === v.id) setSelectedVariant('');
-                },
-              },
-              'Remove variant',
-            ),
-          ),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            onClick: () => {
-              const v = { id: crypto.randomUUID(), variant_name: '', share_weight: 1 };
-              setVariants([...variants, v]);
-              setSelectedVariant(v.id);
-            },
-          },
-          'Add variant',
-        ),
-        h(
-          'h3',
-          null,
-          'Item Parts · ' +
-            (variants.find((v) => v.id === selectedVariant)?.variant_name || 'Select a variant'),
-        ),
-        links.map(
-          (l, i) =>
-            l.variant_id === selectedVariant &&
-            h(
-              'div',
-              { className: 'fabric-line', key: l.id },
-              select(
-                `Part ${i + 1}`,
-                l.part_list_id,
-                data.part_list.map((p) => [p.id, p.part]),
-                (value) =>
-                  setLinks(links.map((r, n) => (n === i ? { ...r, part_list_id: value } : r))),
-                true,
-                usedPart(l),
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  disabled: usedPart(l),
-                  onClick: () => {
-                    if (requirements.some((f) => f.variant_item_id === l.id)) {
-                      setError('Remove fabric sub-parts first.');
-                      return;
-                    }
-                    setLinks(links.filter((_, n) => n !== i));
-                  },
-                },
-                'Remove Item Part',
-              ),
-              fabricRows(l),
-            ),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            disabled: !selectedVariant,
-            onClick: () =>
-              setLinks([
-                ...links,
-                { id: crypto.randomUUID(), variant_id: selectedVariant, part_list_id: '' },
-              ]),
-          },
-          'Add Item Part',
-        ),
-      ),
-      h(
-        'section',
-        null,
-        h('h3', null, 'Production checklist'),
-        h(
-          'div',
-          { className: 'fabric-fields' },
-          Object.entries(checklistColumns).map(([label, key]) =>
-            h(
-              'span',
-              { key },
-              select(
-                label,
-                checklist[key],
-                data.item_status_list.map((s) => [s.id, s.status]),
-                (value) => setChecklist({ ...checklist, [key]: value }),
-                false,
-              ),
-            ),
-          ),
-        ),
-      ),
-      error && h('p', { role: 'alert', className: 'form-error' }, error),
-      h(
-        'footer',
-        { className: 'editor-actions' },
-        h('button', { type: 'button', onClick: onClose }, 'Cancel'),
-        h('button', { type: 'submit', className: 'primary', disabled: busy }, 'Review item'),
-      ),
-    ),
-  );
+  return h(ItemEditorView, {
+    dialog,
+    data,
+    id,
+    header,
+    setHeader,
+    sizes,
+    setSizes,
+    links,
+    setLinks,
+    variants,
+    setVariants,
+    selectedVariant,
+    setSelectedVariant,
+    requirements,
+    setRequirements,
+    checklist,
+    setChecklist,
+    error,
+    review,
+    submit,
+    usedPart,
+    fabricOptions,
+    fileClient,
+    attachments,
+    canEditFiles,
+    onClose,
+    discard,
+  });
 }
