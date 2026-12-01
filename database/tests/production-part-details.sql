@@ -7,7 +7,7 @@ insert into garments_erp.item(id,style_code) values(976100,'DETAIL-TEST');
 insert into garments_erp.part_list(id,part) values(976100,'Body'),(976101,'Sleeve');
 insert into garments_erp.item_part(id,item_id,part_list_id) values(976100,976100,976100),(976101,976100,976101);
 insert into garments_erp.variant(id,item_id,variant_name) values(976100,976100,'Navy');
-insert into garments_erp.variant_item(id,item_part_id,variant_id) values(976100,976100,976100),(976101,976101,976100);
+insert into garments_erp.variant_item(id,item_part_id,variant_id) values(9007199254740997,976100,976100),(976101,976101,976100);
 insert into garments_erp.size_list(id,size,sort_order) values(976100,'Detail M',976100);
 insert into garments_erp.item_size_list(id,item_id,size_list_id) values(976100,976100,976100);
 insert into garments_erp.item_cut_ratio(item_size_list_id,pieces) values(976100,100);
@@ -35,8 +35,8 @@ begin
  insert into garments_erp.lab_dip_version_item(lab_dip_version_id,lab_dip_status_id) values(v,pending);
  insert into garments_erp.fabric_type(id,name,series) values(976100,'Detail fabric',8);
  insert into garments_erp.item_part_fabric(variant_item_id,fabric_type_id,sub_part_name,lab_dip_id,consumption_per_piece_kg) values
- (976100,976100,'Unselected',null,0.1),(976100,976100,'No version',empty_lab,0.1),
- (976100,976100,'No review',missing_lab,0.1),(976100,976100,'Redo body',lab,0.2),(976100,976100,'Redo trim',lab,0.05);
+ (9007199254740997,976100,'Unselected',null,0.1),(9007199254740997,976100,'No version',empty_lab,0.1),
+ (9007199254740997,976100,'No review',missing_lab,0.1),(9007199254740997,976100,'Redo body',lab,0.2),(9007199254740997,976100,'Redo trim',lab,0.05);
 end $$;
 set constraints all immediate;
 set local role authenticated;
@@ -67,12 +67,13 @@ begin
  begin perform public.erp_save_production_board(pid,after_revision,array[]::bigint[],array[-1::bigint]);raise exception 'TEST: invalid flag accepted';exception when foreign_key_violation then null;end;
  detail:=public.erp_production_part_details(976100);
  if detail->'production_records'->0->'assignees'<>'["900001"]'::jsonb then raise exception 'TEST: failed flag save lost assignments';end if;
- moved:=public.erp_move_production(jsonb_build_object('action','advance','production_id',pid::text,'from_job_id',jid::text,'to_stage_id','976101','verified_by','900001','expected_transition_id','0','pieces',jsonb_build_array(jsonb_build_object('variant_item_id','976100','item_size_list_id','976100','pieces_stock_out',0))),null);
+ moved:=public.erp_move_production(jsonb_build_object('action','advance','production_id',pid::text,'from_job_id',jid::text,'to_stage_id','976101','verified_by','900001','expected_transition_id','0','pieces',jsonb_build_array(jsonb_build_object('variant_item_id',9007199254740997::bigint,'item_size_list_id',976100,'pieces_stock_out',0))),null);
  detail:=public.erp_production_part_details(976100);
  if detail->'details'->'visits'->0->'incoming'->0->>'pieces_stock_in'<>'100' or detail->'details'->'visits'->0->'outgoing'->0->>'pieces_stock_out'<>'0' then raise exception 'TEST: immutable input/output snapshots incorrect';end if;
+ if jsonb_typeof(detail->'details'->'visits'->0->'outgoing'->0->'variant_item_id')<>'string' or detail->'details'->'visits'->0->'outgoing'->0->>'variant_item_id'<>'9007199254740997' then raise exception 'TEST: historical JSON identity lost bigint precision';end if;
  begin perform public.erp_move_production(jsonb_build_object('action','advance','production_id',pid::text,'from_job_id',jid::text,'to_stage_id','976101','verified_by','900001','expected_transition_id','0','pieces','[]'::jsonb),null);raise exception 'TEST: replayed handover accepted';exception when serialization_failure then null;end;
  -- Original Job reopened; transition identity retains separate closed visits.
- perform public.erp_move_production(jsonb_build_object('action','rectify','production_id',pid::text,'from_job_id',moved->>'job_id','to_job_id',jid::text,'verified_by','900001','expected_transition_id',moved->>'transition_id','reason','Detail regression','pieces',jsonb_build_array(jsonb_build_object('variant_item_id','976100','item_size_list_id','976100','pieces_stock_out',0))),null);
+ perform public.erp_move_production(jsonb_build_object('action','rectify','production_id',pid::text,'from_job_id',moved->>'job_id','to_job_id',jid::text,'verified_by','900001','expected_transition_id',moved->>'transition_id','reason','Detail regression','pieces',jsonb_build_array(jsonb_build_object('variant_item_id',9007199254740997::bigint,'item_size_list_id',976100,'pieces_stock_out',0))),null);
  detail:=public.erp_production_part_details(976100);
  if jsonb_array_length(detail->'details'->'visits')<>3 or detail->'details'->'visits'->0->>'jobId'<>detail->'details'->'visits'->2->>'jobId' or detail->'details'->'visits'->0->>'id'=detail->'details'->'visits'->2->>'id' then raise exception 'TEST: rectification visits combined or identity lost';end if;
 end $$;

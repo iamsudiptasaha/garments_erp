@@ -16,6 +16,8 @@ Fabric requirements retain `item_part_fabric.id`, through `variant_item.item_par
 
 The additive migration captures stock-in on each new immutable outgoing transition in the same transaction as existing submitted stock-out. It does not change the movement RPC, quantity rules, Job identity, rectification or costing. Legacy snapshots remain NULL; a mutable Job row cannot establish an earlier visit's stock-in. History selects individual visits, shows Planned / Stock In / Stock Out and displays uncleared/unrecorded values as 0 while preserving null internally. Overview shows stock-out only, one column per reached configured stage in production sequence. It uses the latest visit, explicitly labelled, never sums revisits. Initialized current Job output is uncleared, not a recorded zero. Historical visits remain selectable after rectification.
 
+The forward-only `20261201191612_production_detail_snapshot_ids.sql` correction normalizes nested historical JSON IDs to text before browser decoding, including legacy numeric IDs beyond JavaScript's safe integer range. The regression uses `9007199254740997`, fails against the earlier projection, and passes after the correction. Quantity values and stored movement history are unchanged.
+
 All previously applied migrations are unchanged. The earlier four-file Item incident rehearsal remains scoped to those four files; the normal full replay includes the new later migration.
 
 ## Verification
