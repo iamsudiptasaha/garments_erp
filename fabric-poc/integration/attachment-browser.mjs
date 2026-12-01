@@ -849,7 +849,7 @@ async function nativeRecordModal(target, createdId) {
     await openRecord.click();
     if (employee && target.key !== 'employeePhoto') await b('Documents').click();
   };
-  const save = async (description) => {
+  const save = async (description, failReplacement = false) => {
     const before = await readCurrent(target, row.id);
     await b(review).click();
     await dialog.getByText(description).filter({ visible: true }).first().waitFor();
@@ -863,11 +863,7 @@ async function nativeRecordModal(target, createdId) {
       await dialog.getByLabel('Verifying employee').selectOption(String(operator.employee_id));
       await dialog.getByLabel('Verification password', { exact: true }).fill(password);
     }
-    if (
-      target.key === 'itemImage' &&
-      before.attachment &&
-      (await dialog.getByText(/Replace .* with /).count())
-    ) {
+    if (target.key === 'itemImage' && failReplacement && before.attachment) {
       const endpoint = 'https://erp-local.invalid/functions/v1/erp-files';
       let failedUpload = false;
       const failUpload = async (route) => {
@@ -880,10 +876,14 @@ async function nativeRecordModal(target, createdId) {
         } else await route.fallback();
       };
       await context.route(endpoint, failUpload);
-      await b(confirm).click();
-      await dialog.getByRole('alert').filter({ hasText: 'was not updated' }).waitFor();
-      assert.deepEqual(await readCurrent(target, row.id), before);
-      await context.unroute(endpoint, failUpload);
+      try {
+        await b(confirm).click();
+        await dialog.getByRole('alert').filter({ hasText: 'was not updated' }).waitFor();
+        assert.equal(failedUpload, true);
+        assert.deepEqual(await readCurrent(target, row.id), before);
+      } finally {
+        await context.unroute(endpoint, failUpload);
+      }
     }
     await b(confirm).click();
     await hidden();
@@ -911,12 +911,22 @@ async function nativeRecordModal(target, createdId) {
     await upload(dialog, action + ' ' + field, name);
     if (target.key === 'employeePhoto') await verifyPhotoPreview();
     if (target.key === 'itemImage') await verifyItemPreview();
-    await save(new RegExp(name.replace('.', '[.]')));
+    await save(new RegExp(name.replace('.', '[.]')), action === 'Replace');
     const saved = await verifySaved(target, row.id, name);
     await open();
     if (target.key === 'employeePhoto') await verifyPhotoPreview();
     if (target.key === 'itemImage') await verifyItemPreview();
     await viewModalFile(b('View ' + field), saved);
+  }
+  if (target.key === 'itemImage') {
+    const saved = await readCurrent(target, row.id);
+    await upload(dialog, 'Replace item image', 'cancelled-item-image.png');
+    await verifyItemPreview();
+    await b('Close').click();
+    await hidden();
+    assert.deepEqual(await readCurrent(target, row.id), saved);
+    await open();
+    await verifyItemPreview();
   }
   const before = await readCurrent(target, row.id);
   await b('Remove ' + field).click();
@@ -1007,7 +1017,7 @@ async function shadeModal(target) {
       .click();
     await b('Update version 1').click();
   };
-  const save = async (description) => {
+  const save = async (description, failReplacement = false) => {
     const before = await readCurrent(target, row.id);
     await b('Review →').click();
     await dialog.getByText(description).filter({ visible: true }).first().waitFor();
@@ -1021,7 +1031,7 @@ async function shadeModal(target) {
     ['Replace', 'shade-modal-replacement.png'],
   ]) {
     await upload(dialog, action + ' shade card image', name);
-    await save(new RegExp(name.replace('.', '[.]')));
+    await save(new RegExp(name.replace('.', '[.]')), action === 'Replace');
     const saved = await verifySaved(target, row.id, name);
     await open();
     await viewModalFile(b('View shade card image'), saved);
@@ -1050,7 +1060,7 @@ async function workerBillModal(target) {
     if (saved) await viewModalFile(b(saved.filename), saved);
     await b('Edit bill').click();
   };
-  const save = async (description) => {
+  const save = async (description, failReplacement = false) => {
     const before = await readCurrent(target, row.id);
     await b('Review worker bill').click();
     await dialog.getByText(description).waitFor();
@@ -1068,7 +1078,7 @@ async function workerBillModal(target) {
     const input = dialog.getByLabel('Bill attachment', { exact: true });
     assert.ok(await input.isVisible());
     await input.setInputFiles({ name, mimeType: 'image/png', buffer: pic });
-    await save(new RegExp(name.replace('.', '[.]')));
+    await save(new RegExp(name.replace('.', '[.]')), action === 'Replace');
     const saved = await verifySaved(target, row.id, name);
     await open(saved);
     await viewModalFile(b('View bill attachment'), saved);
@@ -1096,7 +1106,7 @@ async function contactBankModal(target) {
     await button(page.getByRole('table', { name: 'Contacts', exact: true }), name).click();
     await b('Bank accounts').click();
   };
-  const save = async (description) => {
+  const save = async (description, failReplacement = false) => {
     const before = await readCurrent(target, account.id);
     await b('Review Changes').click();
     await dialog.getByText(description, { exact: typeof description === 'string' }).waitFor();
