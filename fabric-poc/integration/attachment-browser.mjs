@@ -1017,7 +1017,7 @@ async function shadeModal(target) {
       .click();
     await b('Update version 1').click();
   };
-  const save = async (description, failReplacement = false) => {
+  const save = async (description) => {
     const before = await readCurrent(target, row.id);
     await b('Review →').click();
     await dialog.getByText(description).filter({ visible: true }).first().waitFor();
@@ -1031,7 +1031,7 @@ async function shadeModal(target) {
     ['Replace', 'shade-modal-replacement.png'],
   ]) {
     await upload(dialog, action + ' shade card image', name);
-    await save(new RegExp(name.replace('.', '[.]')), action === 'Replace');
+    await save(new RegExp(name.replace('.', '[.]')));
     const saved = await verifySaved(target, row.id, name);
     await open();
     await viewModalFile(b('View shade card image'), saved);
@@ -1060,7 +1060,7 @@ async function workerBillModal(target) {
     if (saved) await viewModalFile(b(saved.filename), saved);
     await b('Edit bill').click();
   };
-  const save = async (description, failReplacement = false) => {
+  const save = async (description) => {
     const before = await readCurrent(target, row.id);
     await b('Review worker bill').click();
     await dialog.getByText(description).waitFor();
@@ -1078,7 +1078,7 @@ async function workerBillModal(target) {
     const input = dialog.getByLabel('Bill attachment', { exact: true });
     assert.ok(await input.isVisible());
     await input.setInputFiles({ name, mimeType: 'image/png', buffer: pic });
-    await save(new RegExp(name.replace('.', '[.]')), action === 'Replace');
+    await save(new RegExp(name.replace('.', '[.]')));
     const saved = await verifySaved(target, row.id, name);
     await open(saved);
     await viewModalFile(b('View bill attachment'), saved);
@@ -1106,7 +1106,7 @@ async function contactBankModal(target) {
     await button(page.getByRole('table', { name: 'Contacts', exact: true }), name).click();
     await b('Bank accounts').click();
   };
-  const save = async (description, failReplacement = false) => {
+  const save = async (description) => {
     const before = await readCurrent(target, account.id);
     await b('Review Changes').click();
     await dialog.getByText(description, { exact: typeof description === 'string' }).waitFor();
