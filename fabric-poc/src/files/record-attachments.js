@@ -154,6 +154,7 @@ export function RecordAttachmentField({
   canWrite = true,
   label = targetFor(targetKey).label,
   previewImage = false,
+  expandImage = false,
 }) {
   const picker = useRef(null);
   const [current, setCurrent] = useState(null);
@@ -210,11 +211,7 @@ export function RecordAttachmentField({
     previewImage &&
       preview &&
       preview.source === (selectedFile || savedImageId) &&
-      h('img', {
-        className: 'record-attachment-preview',
-        src: preview.url,
-        alt: label + ' preview',
-      }),
+      h(AttachmentImage, { key: preview.url, url: preview.url, label, expandable: expandImage }),
     current &&
       h(
         'div',
@@ -279,5 +276,78 @@ export function RecordAttachmentField({
       ),
     (error || attachments.error) &&
       h('p', { role: 'alert', className: 'form-error' }, error || attachments.error),
+  );
+}
+
+function AttachmentImage({ url, label, expandable }) {
+  const dialog = useRef(null);
+  const [zoom, setZoom] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const image = h('img', {
+    className: 'record-attachment-preview',
+    src: url,
+    alt: label + ' preview',
+    onError: () => setFailed(true),
+  });
+  if (!expandable) return image;
+  return h(
+    'div',
+    { className: 'attachment-image' },
+    failed
+      ? h('p', { role: 'alert' }, 'Image preview unavailable. Use View to reopen the saved file.')
+      : h(
+          'button',
+          {
+            type: 'button',
+            className: 'attachment-image-trigger',
+            'aria-label': 'Expand ' + label.toLowerCase(),
+            onClick: () => {
+              setZoom(1);
+              dialog.current.showModal();
+            },
+          },
+          image,
+        ),
+    h(
+      'dialog',
+      {
+        ref: dialog,
+        className: 'fabric-dialog attachment-image-viewer',
+        'aria-label': label + ' viewer',
+        onCancel: (event) => event.stopPropagation(),
+      },
+      h('h1', null, label),
+      h(
+        'div',
+        { className: 'fabric-actions' },
+        h(
+          'button',
+          { type: 'button', disabled: zoom <= 1, onClick: () => setZoom(zoom - 0.5) },
+          'Zoom out',
+        ),
+        h(
+          'button',
+          { type: 'button', disabled: zoom >= 4, onClick: () => setZoom(zoom + 0.5) },
+          'Zoom in',
+        ),
+        h('button', { type: 'button', onClick: () => setZoom(1) }, 'Reset zoom'),
+        h('output', { 'aria-label': 'Image zoom' }, Math.round(zoom * 100) + '%'),
+        h(
+          'button',
+          { type: 'button', autoFocus: true, onClick: () => dialog.current.close() },
+          'Close viewer',
+        ),
+      ),
+      h(
+        'div',
+        {
+          className: 'attachment-image-scroll',
+          tabIndex: 0,
+          role: 'region',
+          'aria-label': 'Expanded image',
+        },
+        h('img', { src: url, alt: label, style: { width: zoom * 100 + '%' } }),
+      ),
+    ),
   );
 }

@@ -346,24 +346,39 @@ async function employee() {
   await b('Close').click();
   return record.id;
 }
+async function verifyItemPreview() {
+  const preview = dialog.getByRole('img', { name: 'Item image preview', exact: true });
+  await preview.waitFor();
+  await preview.evaluate((image) => image.decode());
+  await b('Expand item image').click();
+  const viewer = page.getByRole('dialog', { name: 'Item image viewer', exact: true });
+  await viewer.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  assert.equal(await viewer.getByLabel('Image zoom').textContent(), '150%');
+  await viewer.getByRole('button', { name: 'Reset zoom' }).click();
+  assert.equal(await viewer.getByLabel('Image zoom').textContent(), '100%');
+  await viewer.getByRole('button', { name: 'Close viewer' }).click();
+}
 async function item() {
   await route('productionItems');
   const name = 'Browser item ' + Date.now();
   await button(page, '+ Create item').click();
   await dialog.getByLabel('Style code', { exact: true }).fill(name);
-  await b('Add size').click();
+  await b('+ Add Size').click();
   await pick(dialog, 'Size 1', 'Billing test S');
-  await dialog.getByLabel('Pieces 1', { exact: true }).fill('3');
-  await b('Add variant').click();
-  await dialog.getByLabel('Variant name', { exact: true }).fill('Browser variant');
-  await b('Add Item Part').click();
-  await pick(dialog, 'Part 1', 'Billing test body');
+  await dialog.getByLabel('Planned Pieces 1', { exact: true }).fill('3');
+  await b('+ Add Variant').click();
+  await dialog
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .fill('Browser variant');
+  await b('+ Add Item Part').click();
+  await pick(dialog, 'Shared Part master', 'Billing test body');
   await upload(dialog, 'Upload item image', 'item-image.png');
-  await b('Review item').click();
+  await verifyItemPreview();
+  await b('Review Item changes').click();
   await dialog.getByText(/Upload item-image.png/).waitFor();
   await b('Back to edit').click();
   await dialog.getByText('Selected: item-image.png', { exact: true }).waitFor();
-  await b('Review item').click();
+  await b('Review Item changes').click();
   newResult('Review');
   await b('Confirm save').click();
   newResult('Confirm Save');
@@ -771,7 +786,7 @@ const nativeEditors = {
     'style_code',
     'Browser item %',
     null,
-    'Review item',
+    'Review Item changes',
     'Confirm save',
   ],
   employeePhoto: [
@@ -834,7 +849,7 @@ async function nativeRecordModal(target, createdId) {
     await openRecord.click();
     if (employee && target.key !== 'employeePhoto') await b('Documents').click();
   };
-  const save = async (description) => {
+  const save = async (description, failReplacement = false) => {
     const before = await readCurrent(target, row.id);
     await b(review).click();
     await dialog.getByText(description).filter({ visible: true }).first().waitFor();
@@ -848,11 +863,41 @@ async function nativeRecordModal(target, createdId) {
       await dialog.getByLabel('Verifying employee').selectOption(String(operator.employee_id));
       await dialog.getByLabel('Verification password', { exact: true }).fill(password);
     }
+    if (target.key === 'itemImage' && failReplacement && before.attachment) {
+      const endpoint = 'https://erp-local.invalid/functions/v1/erp-files';
+      let failedUpload = false;
+      const failUpload = async (route) => {
+        if (
+          !failedUpload &&
+          route.request().headers()['content-type']?.includes('multipart/form-data')
+        ) {
+          failedUpload = true;
+          await route.fulfill({ status: 500, json: { error: 'Simulated upload failure' } });
+        } else await route.fallback();
+      };
+      await context.route(endpoint, failUpload);
+      try {
+        await b(confirm).click();
+        await dialog.getByRole('alert').filter({ hasText: 'was not updated' }).waitFor();
+        assert.equal(failedUpload, true);
+        assert.deepEqual(await readCurrent(target, row.id), before);
+      } finally {
+        await context.unroute(endpoint, failUpload);
+      }
+    }
     await b(confirm).click();
     await hidden();
   };
   const field = target.label.toLowerCase();
   await open();
+  if (target.key === 'itemImage' && (await readCurrent(target, row.id)).attachment) {
+    await verifyItemPreview();
+    const original = await readCurrent(target, row.id);
+    await b('Remove item image').click();
+    await b('Undo attachment change').click();
+    await verifyItemPreview();
+    assert.deepEqual(await readCurrent(target, row.id), original);
+  }
   if (createdId) {
     const saved = await verifySaved(target, row.id, 'employee-photo.png');
     await viewModalFile(b('View ' + field), saved);
@@ -865,11 +910,23 @@ async function nativeRecordModal(target, createdId) {
     const name = target.key + '-modal-' + suffix + '.png';
     await upload(dialog, action + ' ' + field, name);
     if (target.key === 'employeePhoto') await verifyPhotoPreview();
-    await save(new RegExp(name.replace('.', '[.]')));
+    if (target.key === 'itemImage') await verifyItemPreview();
+    await save(new RegExp(name.replace('.', '[.]')), action === 'Replace');
     const saved = await verifySaved(target, row.id, name);
     await open();
     if (target.key === 'employeePhoto') await verifyPhotoPreview();
+    if (target.key === 'itemImage') await verifyItemPreview();
     await viewModalFile(b('View ' + field), saved);
+  }
+  if (target.key === 'itemImage') {
+    const saved = await readCurrent(target, row.id);
+    await upload(dialog, 'Replace item image', 'cancelled-item-image.png');
+    await verifyItemPreview();
+    await b('Close').click();
+    await hidden();
+    assert.deepEqual(await readCurrent(target, row.id), saved);
+    await open();
+    await verifyItemPreview();
   }
   const before = await readCurrent(target, row.id);
   await b('Remove ' + field).click();
@@ -1117,30 +1174,32 @@ async function fabricPlannerWorkflow() {
   await button(page, '+ Create item').click();
   await dialog.getByLabel('Style code', { exact: true }).fill(style);
   await pick(dialog, 'Brand', 'Verification brand');
-  await b('Add size').click();
+  await b('+ Add Size').click();
   await pick(dialog, 'Size 1', 'Billing test S');
-  await dialog.getByLabel('Pieces 1', { exact: true }).fill('3');
-  await b('Add variant').click();
-  await dialog.getByLabel('Variant name', { exact: true }).fill('Browser variant');
+  await dialog.getByLabel('Planned Pieces 1', { exact: true }).fill('3');
+  await b('+ Add Variant').click();
+  await dialog
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .fill('Browser variant');
   for (const [n, part] of [
     [1, 'Billing test body'],
     [2, 'Planner sleeve'],
   ]) {
-    await b('Add Item Part').click();
-    await pick(dialog, 'Part ' + n, part);
+    await b('+ Add Item Part').click();
+    await dialog
+      .getByLabel('Shared Part master', { exact: true })
+      .nth(n - 1)
+      .selectOption({ label: part });
   }
-  const sleeve = dialog
-    .locator('.fabric-line')
-    .filter({ has: page.getByLabel('Part 2', { exact: true }) })
-    .first();
-  await sleeve.getByRole('button', { name: 'Add fabric sub-part', exact: true }).click();
+  const sleeve = dialog.locator('.item-part-card').nth(1);
+  await sleeve.getByRole('button', { name: '+ Add Fabric Sub Part', exact: true }).click();
   await dialog.getByLabel('Sub-part name', { exact: true }).fill('Contrast cuff');
   await pick(dialog, 'Fabric type', 'Verification fabric');
   await dialog.getByLabel('Component lab dip', { exact: true }).selectOption(String(contrast.id));
   await dialog.getByLabel('Consumption per piece · kg', { exact: true }).fill('0.025');
 
   // Creation remains Item-owned; Planner inspects requirements and explicitly opens editing.
-  await sleeve.getByRole('button', { name: 'Add fabric sub-part', exact: true }).click();
+  await sleeve.getByRole('button', { name: '+ Add Fabric Sub Part', exact: true }).click();
   await dialog.getByLabel('Sub-part name', { exact: true }).nth(1).fill('Main sleeve');
   await dialog
     .getByLabel('Fabric type', { exact: true })
@@ -1152,7 +1211,7 @@ async function fabricPlannerWorkflow() {
     .selectOption(String(isolatedLine.lab_dip_id));
   await dialog.getByLabel('Consumption per piece · kg', { exact: true }).nth(1).fill('0.1');
 
-  await b('Review item').click();
+  await b('Review Item changes').click();
   await b('Confirm save').click();
   await hidden();
   await button(page, 'Fabric Planner').click();
@@ -1451,7 +1510,7 @@ async function fabricPlannerWorkflow() {
     await dialog
       .locator(`[id="item-component-${requirement.id}-item_part_fabric_status_id"]`)
       .selectOption(manual);
-    await b('Review item').click();
+    await b('Review Item changes').click();
     await b('Confirm save').click();
     await hidden();
     const {
