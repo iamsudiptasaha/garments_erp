@@ -42,7 +42,10 @@ Desktop (1440px) and phone (390px) browser captures compare the size table, Vari
 - `fabric-poc/e2e/production-live.spec.js`: updated labels and targeted creation, ID preservation/reload, nesting, reused masters, removal, stale save, permission, lock and responsive/keyboard tests; synthetic save mapping.
 - `fabric-poc/integration/attachment-browser.mjs`: update Item / Planner / attachment acceptance selectors to the replacement controls.
 - `docs/reviews/item-creator-integration.md`: audit, mapping, differences and validation scope.
+- `fabric-poc/package-lock.json`: only the transitive `cross-spawn` entry changes (7.0.6 → 7.1.2), resolving the critical audit failure discovered by CI; application dependency declarations are unchanged.
 
 ## Verification
 
 Local full quality: coherence (18 tests), typecheck, lint, formatting, unused/duplicate checks, unit tests (173) and build. Local full Chromium suite: 143 passed, 2 intentionally skipped before final source-format-only conversion; the final focused browser rerun passed 16 tests. CI provides final-head database and full-suite results. Real private-Storage lifecycle and database authorization/concurrency checks run in the disposable GitHub Actions database job. Hosted schema/data were not modified or used for acceptance.
+
+The first CI run identified the pre-existing critical cross-spawn advisory GHSA-ghv9-86vm-4v8m. A compatible transitive lock update removes that finding; no security gates are bypassed. The updated lock audits with zero vulnerabilities.
