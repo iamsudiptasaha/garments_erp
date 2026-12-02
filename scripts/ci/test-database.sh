@@ -67,6 +67,9 @@ done
 node fabric-poc/integration/transferable-materials.mjs
 { sed '/^\\ir challan-fixture.sql$/r database/tests/challan-fixture.sql' database/tests/challan-documents.sql | sed '/^\\ir challan-fixture.sql$/d'; } |
   docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-challan.log
+# Validate the real-browser prerequisites transactionally before Auth/Storage acceptance.
+{ echo 'begin;'; cat database/tests/attachment-browser-fixture.sql database/tests/challan-fixture.sql database/tests/attachment-browser-workflow-fixture.sql; echo 'set constraints all immediate; rollback;'; } |
+  docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-attachment-prerequisites.log
 node fabric-poc/integration/production-security.mjs
 node fabric-poc/integration/item-hierarchy.mjs
 bash scripts/ci/test-production-migration.sh
