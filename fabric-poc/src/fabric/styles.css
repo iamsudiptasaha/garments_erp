@@ -1706,3 +1706,12 @@ select {
 .contact-editor .contact-bank-file input {
   min-width: 0;
 }
+
+/* The existing ERP dialog owns the surface, spacing and responsive sizing. */
+.purpose-contacts-dialog:modal {
+  overscroll-behavior: contain;
+}
+.purpose-contacts-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

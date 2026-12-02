@@ -1,3 +1,4 @@
+import { createElement as h } from 'react';
 const field = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...extra });
 const column = (key, label, numeric = false, width = 180) => ({ key, label, numeric, width });
 const optional = { required: false },
@@ -161,3 +162,20 @@ export const miscellaneousOverview = Object.fromEntries(
     ];
   }),
 );
+
+// Shared by the Contacts Overview and its purpose-scoped modal.
+export function contactOverviewColumns() {
+  return miscellaneousOverview.materialContacts.columns.map((key) => ({
+    accessorKey: key,
+    header: miscellaneousPages.materialContacts.columns.find((column) => column.key === key).label,
+    sortDescFirst: false,
+    cell: ({ getValue }) =>
+      key === 'is_company'
+        ? h(
+            'span',
+            { className: getValue() === 'Yes' ? 'lab-status accepted' : 'lab-status' },
+            getValue(),
+          )
+        : (getValue() ?? '—'),
+  }));
+}
