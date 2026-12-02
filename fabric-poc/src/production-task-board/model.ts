@@ -78,6 +78,7 @@ type Attempt = {
   abandoned?: boolean;
 };
 export type PartDetails = {
+  variants?: { id: string; name: string }[];
   hierarchy: { id: string; name: string; parts: { id: string; name: string }[] }[];
   sizes: { id: string; name: string; planned: number | null }[];
   fabrics: {
@@ -111,6 +112,10 @@ type QuantityCell = {
 };
 export type Task = {
   details?: PartDetails;
+  structureLocked?: boolean;
+  structureRevision?: string;
+  structureLockStage?: string;
+  variantQuantities?: string;
   productionId?: string;
   itemReference?: [string, string][];
   fabricDetails?: string[];
@@ -381,6 +386,7 @@ type Handover = {
   job: string;
   employee: string;
   destination: string;
+  confirmStructureLock?: boolean;
   pieces: PieceEntry[];
 };
 export function handoverRows(task: Task): PieceEntry[] {
@@ -406,14 +412,30 @@ export function completeHandover(
   destination: string,
   employee: string,
   reason: string,
+  confirmStructureLock = false,
 ): Task {
   const stages = task.stageOptions || defaultStages;
+  const boundary = stages.indexOf(task.structureLockStage || '');
+  if (
+    boundary >= 0 &&
+    stages.indexOf(task.stage) < boundary &&
+    stages.indexOf(destination) > boundary
+  )
+    throw Error('Enter Ready for Production before advancing beyond it.');
+  if (!task.structureLocked && destination === task.structureLockStage && !confirmStructureLock)
+    throw Error('Confirm the irreversible Item-wide structure lock.');
   const expected = handoverRows(task);
   if (!expected.length && !task.untrackedStages?.includes(task.stage))
     throw Error('Set up the item variants and sizes before handing over.');
   if (
     pieces.length !== expected.length ||
-    expected.some((r, i) => r.variant !== pieces[i].variant || r.size !== pieces[i].size) ||
+    expected.some(
+      (r, i) =>
+        (r.variantItemId
+          ? r.variantItemId !== pieces[i].variantItemId
+          : r.variant !== pieces[i].variant) ||
+        (r.itemSizeId ? r.itemSizeId !== pieces[i].itemSizeId : r.size !== pieces[i].size),
+    ) ||
     pieces.some(
       (r) =>
         r.output.trim() === '' || !Number.isSafeInteger(Number(r.output)) || Number(r.output) < 0,
@@ -460,6 +482,7 @@ export function completeHandover(
         job: task.currentJobId,
         employee,
         destination,
+        confirmStructureLock,
         pieces: pieces.map((row) => ({ ...row })),
       },
     ],

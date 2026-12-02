@@ -75,6 +75,7 @@ const snapshot = {
   ],
 };
 const owner = new URLSearchParams(location.search).get('account') || 'operator';
+if (new URLSearchParams(location.search).has('locked')) snapshot.variants[0].is_locked = true;
 const client = {
   auth: {
     onAuthStateChange(fn) {
@@ -84,6 +85,12 @@ const client = {
   },
   async rpc(name, args) {
     if (name === 'erp_fabric_planner_snapshot') return { data: snapshot };
+    if (name === 'erp_save_fabric_requirement' && owner === 'editor') {
+      window.lastPlannerMutation = structuredClone(args);
+      const req = snapshot.requirements.find((row) => row.id === args.p_requirement);
+      req.consumption_per_piece_kg = args.p_values.consumption_per_piece_kg;
+      return { data: snapshot };
+    }
     if (name === 'erp_grid_preferences') {
       const key = 'fixture:' + args.p_owner + ':' + args.p_grid;
       const value = { ...JSON.parse(localStorage.getItem(key) || '{}'), ...args.p_patch };
@@ -106,7 +113,7 @@ function render(key = 0) {
       h(FabricPlanner, {
         key,
         client,
-        canEdit: false,
+        canEdit: owner === 'editor',
         canLink: false,
         capabilities: { format: false, export: false, print: false },
       }),

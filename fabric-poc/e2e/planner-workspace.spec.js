@@ -256,3 +256,29 @@ test('Fabric Status stays requirement-specific, filterable, sortable and configu
     'Not ordered',
   );
 });
+
+test('locked Planner keeps consumption and supply status editable while protecting design fields', async ({
+  page,
+}) => {
+  await open(page, 'editor&locked=1');
+  await page.locator('[data-requirement="1"]').getByRole('button').click();
+  await page.getByRole('button', { name: 'Edit fabric requirement', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'STYLE-A · Summer · Top', exact: true });
+  await expect(dialog.getByLabel('Fabric type', { exact: true })).toBeDisabled();
+  await expect(dialog.getByLabel('Sub-part name', { exact: true })).toBeDisabled();
+  await expect(dialog.getByLabel('Component lab dip', { exact: true })).toBeDisabled();
+  await expect(dialog.getByLabel('Manual status', { exact: true })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: 'Review removal', exact: true })).toBeDisabled();
+  await dialog.getByLabel('Consumption per piece · kg', { exact: true }).fill('0.18');
+  await dialog.getByRole('button', { name: 'Review consumption', exact: true }).click();
+  expect(await page.evaluate(() => window.lastPlannerMutation)).toBeUndefined();
+  await dialog.getByRole('button', { name: 'Confirm save', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  const mutation = await page.evaluate(() => window.lastPlannerMutation);
+  expect(mutation.p_values).toMatchObject({
+    consumption_per_piece_kg: 0.18,
+    fabric_type_id: '7',
+    lab_dip_id: '41',
+    sub_part_name: 'Body',
+  });
+});

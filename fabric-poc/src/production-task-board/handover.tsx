@@ -26,10 +26,19 @@ export function TaskHandover({
   readOnly?: boolean;
 }) {
   const stages = task.stageOptions || defaultStages;
+  const boundary = stages.indexOf(task.structureLockStage || '');
+  const beforeBoundary = boundary >= 0 && stages.indexOf(task.stage) < boundary;
+  const lockDialog = useRef<HTMLDialogElement>(null);
+  const [lockConfirmed, setLockConfirmed] = useState(false);
   const tracked = !task.untrackedStages?.includes(task.stage);
   const people = (task.employeeNames || defaultPeople.map((p) => p.name)).map((name) => ({ name }));
   const [rows, setRows] = useState<PieceEntry[]>(() => handoverRows(task));
-  const [next, setNext] = useState(destination || stages[stages.indexOf(task.stage) + 1] || '');
+  const [next, setNext] = useState(() =>
+    beforeBoundary && destination && stages.indexOf(destination) > boundary
+      ? stages[boundary]
+      : destination || stages[stages.indexOf(task.stage) + 1] || '',
+  );
+  const lockRequired = !task.structureLocked && next === task.structureLockStage;
   const [employee, setEmployee] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -49,6 +58,24 @@ export function TaskHandover({
     !!employee &&
     !!next &&
     (!rectify || !!reason.trim());
+  async function submitHandover(confirmLock = false) {
+    if (readOnly || !ready || submitted.current) return;
+    try {
+      const updated = completeHandover(task, rows, next, employee, reason, confirmLock);
+      submitted.current = true;
+      setBusy(true);
+      await onSubmit(updated);
+      lockDialog.current?.close();
+      setDone(true);
+    } catch (cause) {
+      submitted.current = false;
+      setError((cause as Error).message);
+      lockDialog.current?.close();
+      setLockConfirmed(false);
+    } finally {
+      setBusy(false);
+    }
+  }
   if (done)
     return (
       <section className="handover-success" role="status">
@@ -70,18 +97,10 @@ export function TaskHandover({
       onSubmit={async (e) => {
         e.preventDefault();
         if (readOnly || !ready || submitted.current) return;
-        try {
-          const updated = completeHandover(task, rows, next, employee, reason);
-          submitted.current = true;
-          setBusy(true);
-          await onSubmit(updated);
-          setDone(true);
-        } catch (cause) {
-          submitted.current = false;
-          setError((cause as Error).message);
-        } finally {
-          setBusy(false);
-        }
+        if (lockRequired) {
+          setLockConfirmed(false);
+          lockDialog.current?.showModal();
+        } else await submitHandover();
       }}
     >
       <div className="operator-intro">
@@ -161,7 +180,7 @@ export function TaskHandover({
             {rows.map(
               (row, index) =>
                 row.variant === variant && (
-                  <label key={row.size}>
+                  <label key={`${row.variantItemId || variant}:${row.itemSizeId || row.size}`}>
                     <strong>{row.size}</strong>
                     <small>In: {row.incoming}</small>
                     <input
@@ -202,7 +221,11 @@ export function TaskHandover({
         >
           <option value="">Choose a stage…</option>
           {stages
-            .filter((stage, i) => i > stages.indexOf(task.stage) || priorStages.includes(stage))
+            .filter(
+              (stage, i) =>
+                (i > stages.indexOf(task.stage) && (!beforeBoundary || i <= boundary)) ||
+                priorStages.includes(stage),
+            )
             .map((stage) => (
               <option key={stage}>{stage}</option>
             ))}
@@ -241,6 +264,61 @@ export function TaskHandover({
         </select>
       </label>
       {error && <p role="alert">{error}</p>}
+      <dialog
+        ref={lockDialog}
+        className="studio-modal structure-lock-dialog"
+        aria-labelledby="item-lock-title"
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
+          else setLockConfirmed(false);
+        }}
+      >
+        <h1 id="item-lock-title">Permanently lock this Item?</h1>
+        <p>
+          {task.style} · {task.part} → {next} · Handed over by {employee}
+        </p>
+        <p>
+          This transition permanently locks the entire Item’s structure and design: all Variants,
+          Parts, Fabric Sub Parts, fabric types, colours, selected Lab Dips, design images and
+          techpacks. Rectification does not unlock it.
+        </p>
+        <p>
+          Planned quantities, consumption estimates, prices and permitted operational fields remain
+          editable.
+        </p>
+        <label className="operator-field">
+          <span>
+            <input
+              type="checkbox"
+              checked={lockConfirmed}
+              disabled={busy}
+              onChange={(event) => setLockConfirmed(event.target.checked)}
+            />{' '}
+            I understand that the Item-wide structure lock is irreversible.
+          </span>
+        </label>
+        <div className="operator-submit">
+          <button
+            type="button"
+            autoFocus
+            disabled={busy}
+            onClick={() => {
+              lockDialog.current?.close();
+              setLockConfirmed(false);
+            }}
+          >
+            Back to edit
+          </button>
+          <button
+            type="button"
+            className="primary-button"
+            disabled={busy || !lockConfirmed}
+            onClick={() => submitHandover(true)}
+          >
+            Confirm handover &amp; lock Item
+          </button>
+        </div>
+      </dialog>
       <footer className="operator-submit">
         <p>
           {tracked

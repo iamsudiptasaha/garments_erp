@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import Select from 'react-select';
 import { startPortalProduction } from './portal-data';
 
+export type ItemLockConfirmation = {
+  confirm_structure_lock: true;
+  expected_structure_revision: string;
+};
 type Props = {
   data: Parameters<typeof startPortalProduction>[0];
   onSave: (data: Props['data']) => void;
   onClose: () => void;
-  onStart?: (part: string, employee: string) => Promise<void>;
+  onStart?: (part: string, employee: string, lock?: ItemLockConfirmation) => Promise<void>;
 };
 export function StartProduction({ data, onSave, onClose, onStart }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -14,10 +18,15 @@ export function StartProduction({ data, onSave, onClose, onStart }: Props) {
   const [employee, setEmployee] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [lockConfirmed, setLockConfirmed] = useState(false);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
   const stage = [...data.stage].sort((a, b) => a.sort_order - b.sort_order)[0];
+  const selectedItem = data.item.find(
+    (item) => item.id === data.item_part.find((row) => row.id === part)?.item_id,
+  );
+  const lockRequired = !!onStart && !!stage?.locks_item_structure && !selectedItem?.is_locked;
   const options = data.item_part
     .filter(
       (p) =>
@@ -26,7 +35,7 @@ export function StartProduction({ data, onSave, onClose, onStart }: Props) {
     )
     .map((p) => ({
       value: p.id,
-      label: `${data.variant.find((v) => data.variant_item.some((vi) => vi.item_part_id === p.id && vi.variant_id === v.id))?.variant_name || 'Variant'} / ${data.item.find((i) => i.id === p.item_id)?.style_code || 'Item'} / ${data.part_list.find((n) => n.id === p.part_list_id)?.part || 'Part'}`,
+      label: `${data.item.find((i) => i.id === p.item_id)?.style_code || 'Item'} / ${data.part_list.find((n) => n.id === p.part_list_id)?.part || 'Part'} · all Variants`,
     }));
   return (
     <dialog
@@ -41,10 +50,24 @@ export function StartProduction({ data, onSave, onClose, onStart }: Props) {
           e.preventDefault();
           try {
             setBusy(true);
-            if (onStart) await onStart(part, employee);
+            if (lockRequired && !lockConfirmed) return;
+            if (lockRequired && selectedItem?.structure_revision == null)
+              throw Error('Reload before confirming the Item structure lock.');
+            if (onStart)
+              await onStart(
+                part,
+                employee,
+                lockRequired
+                  ? {
+                      confirm_structure_lock: true,
+                      expected_structure_revision: String(selectedItem?.structure_revision),
+                    }
+                  : undefined,
+              );
             else onSave(startPortalProduction(data, part, employee));
           } catch (cause) {
             setError((cause as Error).message);
+            setLockConfirmed(false);
           } finally {
             setBusy(false);
           }
@@ -65,7 +88,10 @@ export function StartProduction({ data, onSave, onClose, onStart }: Props) {
             isSearchable
             options={options}
             value={options.find((o) => o.value === part) || null}
-            onChange={(o) => setPart(o?.value || '')}
+            onChange={(o) => {
+              setPart(o?.value || '');
+              setLockConfirmed(false);
+            }}
           />
         </label>
         <label className="operator-field">
@@ -89,6 +115,27 @@ export function StartProduction({ data, onSave, onClose, onStart }: Props) {
         <p className="fine-print">
           Sizes and planned pieces come from Items. No stage output is submitted until handover.
         </p>
+        {lockRequired && part && (
+          <>
+            <p>
+              Starting at Ready for Production permanently locks the entire Item’s structure and
+              design, including all Variants, Parts, fabrics, colours, selected Lab Dips and design
+              attachments. Rectification never unlocks it. Planned quantities, consumption, prices
+              and permitted operational fields remain editable.
+            </p>
+            <label className="operator-field">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={lockConfirmed}
+                  disabled={busy}
+                  onChange={(event) => setLockConfirmed(event.target.checked)}
+                />{' '}
+                I understand that the Item-wide structure lock is irreversible.
+              </span>
+            </label>
+          </>
+        )}
         {error && <p role="alert">{error}</p>}
         <footer className="operator-submit">
           <button type="button" className="outline-button" onClick={onClose}>
@@ -96,10 +143,12 @@ export function StartProduction({ data, onSave, onClose, onStart }: Props) {
           </button>
           <button
             className="primary-button"
-            disabled={busy || !part || !employee || !stage}
+            disabled={busy || !part || !employee || !stage || (lockRequired && !lockConfirmed)}
             type="submit"
           >
-            Start at {stage?.name || 'first stage'}
+            {lockRequired
+              ? 'Start production & lock Item'
+              : `Start at ${stage?.name || 'first stage'}`}
           </button>
         </footer>
       </form>

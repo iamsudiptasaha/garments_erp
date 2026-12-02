@@ -4,7 +4,7 @@ import { ProductionStudio, type PortalBoardOptions } from './studio';
 import { portalTasks, savePortalTasks } from './portal-data';
 import styles from './studio.css?inline';
 import type { Task } from './model';
-import { StartProduction } from './start-production';
+import { StartProduction, type ItemLockConfirmation } from './start-production';
 import { followWorkspaceLink } from '../access/workspace-routes.js';
 
 // Keep isolated component styles, using the portal palette in portal/floor modes.
@@ -58,7 +58,7 @@ type Props = {
   onOpenItem?: (id: string) => void;
   onCommit?: (before: Task[], after: Task[]) => Promise<Task[]>;
   onOpenFloor?: (url: string) => void;
-  onStart?: (part: string, employee: string) => Promise<void>;
+  onStart?: (part: string, employee: string, lock?: ItemLockConfirmation) => Promise<void>;
 };
 export function PortalTaskBoard({
   data,
@@ -176,8 +176,8 @@ export function PortalTaskBoard({
                 data={data}
                 onStart={
                   onStart
-                    ? async (part, employee) => {
-                        await onStart(part, employee);
+                    ? async (part, employee, lock) => {
+                        await onStart(part, employee, lock);
                         setStarting(false);
                         setGeneration((v) => v + 1);
                       }

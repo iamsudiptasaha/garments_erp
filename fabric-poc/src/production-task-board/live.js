@@ -57,7 +57,7 @@ export function productionTasks(data) {
           productionId: production.id,
           itemId: item.id,
           itemPartId: part.id,
-          name: `${item.product_description || item.style_code} · ${find('variant', variants[0]?.variant_id)?.variant_name || 'Variant'} · ${find('part_list', part.part_list_id)?.part || 'Part'}`,
+          name: `${item.product_description || item.style_code} · ${find('part_list', part.part_list_id)?.part || 'Part'}`,
           style: item.style_code,
           brand: find('brand_list', item.brand_id)?.brand || 'Unassigned',
           part: find('part_list', part.part_list_id)?.part || 'Part',
@@ -121,15 +121,13 @@ export function productionTasks(data) {
         .filter((part) => !rows('production').some((p) => p.item_part_id === part.id))
         .map((part) => {
           const item = find('item', part.item_id);
-          const link = rows('variant_item').find((v) => v.item_part_id === part.id);
-          const variant = find('variant', link?.variant_id);
           const sizes = rows('item_size_list').filter((sz) => sz.item_id === part.item_id);
           const checklist = rows('production_checklist').find((c) => c.item_id === part.item_id);
           return {
             id: part.id,
             itemId: part.item_id,
             itemPartId: part.id,
-            name: `${item?.product_description || item?.style_code} · ${variant?.variant_name || 'Variant'} · ${find('part_list', part.part_list_id)?.part || 'Part'}`,
+            name: `${item?.product_description || item?.style_code} · ${find('part_list', part.part_list_id)?.part || 'Part'}`,
             style: item?.style_code || '',
             brand: find('brand_list', item?.brand_id)?.brand || 'Unassigned',
             part: find('part_list', part.part_list_id)?.part || 'Part',
@@ -175,14 +173,35 @@ export function productionTasks(data) {
     )
     .map((task) => {
       const item = find('item', task.itemId);
-      const link = rows('variant_item').find((vi) => vi.item_part_id === task.itemPartId);
-      const variant = find('variant', link?.variant_id);
+      const links = rows('variant_item').filter((vi) => vi.item_part_id === task.itemPartId);
+      const variantNames = links.map(
+        (vi) => find('variant', vi.variant_id)?.variant_name || 'Variant',
+      );
       const sizes = rows('item_size_list').filter((sz) => sz.item_id === task.itemId);
       return {
         ...task,
+        structureLocked: !!item?.is_locked,
+        structureRevision: item?.structure_revision,
+        structureLockStage: stages.find((s) => s.locks_item_structure)?.name,
+        variantQuantities: task.untrackedStages?.includes(task.stage)
+          ? `Untracked stage · ${variantNames.join(' · ')}`
+          : `${task.currentJobId ? 'Stock in' : 'Planned per Variant'} · ${links
+              .map((vi, index) => {
+                const cells = (task.pieceSchema || []).filter(
+                  (cell) => cell.variantItemId === vi.id,
+                );
+                const quantities = task.currentJobId
+                  ? cells.map((cell) => `${cell.size} ${cell.incoming}`)
+                  : sizes.map(
+                      (size) =>
+                        `${find('size_list', size.size_list_id)?.size || 'Size'} ${rows('item_cut_ratio').find((ratio) => ratio.item_size_list_id === size.id)?.pieces ?? '—'}`,
+                    );
+                return `${variantNames[index]}: ${quantities.join(' / ') || '—'}`;
+              })
+              .join(' · ')}`,
         itemReference: [
           ['Item style', item?.style_code || '—'],
-          ['Variant', variant?.variant_name || '—'],
+          ['Variants', variantNames.join(' · ') || '—'],
           ['Item Part', task.part],
           ['Season', item?.season || '—'],
           ['Batch number', item?.batch_number || '—'],
@@ -197,12 +216,14 @@ export function productionTasks(data) {
           ],
         ],
         fabricDetails: rows('item_part_fabric')
-          .filter((f) => f.variant_item_id === link?.id)
+          .filter((f) => links.some((link) => link.id === f.variant_item_id))
           .map((f) => {
             const lab = find('lab_dip', f.lab_dip_id);
             const mapping = find('color_map_by_brand', lab?.color_map_by_brand_id);
             const colour = find('color_map', mapping?.color_map_id);
             return [
+              find('variant', links.find((link) => link.id === f.variant_item_id)?.variant_id)
+                ?.variant_name,
               f.sub_part_name ||
                 find('sub_part_list', f.sub_part_list_id)?.part ||
                 'Fabric sub-part',
@@ -291,7 +312,7 @@ export function productionCommands(client) {
           })
         : load();
     },
-    async start(data, part, employee) {
+    async start(data, part, employee, lock) {
       const stage = [...data.stage].sort((a, b) => a.sort_order - b.sort_order)[0];
       await rpc('erp_move_production', {
         p_payload: {
@@ -299,6 +320,12 @@ export function productionCommands(client) {
           item_part_id: part,
           to_stage_id: stage.id,
           verified_by: employee,
+          ...(lock?.confirm_structure_lock === true
+            ? {
+                confirm_structure_lock: true,
+                expected_structure_revision: lock.expected_structure_revision,
+              }
+            : {}),
           pieces: [],
         },
         p_proof: null,
@@ -328,6 +355,12 @@ export function productionCommands(client) {
               : { to_stage_id: target.id }),
             verified_by: employee?.id,
             expected_transition_id: before.visitId,
+            ...(handover.confirmStructureLock
+              ? {
+                  confirm_structure_lock: true,
+                  expected_structure_revision: before.structureRevision,
+                }
+              : {}),
             pieces: handover.pieces.map((p) => ({
               variant_item_id: p.variantItemId,
               item_size_list_id: p.itemSizeId,

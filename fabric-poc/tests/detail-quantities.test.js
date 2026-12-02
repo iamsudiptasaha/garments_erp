@@ -28,3 +28,14 @@ test('stage progression retains reached stages, orders configuration, and select
   assert.equal(visitQuantity(cutting, 's', 'outgoing'), 98);
   assert.equal(visitQuantity(revisited, 's', 'outgoing'), 95);
 });
+test('shared Part quantities preserve Variant identity and explicit zero without colour aggregation', () => {
+  const visit = {
+    outgoing: [
+      { variant_item_id: 'blue', item_size_list_id: 'm', pieces_stock_out: 98 },
+      { variant_item_id: 'red', item_size_list_id: 'm', pieces_stock_out: 0 },
+    ],
+  };
+  assert.equal(visitQuantity(visit, 'm', 'outgoing', 'blue'), 98);
+  assert.equal(visitQuantity(visit, 'm', 'outgoing', 'red'), 0);
+  assert.equal(visitQuantity(visit, 'm', 'outgoing', 'missing'), null);
+});

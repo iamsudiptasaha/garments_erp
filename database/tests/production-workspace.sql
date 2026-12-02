@@ -8,7 +8,7 @@ insert into garments_erp.part_list(id,part) values(970001,'Workspace body');
 insert into garments_erp.size_list(id,size) values(970001,'Workspace size');
 insert into garments_erp.variant(id,item_id,variant_name) values(970001,970002,'Other Item variant');
 insert into garments_erp.stage_type(id,name) values(970001,'Workspace type');
-insert into garments_erp.stage(id,name,abbr,sort_order,stage_type_id) values(970001,'Workspace start','WST',-2147483602,970001);
+insert into garments_erp.stage(id,name,abbr,sort_order,stage_type_id,track_pieces) values(970001,'Workspace start','WST',-2147483602,970001,true);
 insert into garments_erp.item_status_list(id,status) values(970001,'Workspace status');
 set local role authenticated;
 do $$
@@ -120,13 +120,13 @@ begin
   join garments_erp.item_size_list sz on sz.item_id = item.id
   where item.style_code = 'WORKSPACE-TEST';
 
-  update garments_erp.stage set track_pieces = true, pp_stage = false where id = 970001;
   insert into garments_erp.item_size_list(item_id, size_list_id)
   select item.id, size.id from garments_erp.item item, garments_erp.size_list size
   where item.style_code = 'WORKSPACE-TEST' and size.size = 'Workspace reference size'
   returning id into other_size;
+  update garments_erp.stage_pieces set pieces_stock_in=25 where variant_item_per_job_id=assignment_id and item_size_list_id=size_id;
   insert into garments_erp.stage_pieces(variant_item_per_job_id,item_size_list_id,pieces_stock_in)
-    values (assignment_id,size_id,25),(assignment_id,other_size,8);
+    values (assignment_id,other_size,8);
 
   set constraints garments_erp.check_challan_stock_in deferred;
   insert into garments_erp.challan(challan_number) values ('CI-PIECES')
