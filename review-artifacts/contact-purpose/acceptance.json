@@ -1,5 +1,5 @@
 {
-  "scope": "Miscellaneous / Contact Purpose linked Contacts",
+  "scope": "Miscellaneous / Contact Purpose Linked Records modal",
   "database": "Disposable local Supabase only; no hosted writes",
   "counts": {
     "role_records": "Distinct source table + source ID; Employee primary/emergency use one role record per purpose",
@@ -20,14 +20,14 @@
       "job_worker": "productionWorkers:view",
       "transporter": "billingDispatch:view; all carriers only with create, otherwise carriers referenced by visible dispatches"
     },
-    "details": "No Contact child or bank projections; existing RBAC checks, RLS policies and table grants unchanged"
+    "details": "Existing RBAC/RLS and grants unchanged. Contacts mode projects normal Contacts fields; people/detail counts require their section view permissions. No child values or bank fields."
   },
   "checks": {
-    "quality": "PASS: coherence 18, unit 173, typecheck, lint, formatting, unused/duplicate checks, build",
-    "chromium": "PASS: full suite 148 passed, 2 intentional skips",
+    "quality": "PASS: coherence 18, unit 178, typecheck, lint, formatting, unused/duplicate checks, build",
+    "chromium": "PASS: full suite on current dev, 156 passed, 2 intentional skips",
     "local_sql": "PASS: 58 role records / 59 relationship links / 2 unique Contacts, global filtering/sort, 50-row pages, restricted roles, denied Contacts permission and anon",
-    "authenticated_chromium": "PASS: real local Auth + MFA + PostgreSQL RPC; independent count click, original editor, emergency Contact identity, Back/Forward, shell identity, pagination/search/filter/sort, preference reload, separate browser session, account isolation and 1440/1024/390 layouts",
-    "local_full_replay": "NOT COMPLETED: existing baseline tables prevented empty-database bootstrap; clean replay required in PR CI"
+    "authenticated_chromium": "PASS: real local Auth + MFA + PostgreSQL RPC; original purpose create/edit, native modal, preserved shell/search, nested Contact rows, Close/Escape/Back/Forward, 50+3 unique Contacts pagination, global search, AND filters with scoped totals, ordered multi-sort, grouping, columns and width preferences across reload/devices, account isolation, read-only Contact, matching restricted 54-role list/modal counts and 1440/1024/390 layouts",
+    "local_full_replay": "PASS after clearing stale disposable app/Auth fixtures and reusing existing synthetic Storage buckets: migration replay, SQL permissions/RLS, transaction/concurrency suite and synthetic backup restore. Clean remote CI is required on this follow-up PR."
   },
   "screenshots": [
     "linked-contacts-1440.png",
@@ -35,7 +35,7 @@
     "linked-contacts-390.png"
   ],
   "limitations": [
-    "Grouping is explicitly limited to the loaded page; search/filter/sort operate across all authorized relationships."
+    "Grouping is explicitly limited to the loaded page; search/filter/sort operate across all authorized Contacts."
   ],
-  "release": "PR targets dev; no merge or deployment"
+  "release": "Follow-up to merged PR #99; targets dev with a forward migration. User authorized commit/push and review only. No merge or production deployment."
 }

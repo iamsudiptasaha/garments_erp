@@ -88,7 +88,7 @@
     "readFunction": "garments_erp.contact_purpose_workspace",
     "saveFunction": "garments_erp.save_contact_purpose",
     "writableTable": "contact_purpose",
-    "scope": "Create and edit the purpose name only. contact_purpose_links supplies all ten FK relationships across nine role tables under their existing screen permissions. Linked role count deduplicates Employee primary/emergency by source table and ID; the read-only erp_contact_purpose_contacts requires Contact Purpose plus Contacts view and separately reports relationship links and unique Contacts. Search/filter/sort and fixed 50-row pagination are server-owned; grouping is page-local. No child data or bank fields are projected. Preserve all foreign-key links."
+    "scope": "Create and edit the purpose name only. contact_purpose_links supplies all ten FK relationships across nine role tables under their existing screen permissions. Linked role count deduplicates Employee primary/emergency by source table and ID; the read-only erp_contact_purpose_contacts requires Contact Purpose plus Contacts view and separately reports relationship links and unique Contacts. The Linked Records modal uses the shared Contacts projection and one row per unique authorized Contact. Contacts mode search/filter/sort and fixed 50-Contact pagination are server-owned; counts match the filtered scope and grouping is page-local. Contact item and extra-detail counts require their respective view permissions. No child values or bank fields are projected. Preserve all foreign-key links."
   },
   "billingPortal": {
     "public.erp_portal_carton_workspace": {

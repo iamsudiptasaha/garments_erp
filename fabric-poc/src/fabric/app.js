@@ -45,7 +45,8 @@ import { JobEditor } from '../production/editor.js';
 import { ProductionOverview } from '../production/cards.js';
 import { TransferableMaterials } from '../inventory/transferable.js';
 import { InventoryCard } from '../inventory/cards.js';
-import { miscellaneousOverview } from '../miscellaneous/catalog.js';
+import { samplePurposeContacts } from '../miscellaneous/purpose-model.js';
+import { miscellaneousOverview, contactOverviewColumns } from '../miscellaneous/catalog.js';
 import {
   inventoryOverview,
   inventoryDocument,
@@ -331,12 +332,21 @@ function App({ live, refreshWorkspaceAccess }) {
     [notice, setNotice] = useState('Local workspace · sample data · no live database writes');
   function syncRoute() {
     if (routeHref.current === location.href) return;
+    const previousURL = new URL(routeHref.current);
     routeHref.current = location.href;
     const next = workspaceRoute();
     setRoute(next);
     // Record navigation inside the Board must leave its mounted presentation intact.
     if (next.page === currentRoutePage.current && next.page === 'productionTaskBoard') return;
     if (!isManagementPage(next.page, live)) setWorkspaceDataStarted(true);
+    if (
+      next.page === 'contactCategories' &&
+      previousURL.pathname === location.pathname &&
+      previousURL.hash === location.hash
+    ) {
+      setEditor(null);
+      return;
+    }
     setQuery('');
     setSelected(null);
     setView('overview');
@@ -359,7 +369,7 @@ function App({ live, refreshWorkspaceAccess }) {
       files: 'Files · Garment workspace',
       'files-admin': 'Bucket settings · Garment workspace',
       contactCategories: contactPurpose
-        ? 'Linked Contacts · Contact Purpose'
+        ? 'Linked Records · Contact Purpose'
         : 'Contact Purpose · Garment workspace',
       materialContacts: 'Contacts · Garment workspace',
     };
@@ -525,12 +535,30 @@ function App({ live, refreshWorkspaceAccess }) {
   const data = useMemo(
     () => ({
       ...state.data,
-      contact_purpose: state.data.contactPurposeRows ?? state.data.contact_purpose,
+      contact_purpose: (state.data.contactPurposeRows ?? state.data.contact_purpose).map((row) =>
+        live
+          ? row
+          : {
+              ...row,
+              uses: new Set(
+                samplePurposeContacts(
+                  {
+                    ...state.data,
+                    employee: import.meta.env.VITE_PR99_PREVIEW === '1' ? state.data.employee : [],
+                  },
+                  row.id,
+                  can,
+                ).map((link) => link.source_table + ':' + link.source_id),
+              ).size,
+            },
+      ),
       employee: live
         ? state.data.employee
-        : access.users.map(({ id, name, employeeCode }) => ({ id, name, employeeCode })),
+        : import.meta.env.VITE_PR99_PREVIEW === '1'
+          ? state.data.employee
+          : access.users.map(({ id, name, employeeCode }) => ({ id, name, employeeCode })),
     }),
-    [state.data, access.users],
+    [state.data, access, actor],
   );
   const itemRouteId = new URLSearchParams(location.search).get('item');
   useEffect(() => {
@@ -566,6 +594,12 @@ function App({ live, refreshWorkspaceAccess }) {
       }
       const url = new URL(location.href);
       url.searchParams.delete('item');
+      history.replaceState(null, '', url);
+      syncRoute();
+    }
+    if (contactPurpose && contactRecord) {
+      const url = new URL(location.href);
+      url.searchParams.delete('contactRecord');
       history.replaceState(null, '', url);
       syncRoute();
     }
@@ -695,15 +729,15 @@ function App({ live, refreshWorkspaceAccess }) {
   }
   useEffect(() => {
     if (
-      page === 'materialContacts' &&
+      (page === 'materialContacts' || (page === 'contactCategories' && contactPurpose)) &&
       contactRecord &&
       liveReady &&
       can('view', 'materialContacts')
     ) {
       if (data.contacts.some(({ id }) => id === contactRecord))
-        setEditor({ page, id: contactRecord });
+        setEditor({ page: 'materialContacts', id: contactRecord });
     }
-  }, [page, contactRecord, liveReady, data.contacts]);
+  }, [page, contactPurpose, contactRecord, liveReady, data.contacts]);
   async function reloadContacts() {
     const snapshot = await contacts.load();
     setState((previous) => ({ ...previous, data: { ...previous.data, ...snapshot } }));
@@ -1057,114 +1091,134 @@ function App({ live, refreshWorkspaceAccess }) {
             ? undefined
             : ({ statusOrder: _statusOrder, brandId: _brandId, ...record }) =>
                 (record.rows ?? [record]).flatMap((row) => Object.values(row)).join(' '),
-        columns: overviewColumns
-          .filter((key) => key !== 'reconcile' || can('create', 'materialIssues'))
-          .map((key) => ({
-            accessorKey: key,
-            header:
-              page === 'productionWorkers' && key === 'contact'
-                ? 'Company / contact'
-                : (inventoryColumns?.labels?.[key] ??
-                  spec.columns.find((column) => column.key === key)?.label ??
-                  fabricOverviewLabels[key]),
-            cell: ({ getValue, row }) => {
-              const value = getValue();
-              if (inventoryColumns) {
-                const record = row.original;
-                if (key === 'lineCount') {
-                  return h(
-                    'details',
-                    {
-                      className: 'overview-line-details',
-                      onClick: (event) => event.stopPropagation(),
-                    },
-                    h('summary', null, 'See line items (' + value + ')'),
-                    record.rows.map((line) =>
-                      h(
-                        'div',
-                        { key: line.id },
-                        overviewLink(line.name, 'materials'),
-                        h(
-                          'strong',
-                          null,
-                          [fmt(line.quantity), line.unit].filter(Boolean).join(' '),
-                        ),
-                      ),
-                    ),
-                  );
-                }
-                if (key === 'reconcile') {
-                  return record.left > 0 && can('create', 'materialIssues')
-                    ? h(
+        columns:
+          page === 'materialContacts'
+            ? contactOverviewColumns()
+            : overviewColumns
+                .filter((key) => key !== 'reconcile' || can('create', 'materialIssues'))
+                .map((key) => ({
+                  accessorKey: key,
+                  header:
+                    page === 'productionWorkers' && key === 'contact'
+                      ? 'Company / contact'
+                      : (inventoryColumns?.labels?.[key] ??
+                        spec.columns.find((column) => column.key === key)?.label ??
+                        fabricOverviewLabels[key]),
+                  cell: ({ getValue, row }) => {
+                    const value = getValue();
+                    if (inventoryColumns) {
+                      const record = row.original;
+                      if (key === 'lineCount') {
+                        return h(
+                          'details',
+                          {
+                            className: 'overview-line-details',
+                            onClick: (event) => event.stopPropagation(),
+                          },
+                          h('summary', null, 'See line items (' + value + ')'),
+                          record.rows.map((line) =>
+                            h(
+                              'div',
+                              { key: line.id },
+                              overviewLink(line.name, 'materials'),
+                              h(
+                                'strong',
+                                null,
+                                [fmt(line.quantity), line.unit].filter(Boolean).join(' '),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      if (key === 'reconcile') {
+                        return record.left > 0 && can('create', 'materialIssues')
+                          ? h(
+                              'button',
+                              { type: 'button', onClick: () => reconcile(record.id) },
+                              'Reconcile & close →',
+                            )
+                          : '—';
+                      }
+                      if (['status', 'reconciliation', 'direction'].includes(key)) {
+                        const tone = ['Available', 'Received', 'Marked reconciled'].includes(value)
+                          ? ' accepted'
+                          : '';
+                        return h('span', { className: 'lab-status' + tone }, value);
+                      }
+                      return overviewLink(
+                        fmt(value) ?? '—',
+                        inventoryOverviewTarget(page, key, record),
+                      );
+                    }
+                    if (
+                      page === 'contactCategories' &&
+                      key === 'uses' &&
+                      can('view', 'materialContacts')
+                    ) {
+                      const path = recordPath(page, 'contactPurpose', row.original.id);
+                      return h(
                         'button',
-                        { type: 'button', onClick: () => reconcile(record.id) },
-                        'Reconcile & close →',
-                      )
-                    : '—';
-                }
-                if (['status', 'reconciliation', 'direction'].includes(key)) {
-                  const tone = ['Available', 'Received', 'Marked reconciled'].includes(value)
-                    ? ' accepted'
-                    : '';
-                  return h('span', { className: 'lab-status' + tone }, value);
-                }
-                return overviewLink(fmt(value) ?? '—', inventoryOverviewTarget(page, key, record));
-              }
-              if (
-                page === 'contactCategories' &&
-                key === 'uses' &&
-                can('view', 'materialContacts')
-              ) {
-                const path = recordPath(page, 'contactPurpose', row.original.id);
-                return h(
-                  'a',
-                  {
-                    href: path,
-                    'aria-label': value + ' linked role records for ' + row.original.name,
-                    onClick: (event) => followRecord(event, path),
+                        {
+                          type: 'button',
+                          'aria-haspopup': 'dialog',
+                          'aria-label': value + ' linked role records for ' + row.original.name,
+                          onClick: (event) => followRecord(event, path),
+                        },
+                        value,
+                      );
+                    }
+                    if (miscellaneousColumns && key === 'is_company')
+                      return h(
+                        'span',
+                        { className: value === 'Yes' ? 'lab-status accepted' : 'lab-status' },
+                        value,
+                      );
+                    if (key === 'lineCount')
+                      return lineDetails(row.original.rows, row.original.quantity);
+                    const target = fabricOverviewTargets[page]?.[key];
+                    if (target && documentOverviewColumns) {
+                      const values = [
+                        ...new Set(row.original.rows.map((line) => line[key] || '—')),
+                      ];
+                      return values.map((label, index) =>
+                        h(
+                          React.Fragment,
+                          { key: label },
+                          index > 0 && ', ',
+                          overviewLink(label, target),
+                        ),
+                      );
+                    }
+                    if (target) return overviewLink(value, target);
+                    if (
+                      (page === 'batches' && key === 'batch') ||
+                      ((page === 'greige' || page === 'yarnLeft') && key === 'left')
+                    ) {
+                      return h(
+                        React.Fragment,
+                        null,
+                        fmt(value) ?? '—',
+                        reportDetails(row.original),
+                      );
+                    }
+                    if (labOverview && key === 'status') {
+                      const order = row.original.statusOrder;
+                      const tone = order >= 4 ? ' accepted' : order === 3 ? ' failed' : '';
+                      return h('span', { className: 'lab-status' + tone }, value);
+                    }
+                    if (labOverview && key === 'version') return value || '—';
+                    if (labOverview && key === 'brand' && row.original.brandId != null)
+                      return overviewLink(value, 'brands');
+                    const relation = links?.[key];
+                    if (relation && sources.get(row.original.id)?.[relation[0]] != null)
+                      return overviewLink(value, relation[1]);
+                    return page === 'productionStatuses'
+                      ? h('span', { className: 'erp-overview-status' }, value ?? '—')
+                      : documentOverviewColumns || spec.readonly
+                        ? (fmt(value) ?? '—')
+                        : (value ?? '—');
                   },
-                  value,
-                );
-              }
-              if (miscellaneousColumns && key === 'is_company')
-                return h(
-                  'span',
-                  { className: value === 'Yes' ? 'lab-status accepted' : 'lab-status' },
-                  value,
-                );
-              if (key === 'lineCount') return lineDetails(row.original.rows, row.original.quantity);
-              const target = fabricOverviewTargets[page]?.[key];
-              if (target && documentOverviewColumns) {
-                const values = [...new Set(row.original.rows.map((line) => line[key] || '—'))];
-                return values.map((label, index) =>
-                  h(React.Fragment, { key: label }, index > 0 && ', ', overviewLink(label, target)),
-                );
-              }
-              if (target) return overviewLink(value, target);
-              if (
-                (page === 'batches' && key === 'batch') ||
-                ((page === 'greige' || page === 'yarnLeft') && key === 'left')
-              ) {
-                return h(React.Fragment, null, fmt(value) ?? '—', reportDetails(row.original));
-              }
-              if (labOverview && key === 'status') {
-                const order = row.original.statusOrder;
-                const tone = order >= 4 ? ' accepted' : order === 3 ? ' failed' : '';
-                return h('span', { className: 'lab-status' + tone }, value);
-              }
-              if (labOverview && key === 'version') return value || '—';
-              if (labOverview && key === 'brand' && row.original.brandId != null)
-                return overviewLink(value, 'brands');
-              const relation = links?.[key];
-              if (relation && sources.get(row.original.id)?.[relation[0]] != null)
-                return overviewLink(value, relation[1]);
-              return page === 'productionStatuses'
-                ? h('span', { className: 'erp-overview-status' }, value ?? '—')
-                : documentOverviewColumns || spec.readonly
-                  ? (fmt(value) ?? '—')
-                  : (value ?? '—');
-            },
-          })),
+                })),
         canOpen:
           page === 'materialIssues'
             ? (record) => record.reconciliation !== 'Marked reconciled'
@@ -1350,22 +1404,6 @@ function App({ live, refreshWorkspaceAccess }) {
   const administrationPage = live && Object.hasOwn(adminTabs, page);
   const filesPage = page === 'files' || page === 'files-admin';
   function renderWorkspace() {
-    if (page === 'contactCategories' && contactPurpose) {
-      return can('view', 'contactCategories') && can('view', 'materialContacts')
-        ? h(ContactPurposeContacts, {
-            key: actor + ':' + contactPurpose,
-            purpose: contactPurpose,
-            name: data.contact_purpose.find(({ id }) => id === contactPurpose)?.type,
-            client: live ? getAccessClient() : null,
-            commands: contacts,
-            data,
-            can,
-            contactPath: (id) => recordPath('materialContacts', 'contactRecord', id),
-            followRecord,
-            onBack: () => navigate('contactCategories'),
-          })
-        : h('section', { className: 'access-denied' }, h('h1', null, 'Access restricted'));
-    }
     if (page === 'fabricPlanner') {
       return plannerView
         ? h(plannerProgram ? ProgramFabricPlanner : FabricPlanner, {
@@ -1823,6 +1861,30 @@ function App({ live, refreshWorkspaceAccess }) {
         renderWorkspace(),
       ),
     ),
+    page === 'contactCategories' &&
+      contactPurpose &&
+      h(ContactPurposeContacts, {
+        key: actor + ':' + contactPurpose,
+        purpose: contactPurpose,
+        name: data.contact_purpose.find(({ id }) => id === contactPurpose)?.type,
+        client: live ? getAccessClient() : null,
+        commands: contacts,
+        data,
+        can,
+        onOpen: (id) => {
+          const url = new URL(location.href);
+          url.searchParams.set('contactRecord', id);
+          history.pushState(null, '', url);
+          syncRoute();
+        },
+        onClose: () => {
+          const url = new URL(location.href);
+          url.searchParams.delete('contactPurpose');
+          url.searchParams.delete('contactRecord');
+          history.pushState(null, '', url);
+          syncRoute();
+        },
+      }),
     editor &&
       h(
         editor.page === 'programs'

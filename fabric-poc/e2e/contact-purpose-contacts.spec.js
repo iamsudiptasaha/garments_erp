@@ -19,6 +19,17 @@ async function seed(page, { many = false, contacts = true, edit = true } = {}) {
       contacts_id: 'contact-test',
     })),
   );
+  if (many) {
+    for (let i = 0; i < 52; i++) {
+      data.contacts.push({
+        id: 'contact-many-' + i,
+        company_name: 'Atlas Division ' + i,
+        is_company: true,
+      });
+      data.yarn_supplier.find((row) => row.id === 'purpose-yarn-' + i).contacts_id =
+        'contact-many-' + i;
+    }
+  }
   data.knitter.push({
     id: 'purpose-knitter',
     contact_purpose_id: 'purpose-test',
@@ -41,137 +52,140 @@ async function seed(page, { many = false, contacts = true, edit = true } = {}) {
   );
 }
 
-test('separate count link preserves editor, Contact identity and browser history', async ({
+const modal = (page) => page.getByRole('dialog', { name: 'Linked Records', exact: true });
+async function open(page, many = false) {
+  await seed(page, { many });
+  await page.goto('/fabric.html#contactCategories');
+  await page
+    .getByRole('button', {
+      name: `${many ? 53 : 3} linked role records for Supplier relationships`,
+      exact: true,
+    })
+    .click();
+  await expect(modal(page)).toBeVisible();
+}
+
+test('row editor, modal count, nested Contact and browser history preserve purpose context', async ({
   page,
-}, testInfo) => {
-  test.skip(!!process.env.E2E_BASE_URL, 'Local synthetic records only');
+}) => {
   await seed(page);
   await page.goto('/fabric.html#contactCategories');
-  const table = page.getByRole('table', { name: 'Contact Purpose', exact: true });
-  const row = table.getByRole('row').filter({ hasText: 'Supplier relationships' });
-  await row.getByRole('cell').first().click();
-  await expect(page.getByRole('dialog').getByLabel('Category name')).toHaveValue(
-    'Supplier relationships',
-  );
+  await page
+    .getByRole('table', { name: 'Contact Purpose', exact: true })
+    .getByRole('cell', { name: 'Supplier relationships', exact: true })
+    .click();
+  await expect(page.getByLabel('Category name')).toHaveValue('Supplier relationships');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await row.getByRole('link', { name: '3 linked role records for Supplier relationships' }).click();
-  await expect(page.getByRole('heading', { name: 'Linked Contacts', exact: true })).toBeVisible();
-  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page
+    .getByRole('searchbox', { name: 'Search Contact Purpose', exact: true })
+    .fill('Supplier relationships');
+  await page.waitForTimeout(350);
+  await page
+    .getByRole('button', { name: '3 linked role records for Supplier relationships', exact: true })
+    .press('Enter');
   await expect(
-    page.getByText('3 linked role records · 3 relationship links · 2 unique Contacts'),
+    modal(page).getByText('3 linked role records · 3 relationship links · 2 unique Contacts'),
   ).toBeVisible();
-  await page.screenshot({
-    path: testInfo.outputPath('linked-contacts-desktop.png'),
-    fullPage: true,
-  });
-  const linked = page.getByRole('table', { name: 'Linked Contacts', exact: true });
-  await linked.getByRole('link', { name: 'Atlas Textiles', exact: true }).first().click();
   await expect(
-    page
-      .getByRole('dialog', { name: 'Atlas Textiles', exact: true })
-      .getByText('Atlas Textiles', { exact: true })
-      .first(),
-  ).toBeVisible();
+    modal(page).getByRole('table', { name: 'Contacts', exact: true }).getByRole('link'),
+  ).toHaveCount(0);
+  await modal(page).getByRole('cell', { name: 'Atlas Textiles', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Atlas Textiles', exact: true })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Linked Contacts', exact: true })).toBeVisible();
+  await expect(modal(page)).toBeVisible();
   await page.goForward();
+  await expect(page.getByRole('dialog', { name: 'Atlas Textiles', exact: true })).toBeVisible();
+  await page
+    .getByRole('dialog', { name: 'Atlas Textiles', exact: true })
+    .getByRole('button', { name: 'Close', exact: true })
+    .first()
+    .press('Escape');
+  await expect(modal(page)).toBeVisible();
+  await page.getByRole('button', { name: 'Close Linked Records', exact: true }).press('Escape');
+  await expect(modal(page)).toHaveCount(0);
   await expect(
-    page
-      .getByRole('dialog', { name: 'Atlas Textiles', exact: true })
-      .getByText('Atlas Textiles', { exact: true })
-      .first(),
-  ).toBeVisible();
-  await page.goBack();
-  await page.getByRole('button', { name: 'Back to Contact Purpose' }).click();
-  await expect(table).toBeVisible();
+    page.getByRole('searchbox', { name: 'Search Contact Purpose', exact: true }),
+  ).toHaveValue('Supplier relationships');
 });
 
-test('shared table controls persist, paginate, and fit phone and tablet layouts', async ({
+test('Contacts modal supports paging, global search, AND filters and saved table controls', async ({
   page,
-}, testInfo) => {
-  test.skip(!!process.env.E2E_BASE_URL, 'Local synthetic records only');
-  await seed(page, { many: true });
-  await page.goto('/fabric.html?contactPurpose=purpose-test#contactCategories');
-  const table = page.getByRole('table', { name: 'Linked Contacts', exact: true });
+}) => {
+  await open(page, true);
+  const table = modal(page).getByRole('table', { name: 'Contacts', exact: true });
   await expect(table.locator('tbody tr')).toHaveCount(50);
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await modal(page).getByRole('button', { name: 'Next', exact: true }).click();
   await expect(table.locator('tbody tr')).toHaveCount(3);
-  await page.getByRole('searchbox', { name: 'Search Linked Contacts', exact: true }).fill('Beacon');
+  await modal(page).getByRole('searchbox', { name: 'Search Contacts', exact: true }).fill('Beacon');
   await expect(table.locator('tbody tr')).toHaveCount(1);
-  await expect(table.getByRole('link', { name: 'Beacon Fabric' })).toBeVisible();
-  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
-  await table.getByRole('button', { name: 'Relationship type', exact: true }).click();
-  await expect(table.getByRole('columnheader', { name: 'Relationship type' })).toHaveAttribute(
-    'aria-sort',
-    'ascending',
-  );
-  await table.getByRole('button', { name: 'Relationship type', exact: true }).click();
-  await expect(table.getByRole('columnheader', { name: 'Relationship type' })).toHaveAttribute(
-    'aria-sort',
-    'descending',
-  );
-  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await expect(
+    modal(page).getByText('1 linked role records · 1 relationship links · 1 unique Contacts'),
+  ).toBeVisible();
+  await modal(page).getByRole('button', { name: 'Clear all', exact: true }).click();
+  await modal(page).getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByRole('button', { name: '+ Add filter rule' }).click();
-  await page.getByLabel('Filter field 1').selectOption('relationship');
+  await page.getByLabel('Filter field 1').selectOption('is_company');
   await page.getByLabel('Filter operator 1').selectOption('is');
-  await page.getByLabel('Filter value 1').fill('Knitter');
-  await page.keyboard.press('Escape');
-  await expect(table.getByRole('link', { name: 'Beacon Fabric' })).toBeVisible();
+  await page.getByLabel('Filter value 1').fill('Yes');
+  await page.getByRole('button', { name: '+ Add filter rule' }).click();
+  await page.getByLabel('Filter value 2').fill('Beacon');
+  await page.getByRole('button', { name: 'Close dialog', exact: true }).press('Escape');
+  await expect(modal(page)).toBeVisible();
   await expect(table.locator('tbody tr')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Group', exact: true }).click();
+  await modal(page).getByRole('button', { name: 'Group', exact: true }).click();
   await page.getByRole('button', { name: '+ Add grouping level' }).click();
-  await page.getByLabel('Group field 1').selectOption('relationship');
-  await page.keyboard.press('Escape');
-  await table.getByRole('button', { name: /Knitter · 1/ }).click();
-  await page.getByRole('button', { name: 'Columns', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Contact ID', exact: true }).check();
-  await page.getByLabel('Contact name width').fill('220');
-  await page.keyboard.press('Escape');
+  await page.getByLabel('Group field 1').selectOption('is_company');
+  await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
+  await modal(page).getByRole('button', { name: 'Sort', exact: true }).click();
+  await page.getByRole('button', { name: '+ Add sort rule' }).click();
+  await page.getByLabel('Sort field 1').selectOption('name');
+  await page.getByRole('button', { name: '+ Add sort rule' }).click();
+  await page.getByLabel('Sort field 2').selectOption('is_company');
+  await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
+  await modal(page).getByRole('button', { name: 'Columns', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Search name / alias', exact: true }).check();
+  await page
+    .getByRole('spinbutton', { name: 'Company / contact width in pixels', exact: true })
+    .fill('220');
+  await page.getByRole('button', { name: 'Close dialog', exact: true }).press('Escape');
   await page.reload();
-  await expect(table.getByRole('columnheader', { name: 'Contact ID', exact: true })).toBeVisible();
-  await expect(table.getByRole('button', { name: /Knitter · 1/ })).toBeVisible();
-  await expect(table.getByRole('columnheader', { name: 'Relationship type' })).toHaveAttribute(
-    'aria-sort',
-    'descending',
-  );
+  await expect(
+    modal(page).getByRole('columnheader', { name: 'Search name / alias', exact: true }),
+  ).toBeVisible();
+  await expect(modal(page).getByRole('button', { name: 'Sort 2', exact: true })).toBeVisible();
   for (const width of [1024, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.getByRole('button', { name: 'Columns', exact: true })).toBeVisible();
+    await expect(modal(page).getByRole('button', { name: 'Columns', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await page.screenshot({
-      path: testInfo.outputPath(`linked-contacts-${width}.png`),
-      fullPage: true,
-    });
   }
 });
 
-test('view-only purpose can inspect links but missing Contacts access denies drilldown', async ({
-  page,
-}) => {
-  test.skip(!!process.env.E2E_BASE_URL, 'Local synthetic access only');
+test('view-only cannot edit purpose but can open authorized Contacts modal', async ({ page }) => {
   await seed(page, { edit: false });
   await page.goto('/fabric.html#contactCategories');
-  const row = page
-    .getByRole('table', { name: 'Contact Purpose', exact: true })
-    .getByRole('row')
-    .filter({ hasText: 'Supplier relationships' });
-  await row.getByRole('cell').first().click();
-  await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await row.getByRole('link').click();
-  await expect(page.getByRole('heading', { name: 'Linked Contacts', exact: true })).toBeVisible();
+  await page.getByRole('cell', { name: 'Supplier relationships', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page
+    .getByRole('button', { name: '3 linked role records for Supplier relationships', exact: true })
+    .click();
+  await expect(modal(page)).toBeVisible();
 });
 
-test('Contacts permission is required for both count links and direct entry', async ({ page }) => {
-  test.skip(!!process.env.E2E_BASE_URL, 'Local synthetic access only');
+test('missing Contacts permission removes count actions and denies direct modal entry', async ({
+  page,
+}) => {
   await seed(page, { contacts: false });
   await page.goto('/fabric.html#contactCategories');
-  const row = page
-    .getByRole('table', { name: 'Contact Purpose', exact: true })
-    .getByRole('row')
-    .filter({ hasText: 'Supplier relationships' });
-  await expect(row.getByRole('link')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', {
+      name: '3 linked role records for Supplier relationships',
+      exact: true,
+    }),
+  ).toHaveCount(0);
   await page.goto('/fabric.html?contactPurpose=purpose-test#contactCategories');
-  await expect(page.getByRole('heading', { name: 'Access restricted', exact: true })).toBeVisible();
+  await expect(
+    modal(page).getByRole('heading', { name: 'Access restricted', exact: true }),
+  ).toBeVisible();
 });

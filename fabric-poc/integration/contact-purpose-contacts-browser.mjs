@@ -18,10 +18,15 @@ export async function contactPurposeContactsWorkflow({
       'select contact_purpose_id,contact_purpose_emergency_id,contacts_emergency_id from garments_erp.employee where id=900001',
     )
   ).rows[0];
+  const contactIds = (
+    await db.query(
+      "insert into garments_erp.contacts(company_name,is_company) select 'Modal supplier ' || lpad(n::text,2,'0'),true from generate_series(1,51) n returning id",
+    )
+  ).rows.map(({ id }) => id);
   const supplierIds = (
     await db.query(
-      'insert into garments_erp.yarn_supplier(contact_purpose_id,contacts_id) select $1,900001 from generate_series(1,52) returning id',
-      [purpose],
+      'insert into garments_erp.yarn_supplier(contact_purpose_id,contacts_id) select $1,unnest($2::bigint[]) returning id',
+      [purpose, [900001, ...contactIds]],
     )
   ).rows.map(({ id }) => id);
   const knitter = (
@@ -30,12 +35,25 @@ export async function contactPurposeContactsWorkflow({
       [purpose],
     )
   ).rows[0].id;
+  const dyer = (
+    await db.query(
+      'insert into garments_erp.dyer(contact_purpose_id,contacts_id) values($1,900001) returning id',
+      [purpose],
+    )
+  ).rows[0].id;
+  const brand = (
+    await db.query(
+      "insert into garments_erp.brand_list(brand,contact_purpose_id,contacts_id) values('Modal brand',$1,900001) returning id",
+      [purpose],
+    )
+  ).rows[0].id;
   await db.query(
     'update garments_erp.employee set contact_purpose_id=$1,contact_purpose_emergency_id=$1,contacts_emergency_id=900002 where id=900001',
     [purpose],
   );
   const path = app + '/fabric.html?live=1&contactPurpose=' + purpose + '#contactCategories';
-  const linked = page.getByRole('table', { name: 'Linked Contacts', exact: true });
+  const modal = page.getByRole('dialog', { name: 'Linked Records', exact: true });
+  const linked = modal.getByRole('table', { name: 'Contacts', exact: true });
   const contexts = [];
   let grants = [];
   try {
@@ -46,82 +64,108 @@ export async function contactPurposeContactsWorkflow({
       window.contactPurposeShell = document.querySelector('main');
       if (!window.contactPurposeShell) throw Error('Workspace shell missing');
     });
-    const count = page.getByRole('link', { name: '54 linked role records for ' + name });
+    const count = page.getByRole('button', {
+      name: '56 linked role records for ' + name,
+      exact: true,
+    });
     await expect(count).toBeVisible();
-    await count.click();
+    await count.press('Enter');
+    await expect(modal).toBeVisible();
     await expect(
-      page.getByText('54 linked role records · 55 relationship links · 2 unique Contacts'),
+      modal.getByText('56 linked role records · 57 relationship links · 53 unique Contacts'),
     ).toBeVisible();
-    await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(linked.locator('tbody tr')).toHaveCount(50);
+    await expect(linked.getByRole('link')).toHaveCount(0);
     assert.equal(
       await page.evaluate(() => window.contactPurposeShell === document.querySelector('main')),
       true,
     );
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(linked.locator('tbody tr')).toHaveCount(5);
-    await page
-      .getByRole('searchbox', { name: 'Search Linked Contacts', exact: true })
-      .fill('Emergency contact');
+    await modal.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(linked.locator('tbody tr')).toHaveCount(3);
+    await modal
+      .getByRole('searchbox', { name: 'Search Contacts', exact: true })
+      .fill('Synthetic CI viewer');
     await expect(linked.locator('tbody tr')).toHaveCount(1);
-    await linked.getByRole('link', { name: 'Synthetic CI viewer', exact: true }).click();
     await expect(
-      page.getByRole('dialog', { name: 'Synthetic CI viewer', exact: true }),
+      modal.getByText('2 linked role records · 2 relationship links · 1 unique Contacts'),
     ).toBeVisible();
+    await linked.getByRole('cell', { name: 'Synthetic CI viewer', exact: true }).click();
+    const contact = page.getByRole('dialog', { name: 'Synthetic CI viewer', exact: true });
+    await expect(contact).toBeVisible();
     await page.goBack();
-    await expect(linked).toBeVisible();
+    await expect(contact).toHaveCount(0);
+    await expect(modal).toBeVisible();
     await page.goForward();
-    await expect(
-      page.getByRole('dialog', { name: 'Synthetic CI viewer', exact: true }),
-    ).toBeVisible();
-    await page.goBack();
-    await page.getByRole('button', { name: 'Clear search', exact: true }).click();
-    await page.getByRole('button', { name: 'Filter', exact: true }).click();
-    await page.getByRole('button', { name: '+ Add filter rule' }).click();
-    await page.getByLabel('Filter field 1').selectOption('relationship');
-    await page.getByLabel('Filter operator 1').selectOption('is');
-    await page.getByLabel('Filter value 1').fill('Emergency contact');
-    await page.keyboard.press('Escape');
+    await expect(contact).toBeVisible();
+    await contact.getByRole('button', { name: 'Close', exact: true }).first().press('Escape');
+    await expect(contact).toHaveCount(0);
     await expect(linked.locator('tbody tr')).toHaveCount(1);
-    await linked.getByRole('button', { name: 'Relationship type', exact: true }).click();
-    await expect(linked.getByRole('columnheader', { name: 'Relationship type' })).toHaveAttribute(
-      'aria-sort',
-      'ascending',
-    );
-    await linked.getByRole('button', { name: 'Relationship type', exact: true }).click();
-    await page.getByRole('button', { name: 'Columns', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Contact ID', exact: true }).check();
-    await page.getByLabel('Contact name width in pixels', { exact: true }).fill('240');
-    await page.getByLabel('Contact name width in pixels', { exact: true }).press('Tab');
-    await page.keyboard.press('Escape');
+    await modal.getByRole('button', { name: 'Clear all', exact: true }).click();
+    await modal.getByRole('button', { name: 'Filter', exact: true }).click();
+    await page.getByRole('button', { name: '+ Add filter rule' }).click();
+    await page.getByLabel('Filter field 1').selectOption('is_company');
+    await page.getByLabel('Filter operator 1').selectOption('is');
+    await page.getByLabel('Filter value 1').fill('Yes');
+    await page.getByRole('button', { name: '+ Add filter rule' }).click();
+    await page.getByLabel('Filter field 2').selectOption('name');
+    await page.getByLabel('Filter value 2').fill('Modal supplier 05');
+    await page.getByRole('button', { name: 'Close dialog', exact: true }).press('Escape');
+    await expect(modal).toBeVisible();
+    await expect(linked.locator('tbody tr')).toHaveCount(1);
+    await expect(
+      modal.getByText('1 linked role records · 1 relationship links · 1 unique Contacts'),
+    ).toBeVisible();
+    await modal.getByRole('button', { name: 'Group', exact: true }).click();
+    await page.getByRole('button', { name: '+ Add grouping level' }).click();
+    await page.getByLabel('Group field 1').selectOption('is_company');
+    await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
+    await modal.getByRole('button', { name: 'Sort', exact: true }).click();
+    await page.getByRole('button', { name: '+ Add sort rule' }).click();
+    await page.getByLabel('Sort field 1').selectOption('name');
+    await page.getByRole('button', { name: '+ Add sort rule' }).click();
+    await page.getByLabel('Sort field 2').selectOption('alias');
+    await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
+    await modal.getByRole('button', { name: 'Columns', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Search name / alias', exact: true }).check();
+    await page.getByLabel('Company / contact width in pixels', { exact: true }).fill('240');
+    await page.getByLabel('Company / contact width in pixels', { exact: true }).press('Tab');
+    await page.getByRole('button', { name: 'Close dialog', exact: true }).press('Escape');
+    await expect(modal).toBeVisible();
     await expect
-      .poll(async () => {
-        const value = (
-          await db.query(
-            "select preferences from public.erp_user_grid_preferences where user_id=$1 and grid_key='overview-contact-purpose-contacts'",
-            [session.user.id],
-          )
-        ).rows[0]?.preferences;
-        return value?.columnWidths?.name;
-      })
+      .poll(
+        async () =>
+          (
+            await db.query(
+              "select preferences from public.erp_user_grid_preferences where user_id=$1 and grid_key='overview-contact-purpose-contacts-modal'",
+              [session.user.id],
+            )
+          ).rows[0]?.preferences?.columnWidths?.name,
+      )
       .toBe(240);
     await page.reload();
     await expect(
-      linked.getByRole('columnheader', { name: 'Contact ID', exact: true }),
+      linked.getByRole('columnheader', { name: 'Search name / alias', exact: true }),
     ).toBeVisible();
-    await expect(linked.locator('tbody tr')).toHaveCount(1);
+    await expect(modal.getByRole('button', { name: 'Sort 2', exact: true })).toBeVisible();
+    await linked.getByRole('button', { name: '▸ Yes · 1', exact: true }).click();
+    await expect(
+      linked.getByRole('cell', { name: 'Modal supplier 05', exact: true }),
+    ).toBeVisible();
     const same = await authenticatedContext(session);
     contexts.push(same);
     const otherDevice = await same.newPage();
     await otherDevice.goto(path);
-    const otherTable = otherDevice.getByRole('table', { name: 'Linked Contacts', exact: true });
+    const otherModal = otherDevice.getByRole('dialog', { name: 'Linked Records', exact: true });
     await expect(
-      otherTable.getByRole('columnheader', { name: 'Contact ID', exact: true }),
+      otherModal.getByRole('columnheader', { name: 'Search name / alias', exact: true }),
     ).toBeVisible();
-    await expect(otherTable.locator('tbody tr')).toHaveCount(1);
+    const savedGroup = otherModal.getByRole('button', { name: /^[▸▾] Yes · 1$/ });
+    await expect(savedGroup).toBeVisible();
+    if ((await savedGroup.getAttribute('aria-expanded')) === 'false') await savedGroup.click();
     await expect(
-      otherTable.getByRole('columnheader', { name: 'Relationship type' }),
-    ).toHaveAttribute('aria-sort', 'descending');
+      otherModal.getByRole('cell', { name: 'Modal supplier 05', exact: true }),
+    ).toBeVisible();
+    await expect(otherModal.getByRole('button', { name: 'Sort 2', exact: true })).toBeVisible();
     assert.equal(
       (await denied.rpc('erp_contact_purpose_contacts', { p_purpose: purpose })).error?.code,
       '42501',
@@ -135,20 +179,46 @@ export async function contactPurposeContactsWorkflow({
     contexts.push(viewer);
     const restricted = await viewer.newPage();
     await restricted.goto(path);
-    const restrictedTable = restricted.getByRole('table', { name: 'Linked Contacts', exact: true });
+    const restrictedModal = restricted.getByRole('dialog', { name: 'Linked Records', exact: true });
+    const restrictedTable = restrictedModal.getByRole('table', { name: 'Contacts', exact: true });
     await expect(
-      restricted.getByText('53 linked role records · 53 relationship links · 2 unique Contacts'),
+      restrictedModal.getByText(
+        '54 linked role records · 54 relationship links · 53 unique Contacts',
+      ),
     ).toBeVisible();
     await expect(
-      restrictedTable.getByRole('columnheader', { name: 'Contact ID', exact: true }),
+      restrictedTable.getByRole('columnheader', { name: 'Search name / alias', exact: true }),
     ).toHaveCount(0);
     await expect(restrictedTable.locator('tbody tr')).toHaveCount(50);
-    await page.getByRole('button', { name: 'Clear all', exact: true }).click();
-    await expect(linked.locator('tbody tr')).toHaveCount(50);
-    await page
-      .getByRole('searchbox', { name: 'Search Linked Contacts', exact: true })
+    await restrictedModal
+      .getByRole('button', { name: 'Close Linked Records', exact: true })
+      .click();
+    await expect(
+      restricted.getByRole('button', { name: '54 linked role records for ' + name, exact: true }),
+    ).toBeVisible();
+    await restricted
+      .getByRole('button', { name: '54 linked role records for ' + name, exact: true })
+      .click();
+    await restrictedModal
+      .getByRole('searchbox', { name: 'Search Contacts', exact: true })
       .fill('Synthetic CI viewer');
-    await expect(linked.locator('tbody tr')).toHaveCount(2);
+    await restrictedTable.getByRole('cell', { name: 'Synthetic CI viewer', exact: true }).click();
+    const readOnly = restricted.getByRole('dialog', { name: 'Synthetic CI viewer', exact: true });
+    await expect(readOnly).toBeVisible();
+    await expect(
+      readOnly.getByRole('button', { name: 'Review details →', exact: true }),
+    ).toHaveCount(0);
+    await readOnly.getByRole('button', { name: 'Close', exact: true }).first().click();
+    await expect(restrictedModal).toBeVisible();
+    await modal.getByRole('button', { name: 'Group 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove group rule 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
+    await modal.getByRole('button', { name: 'Clear all', exact: true }).click();
+    await expect(linked.locator('tbody tr')).toHaveCount(50);
+    await modal
+      .getByRole('searchbox', { name: 'Search Contacts', exact: true })
+      .fill('Synthetic CI viewer');
+    await expect(linked.locator('tbody tr')).toHaveCount(1);
     await mkdir('review-artifacts/contact-purpose', { recursive: true });
     for (const width of [1440, 1024, 390]) {
       await page.setViewportSize({ width, height: 1000 });
@@ -156,13 +226,25 @@ export async function contactPurposeContactsWorkflow({
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         true,
       );
+      await expect(modal.getByText('Loading Contacts…', { exact: true })).toHaveCount(0);
+      await expect(
+        modal.getByText('2 linked role records · 2 relationship links · 1 unique Contacts'),
+      ).toBeVisible();
+      await expect(
+        linked.getByRole('cell', { name: 'Synthetic CI viewer', exact: true }),
+      ).toBeVisible();
       await page.screenshot({
         path: `review-artifacts/contact-purpose/linked-contacts-${width}.png`,
         fullPage: true,
       });
     }
+    await modal.getByRole('button', { name: 'Close Linked Records', exact: true }).press('Escape');
+    await expect(modal).toHaveCount(0);
+    await expect(
+      page.getByRole('searchbox', { name: 'Search Contact Purpose', exact: true }),
+    ).toHaveValue(name);
     console.log(
-      'PASS authenticated linked Contacts: independent count navigation, role/link/Contact counts, emergency identity, server pagination/search/filter/sort, saved preferences across reload/devices, account isolation, restricted roles and mobile layout',
+      'PASS authenticated Linked Records modal: purpose state, nested Contact rows, Close/Escape/Back/Forward, unique Contacts, scoped counts, server pagination/search/AND filters/multi-sort, grouping, saved columns across reload/devices, account isolation, restricted 54-role counts and responsive layout',
     );
   } catch (error) {
     console.error('Linked Contacts acceptance failure:', error);
@@ -190,5 +272,8 @@ export async function contactPurposeContactsWorkflow({
       supplierIds,
     ]);
     await db.query('delete from garments_erp.knitter where id=$1', [knitter]);
+    await db.query('delete from garments_erp.dyer where id=$1', [dyer]);
+    await db.query('delete from garments_erp.brand_list where id=$1', [brand]);
+    await db.query('delete from garments_erp.contacts where id=any($1::bigint[])', [contactIds]);
   }
 }

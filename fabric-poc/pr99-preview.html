@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>PR #99 · Isolated preview</title
+  ><link rel="stylesheet" href="/src/fabric/styles.css" />
+  <body>
+    <main class="fabric-main">
+      <h1>PR #99 · Interactive sample preview</h1>
+      <p>
+        Actual PR #99 components based on commit 4a4fc66, with the requested local modal revision.
+        Local synthetic data only. Nothing connects to production.
+      </p>
+      <div class="fabric-actions">
+        <button id="full" class="primary">Reset and open full access</button
+        ><button id="limited">Reset and open supplier-only viewer</button
+        ><button id="denied">Reset and open without Contacts access</button>
+      </div>
+      <p><a href="/fabric.html#contactCategories">Resume current preview without resetting</a></p>
+      <h2>Try these scenarios</h2>
+      <p>
+        “Supplier &amp; employee network” has 56 role records, 57 relationship links and 55 unique
+        Contacts. One Employee holds primary and emergency relationships. Open the row to edit its
+        name; use its count to open the Linked Records modal. “Future partner onboarding” has zero
+        links.
+      </p>
+      <p>
+        Search across all pages, add multiple AND filters, group by company status, add ordered Sort
+        rules, and customize Columns. Open a Contact row, then use browser Back/Forward. Resetting a
+        scenario clears preview edits and grid preferences.
+      </p>
+      <p>
+        Supplier-only viewer can inspect supplier links but cannot edit Contact Purpose. Without
+        Contacts access, count buttons disappear and a direct modal URL is denied.
+      </p>
+      <h2>Preview differences</h2>
+      <p>
+        Uses PR #99’s existing browser-local sample adapter. Permissions are UI simulations, not
+        authenticated RBAC/RLS. Search, filters, sorting and 50-row pagination run in-browser; live
+        PR uses its SQL RPC. Grouping covers the loaded page in both modes. A preview-only opt-in
+        retains the synthetic Employee fixture; ordinary PR sample mode substitutes access-preview
+        users. Preferences persist in this browser, not across authenticated devices. Saves affect
+        browser storage only. Files, mail and production integrations are outside this preview.
+      </p>
+      <p>
+        <a href="/fabric.html?contactPurpose=preview-network#contactCategories"
+          >Direct Linked Records modal (also tests denied access)</a
+        >
+      </p>
+    </main>
+    <script type="module" src="/pr99-preview-seed.js"></script>
+  </body>
+</html>
