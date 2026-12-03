@@ -42,6 +42,9 @@ for migration in supabase/migrations/*.sql; do
       if [[ "$version" == 20261129143927 ]]; then
         docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-pricing-legacy-before.sql >/tmp/erp-ci-legacy-price-before.log
       fi
+      if [[ "$version" == 20261203184107 ]]; then
+        bash scripts/ci/test-reporting-migration.sh
+      fi
       docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < "$migration" >/tmp/erp-ci-migration.log
       if [[ "$version" == 20261129143927 ]]; then
         docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-pricing-legacy-after.sql >/tmp/erp-ci-legacy-price-after.log

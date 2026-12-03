@@ -33,3 +33,10 @@
 - Inventory attachment slots from the ERP Files registry and map each to its owning record and actual create and edit controls.
 - Verify each slot in Chromium against disposable local Supabase with authenticated users. Exercise file selection before review, confirmation, upload, opening or downloading the exact saved bytes, replacement and removal. Use both new and existing records. Check the database reference, private Storage and allowed and denied access.
 - Record PASS, FAIL, NOT IMPLEMENTED or NOT TESTED separately for each operation and record state. A registered route, direct API call, mocked browser or existing file download cannot establish that uploading through the editor works. An attachment workflow is complete only when every applicable operation passes.
+
+# Reporting documentation
+
+- Maintain `supabase-edge-function.md` in the same commit or changeset whenever a reporting Edge Function, registered report or underlying reporting PostgreSQL function changes. Document additions, changed parameters/output/behaviour, and mark removals retired (or remove their entries). Keep operational endpoints outside this catalogue.
+- Register only predefined read-only reporting RPCs in `supabase/functions/reporting/reports.json`, with typed parameters and output columns. Never allow arbitrary SQL, dynamic RPC names from requests, or writes.
+- Run `node scripts/ci/check-reporting-docs.mjs` and the reporting tests. CI checks catalogue fields, active registry coverage, retired status and reporting-only changeset maintenance deterministically. Never generate documentation using AI during deployment.
+- Manage Edge Function lifecycle in `supabase/functions/deployments.json`. A removed source must have an explicit reviewed retirement record and action; deployment never automatically deletes hosted functions. Preserve individual JWT settings and apply dependent migrations before deploying functions through the established release job.

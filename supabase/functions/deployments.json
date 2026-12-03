@@ -1,0 +1,60 @@
+{
+  "erp-accounts": {
+    "status": "active",
+    "verifyJwt": false,
+    "probe": {
+      "method": "POST",
+      "body": "{}",
+      "status": 401
+    }
+  },
+  "reporting": {
+    "status": "active",
+    "verifyJwt": false,
+    "probe": {
+      "method": "GET",
+      "query": "report=lab_dip",
+      "status": 401
+    }
+  },
+  "admin-create-user": {
+    "status": "unmanaged",
+    "verifyJwt": true,
+    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+  },
+  "admin-get-user": {
+    "status": "unmanaged",
+    "verifyJwt": true,
+    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+  },
+  "admin-invite-user": {
+    "status": "unmanaged",
+    "verifyJwt": true,
+    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+  },
+  "admin-update-user": {
+    "status": "unmanaged",
+    "verifyJwt": true,
+    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+  },
+  "admin-delete-user": {
+    "status": "unmanaged",
+    "verifyJwt": true,
+    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+  },
+  "erp-files": {
+    "status": "unmanaged",
+    "verifyJwt": true,
+    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+  },
+  "admin-generate-link": {
+    "status": "unmanaged",
+    "verifyJwt": true,
+    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+  },
+  "admin-list-users": {
+    "status": "unmanaged",
+    "verifyJwt": true,
+    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+  }
+}
