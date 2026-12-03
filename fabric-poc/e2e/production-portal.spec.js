@@ -58,6 +58,7 @@ test('portal handover persists actual linked job quantities and retains challan/
     .getByLabel('Handed over by', { exact: true })
     .selectOption({ label: 'Workspace owner' });
   await page.getByRole('button', { name: 'Hand over to Stitching', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Handed over', exact: true })).toBeVisible();
   const data = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).data, store);
   const task = data.production_task_board_preview[0];
@@ -247,6 +248,7 @@ test('untracked handover requires no quantities and restores dimensions at next 
     .getByLabel('Handed over by', { exact: true })
     .selectOption({ label: 'Workspace owner' });
   await page.getByRole('button', { name: 'Hand over to Stitching', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   await page.reload();
   await expect(page.locator('.size-entry-grid input')).toHaveCount(3);
   await expect(page.locator('.handover-form button[type=submit]')).toBeDisabled();
@@ -277,6 +279,7 @@ test('rectification restores original incoming counts and movement dates use Ind
     .getByLabel('Handed over by', { exact: true })
     .selectOption({ label: 'Workspace owner' });
   await page.getByRole('button', { name: 'Hand over to Stitching', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
   let saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).data, store);
   expect(saved.job.find((j) => j.latest).start_date).toBe(today);
@@ -289,6 +292,7 @@ test('rectification restores original incoming counts and movement dates use Ind
     .getByLabel('Handed over by', { exact: true })
     .selectOption({ label: 'Workspace owner' });
   await page.getByRole('button', { name: 'Hand over to Printing', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   await page.reload();
   await expect(page.locator('.size-entry-grid small')).toHaveText(['In: 100', 'In: 120', 'In: 80']);
   saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).data, store);

@@ -563,5 +563,18 @@
       "fabric-poc/src/production/item-model.js": "e2012bdc2a163e2746427006e8d93e5074489c2fbfac888b68e49aefe1a05803",
       "fabric-poc/src/production/catalog.js": "30f7c145192ac98e64bc36a3f51f3de786a14679f159df5df7024d90424a276a"
     }
+  },
+  "itemQRAccess": {
+    "identity": "Immutable item.id encoded into /fabric.html?live=1&qrItem=<id>; no Item columns or QR registry",
+    "readFunction": "public.erp_item_qr_workspace",
+    "sessionOwner": "garments_access.qr_session referencing auth.sessions; no client writes",
+    "binding": "User approved session mode: all production handovers in a QR-bound session use IST daily freshness and account employee, including ordinary ERP tabs. Unbound ERP sessions retain existing rules.",
+    "writeFunction": "garments_erp.move_production; existing quantity, concurrency, structure lock and history engine",
+    "sharedScreens": [
+      "ProductionItemEditor readOnly",
+      "ProductionStudio update",
+      "TaskHandover"
+    ],
+    "permission": "Existing productionItems and productionJobs grants; no automatic new grants"
   }
 }

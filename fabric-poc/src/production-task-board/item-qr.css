@@ -1,0 +1,25 @@
+.item-qr-page {
+  max-inline-size: 1100px;
+  margin-inline: auto;
+  min-inline-size: 0;
+}
+.item-qr-page h1 {
+  overflow-wrap: anywhere;
+}
+.item-qr-page nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 24px;
+}
+.item-qr-page button {
+  min-block-size: 48px;
+}
+.item-permanent-url {
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+.item-permanent-url a {
+  display: block;
+  margin-block: 12px;
+}

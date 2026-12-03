@@ -331,6 +331,8 @@ export type PortalBoardOptions = {
   actor: string;
   mode: 'board' | 'update' | 'floor';
   canEdit: boolean;
+  authenticatedEmployee?: string;
+  itemScoped?: boolean;
   onSave: (tasks: Task[]) => void;
   live?: boolean;
   preferenceClient?: Parameters<typeof useGridPreferences>[0];
@@ -1295,6 +1297,27 @@ function Studio({
         : 'Handover recorded locally. All views updated.',
     );
   };
+  const [choosingPart, setChoosingPart] = useState(!!portal?.itemScoped);
+  if (screen === 'update' && portal?.itemScoped && choosingPart)
+    return (
+      <section className="item-part-picker" aria-label="Item Parts">
+        <h2>Choose an Item Part</h2>
+        {tasks.map((task) => (
+          <button
+            key={task.id}
+            disabled={!task.currentJobId}
+            onClick={() => {
+              setOperatorTask(task.id);
+              setChoosingPart(false);
+            }}
+          >
+            <strong>{task.part}</strong> · {task.stage} · {task.status}
+            {!task.currentJobId && ' · Production not started'}
+          </button>
+        ))}
+        {!tasks.length && <p>No Item Parts configured.</p>}
+      </section>
+    );
   const operatorCurrent =
     tasks.find((t) => t.id === operatorTask) ||
     (standalone ? undefined : tasks.find((t) => t.currentJobId));
@@ -1312,6 +1335,9 @@ function Studio({
   if ((screen === 'update' || standalone) && operatorCurrent)
     return (
       <div className="operator-page">
+        {portal?.itemScoped && (
+          <button onClick={() => setChoosingPart(true)}>Back to Item Parts</button>
+        )}
         {!standalone && (
           <aside className="operator-nav">
             <a href={portal ? '/fabric.html#productionTaskBoard' : '/production-prototype.html'}>
@@ -1335,10 +1361,13 @@ function Studio({
           <TaskHandover
             key={operatorCurrent.id}
             task={operatorCurrent}
-            tasks={standalone ? undefined : tasks}
+            authenticatedEmployee={portal?.authenticatedEmployee}
+            tasks={standalone || portal?.itemScoped ? undefined : tasks}
             onTask={setOperatorTask}
             onSubmit={saveHandover}
-            readOnly={portal && !portal.canEdit}
+            readOnly={
+              !!portal && (!portal.canEdit || (!!portal.live && !operatorCurrent.currentJobId))
+            }
           />
         </main>
       </div>
@@ -2996,9 +3025,10 @@ function Studio({
           <TaskHandover
             key={`${current.id}:${target}`}
             task={current}
+            authenticatedEmployee={portal?.authenticatedEmployee}
             destination={target}
             onSubmit={saveHandover}
-            readOnly={portal && !portal.canEdit}
+            readOnly={!!portal && (!portal.canEdit || (!!portal.live && !current.currentJobId))}
           />
         </Modal>
       )}

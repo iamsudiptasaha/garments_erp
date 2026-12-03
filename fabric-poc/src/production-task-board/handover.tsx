@@ -17,6 +17,7 @@ export function TaskHandover({
   onTask,
   onSubmit,
   readOnly = false,
+  authenticatedEmployee,
 }: {
   task: Task;
   tasks?: Task[];
@@ -24,6 +25,7 @@ export function TaskHandover({
   onTask?: (id: string) => void;
   onSubmit: (task: Task) => void | Promise<void>;
   readOnly?: boolean;
+  authenticatedEmployee?: string;
 }) {
   const stages = task.stageOptions || defaultStages;
   const boundary = stages.indexOf(task.structureLockStage || '');
@@ -39,7 +41,8 @@ export function TaskHandover({
       : destination || stages[stages.indexOf(task.stage) + 1] || '',
   );
   const lockRequired = !task.structureLocked && next === task.structureLockStage;
-  const [employee, setEmployee] = useState('');
+  const [selectedEmployee, setEmployee] = useState('');
+  const employee = authenticatedEmployee || selectedEmployee;
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -96,11 +99,15 @@ export function TaskHandover({
       className="handover-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (readOnly || !ready || submitted.current) return;
-        if (lockRequired) {
-          setLockConfirmed(false);
-          lockDialog.current?.showModal();
-        } else await submitHandover();
+        if (readOnly || submitted.current) return;
+        if (!ready) {
+          setError(
+            'Complete every Variant and size, select a receiving stage and employee, and give a reason for rectification.',
+          );
+          return;
+        }
+        setLockConfirmed(false);
+        lockDialog.current?.showModal();
       }}
     >
       <div className="operator-intro">
@@ -110,7 +117,11 @@ export function TaskHandover({
         <div>
           <span className="eyebrow">PRODUCTION · UPDATE TASK STATUS</span>
           <h2>
-            {tracked ? 'Count. Select your name. Hand over.' : 'Select your name. Hand over.'}
+            {authenticatedEmployee
+              ? 'Count. Review. Hand over.'
+              : tracked
+                ? 'Count. Select your name. Hand over.'
+                : 'Select your name. Hand over.'}
           </h2>
           <p>
             {tracked
@@ -131,6 +142,7 @@ export function TaskHandover({
             isSearchable
             options={tasks.map((t) => ({
               value: t.id,
+              isDisabled: !t.currentJobId,
               label: `${t.style} · ${t.name} · ${t.stage}`,
             }))}
             value={{ value: task.id, label: `${task.style} · ${task.name} · ${task.stage}` }}
@@ -174,7 +186,10 @@ export function TaskHandover({
         <section className="variant-entry" key={variant}>
           <header>
             <strong>{variant}</strong>
-            <span>All sizes required</span>
+            <span>
+              {rows.filter((r) => r.variant === variant && r.output !== '').length} /{' '}
+              {rows.filter((r) => r.variant === variant).length} sizes entered · All required
+            </span>
           </header>
           <div className="size-entry-grid">
             {rows.map(
@@ -192,12 +207,22 @@ export function TaskHandover({
                       required
                       placeholder="—"
                       value={row.output}
+                      disabled={busy}
+                      onInvalid={() =>
+                        setError(
+                          `Enter a whole, non-negative quantity for ${variant} · ${row.size}.`,
+                        )
+                      }
                       onChange={(e) =>
                         setRows((all) =>
                           all.map((r, i) => (i === index ? { ...r, output: e.target.value } : r)),
                         )
                       }
                     />
+                    {row.output !== '' &&
+                      (!Number.isSafeInteger(Number(row.output)) || Number(row.output) < 0) && (
+                        <small role="alert">Enter a whole number, 0 or more.</small>
+                      )}
                   </label>
                 ),
             )}
@@ -245,23 +270,27 @@ export function TaskHandover({
       <div className="operator-step">
         <b>3</b>
         <div>
-          <h3>Select your name</h3>
+          <h3>{authenticatedEmployee ? 'Authenticated employee' : 'Select your name'}</h3>
           <p>Your name will be recorded with this handover.</p>
         </div>
       </div>
       <label className="operator-field">
         Handed over by
-        <select
-          aria-label="Handed over by"
-          required
-          value={employee}
-          onChange={(e) => setEmployee(e.target.value)}
-        >
-          <option value="">Select your name…</option>
-          {people.map((p) => (
-            <option key={p.name}>{p.name}</option>
-          ))}
-        </select>
+        {authenticatedEmployee ? (
+          <input aria-label="Handed over by" readOnly value={authenticatedEmployee} />
+        ) : (
+          <select
+            aria-label="Handed over by"
+            required
+            value={employee}
+            onChange={(e) => setEmployee(e.target.value)}
+          >
+            <option value="">Select your name…</option>
+            {people.map((p) => (
+              <option key={p.name}>{p.name}</option>
+            ))}
+          </select>
+        )}
       </label>
       {error && <p role="alert">{error}</p>}
       <dialog
@@ -273,30 +302,46 @@ export function TaskHandover({
           else setLockConfirmed(false);
         }}
       >
-        <h1 id="item-lock-title">Permanently lock this Item?</h1>
+        <h1 id="item-lock-title">
+          {lockRequired ? 'Permanently lock this Item?' : 'Review handover'}
+        </h1>
+        <p>{rectify ? `Rectify · ${reason}` : 'Advance production'}</p>
+        {tracked && (
+          <div className="handover-review-quantities">
+            {rows.map((row) => (
+              <p key={`${row.variantItemId}:${row.itemSizeId}`}>
+                {row.variant} · {row.size}: {row.output} pieces
+              </p>
+            ))}
+          </div>
+        )}
         <p>
           {task.style} · {task.part} → {next} · Handed over by {employee}
         </p>
-        <p>
-          This transition permanently locks the entire Item’s structure and design: all Variants,
-          Parts, Fabric Sub Parts, fabric types, colours, selected Lab Dips, design images and
-          techpacks. Rectification does not unlock it.
-        </p>
-        <p>
-          Planned quantities, consumption estimates, prices and permitted operational fields remain
-          editable.
-        </p>
-        <label className="operator-field">
-          <span>
-            <input
-              type="checkbox"
-              checked={lockConfirmed}
-              disabled={busy}
-              onChange={(event) => setLockConfirmed(event.target.checked)}
-            />{' '}
-            I understand that the Item-wide structure lock is irreversible.
-          </span>
-        </label>
+        {lockRequired && (
+          <>
+            <p>
+              This transition permanently locks the entire Item’s structure and design: all
+              Variants, Parts, Fabric Sub Parts, fabric types, colours, selected Lab Dips, design
+              images and techpacks. Rectification does not unlock it.
+            </p>
+            <p>
+              Planned quantities, consumption estimates, prices and permitted operational fields
+              remain editable.
+            </p>
+            <label className="operator-field">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={lockConfirmed}
+                  disabled={busy}
+                  onChange={(event) => setLockConfirmed(event.target.checked)}
+                />{' '}
+                I understand that the Item-wide structure lock is irreversible.
+              </span>
+            </label>
+          </>
+        )}
         <div className="operator-submit">
           <button
             type="button"
@@ -312,10 +357,14 @@ export function TaskHandover({
           <button
             type="button"
             className="primary-button"
-            disabled={busy || !lockConfirmed}
-            onClick={() => submitHandover(true)}
+            disabled={busy || (lockRequired && !lockConfirmed)}
+            onClick={() => submitHandover(lockRequired)}
           >
-            Confirm handover &amp; lock Item
+            {busy
+              ? 'Saving handover…'
+              : lockRequired
+                ? 'Confirm handover & lock Item'
+                : 'Confirm handover'}
           </button>
         </div>
       </dialog>

@@ -47,6 +47,8 @@ type Props = {
   actor: string;
   mode: 'board' | 'update' | 'floor';
   canEdit: boolean;
+  authenticatedEmployee?: string;
+  itemScoped?: boolean;
   canCreate?: boolean;
   onCreate?: (data: Parameters<typeof portalTasks>[0]) => void;
   onSave: (data: Parameters<typeof portalTasks>[0]) => void;
@@ -65,6 +67,8 @@ export function PortalTaskBoard({
   actor,
   mode,
   canEdit,
+  authenticatedEmployee,
+  itemScoped,
   canCreate = false,
   onCreate,
   onSave,
@@ -102,6 +106,8 @@ export function PortalTaskBoard({
     actor,
     mode,
     canEdit,
+    authenticatedEmployee,
+    itemScoped,
     onSave: (tasks) => onSave(savePortalTasks(data, tasks)),
   };
   const floorUrl = `/fabric.html?${live ? 'live=1&' : ''}floor=1&task=${encodeURIComponent(portal.tasks.find((t) => t.currentJobId)?.productionId || portal.tasks.find((t) => t.currentJobId)?.id || '')}#productionUpdateTaskStatus`;
@@ -192,7 +198,7 @@ export function PortalTaskBoard({
                 }}
               />
             )}
-            {mode === 'update' && (
+            {mode === 'update' && !itemScoped && (
               <div style={{ textAlign: 'right', padding: '10px 20px' }}>
                 <a
                   href={floorUrl}

@@ -431,3 +431,27 @@
     grid-template-columns: 1fr;
   }
 }
+
+.approved-item-editor .item-permanent-url {
+  overflow-wrap: anywhere;
+}
+.approved-item-editor .item-permanent-url a {
+  display: block;
+  margin-block: 12px;
+}
+@media (max-width: 700px) {
+  .approved-item-editor .creator-main {
+    min-width: 0;
+    padding: 16px;
+  }
+  .approved-item-editor .creator-main dl > div,
+  .approved-item-editor dd {
+    min-width: 0;
+    margin-inline: 0;
+    overflow-wrap: anywhere;
+  }
+  .approved-item-editor .creator-main button,
+  .approved-item-editor summary {
+    min-height: 48px;
+  }
+}
