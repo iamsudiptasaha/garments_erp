@@ -415,6 +415,7 @@ async function item() {
   await b('+ Add Variant').click();
   await dialog
     .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .last()
     .fill('Disposable variant');
   await confirmItem();
   let variants = await variantRows();
@@ -422,21 +423,20 @@ async function item() {
   const added = variants.find((row) => row.id !== original.id);
   await openItem();
   await dialog
-    .getByRole('navigation', { name: 'Item Variants' })
-    .getByRole('button', { name: /Disposable variant/ })
-    .click();
-  await dialog
     .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .last()
     .fill('Renamed disposable');
   await confirmItem();
   variants = await variantRows();
   assert.equal(variants.find((row) => row.id === added.id).variant_name, 'Renamed disposable');
   await openItem();
   await dialog
-    .getByRole('navigation', { name: 'Item Variants' })
-    .getByRole('button', { name: /Renamed disposable/ })
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .last()
+    .locator('..')
+    .locator('..')
+    .getByRole('button', { name: 'Remove Variant', exact: true })
     .click();
-  await b('Remove Variant').click();
   await confirmItem();
   assert.deepEqual(await variantRows(), [original]);
   console.log(
@@ -1247,7 +1247,10 @@ async function fabricPlannerWorkflow() {
       .nth(n - 1)
       .selectOption({ label: part });
   }
-  const sleeve = dialog.locator('.item-part-card').nth(1);
+  await dialog
+    .getByLabel('Fabric context · Item Part', { exact: true })
+    .selectOption({ label: 'Planner sleeve' });
+  const sleeve = dialog.locator('.item-part-card:visible');
   await sleeve.getByRole('button', { name: '+ Add Fabric Sub Part', exact: true }).click();
   await dialog.getByLabel('Sub-part name', { exact: true }).fill('Contrast cuff');
   await pick(dialog, 'Fabric type', 'Verification fabric');

@@ -416,3 +416,18 @@
     flex-direction: column;
   }
 }
+
+/* Independent masters and fabric navigation retain the existing ERP controls. */
+.approved-item-editor .fabric-context {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+  max-width: 720px;
+}
+.approved-item-editor .part-master-row + .part-master-row {
+  margin-top: 12px;
+}
+@media (max-width: 700px) {
+  .approved-item-editor .fabric-context {
+    grid-template-columns: 1fr;
+  }
+}

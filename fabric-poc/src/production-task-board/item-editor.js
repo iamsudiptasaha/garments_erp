@@ -1,6 +1,7 @@
 import { getAccessClient } from '../access/client.js';
 import { useRecordAttachments } from '../files/record-attachments.js';
 import { ItemEditorView } from './item-editor-view.js';
+import { itemStructureReview } from './item-editor-review.js';
 import './item-editor.css';
 import { useSaveReview } from '../fabric/save-review.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -41,6 +42,9 @@ export function ProductionItemEditor({
   const [variants, setVariants] = useState(() => data.variant.filter((v) => v.item_id === id));
   const [selectedVariant, setSelectedVariant] = useState(
     () => data.variant.find((v) => v.item_id === id)?.id || '',
+  );
+  const [selectedPart, setSelectedPart] = useState(
+    () => data.item_part.find((p) => p.item_id === id)?.id || '',
   );
   const [requirements, setRequirements] = useState(() =>
     (data.item_part_fabric || []).filter((f) =>
@@ -100,6 +104,7 @@ export function ProductionItemEditor({
     setRequirements(draft.requirements);
     setChecklist(draft.checklist);
     setSelectedVariant(draft.variants[0]?.id || '');
+    setSelectedPart(draft.partRows[0]?.id || '');
     setError('');
     attachments.change('itemImage', null);
   }
@@ -128,6 +133,10 @@ export function ProductionItemEditor({
         (f) => !f.fabric_type_id || !(Number(f.consumption_per_piece_kg) > 0),
       );
       if (invalidFabric) {
+        setSelectedPart(
+          links.find((link) => link.id === invalidFabric.variant_item_id)?.item_part_id ||
+            selectedPart,
+        );
         setSelectedVariant(
           links.find((link) => link.id === invalidFabric.variant_item_id)?.variant_id ||
             selectedVariant,
@@ -273,22 +282,7 @@ export function ProductionItemEditor({
             'Remove size',
             data.size_list.find(({ id }) => id === size.size_list_id)?.size,
           ]),
-        ...links.map((link) => [
-          'Variant / part',
-          [
-            variants.find(({ id }) => id === link.variant_id)?.variant_name ?? link.variant_id,
-            data.part_list.find(({ id }) => id === link.part_list_id)?.part,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        ]),
-        ...variants.map((v) => [
-          'Variant',
-          change(data.variant.find((old) => old.id === v.id)?.variant_name, v.variant_name),
-        ]),
-        ...data.variant
-          .filter((v) => v.item_id === id && !variants.some((n) => n.id === v.id))
-          .map((v) => ['Remove variant', v.variant_name]),
+        ...itemStructureReview(data, next, id, itemId),
         ...Object.entries(checklistColumns).map(([label, key]) => [
           label,
           change(
@@ -297,33 +291,6 @@ export function ProductionItemEditor({
           ),
         ]),
       ];
-      for (const f of requirements)
-        reviewRows.push([
-          'Fabric sub-part',
-          [
-            variants.find((v) => v.id === links.find((l) => l.id === f.variant_item_id)?.variant_id)
-              ?.variant_name,
-            data.part_list.find(
-              (p) => p.id === links.find((l) => l.id === f.variant_item_id)?.part_list_id,
-            )?.part,
-            f.sub_part_name || 'Unnamed',
-            fabricOptions.parts.find(([id]) => id === f.sub_part_list_id)?.[1] ||
-              'Unspecified type',
-            fabricOptions.fabrics.find(([id]) => id === f.fabric_type_id)?.[1],
-            fabricOptions.labs.find(([id]) => id === f.lab_dip_id)?.[1] || 'No lab dip',
-            `${f.consumption_per_piece_kg} kg / piece`,
-            fabricOptions.statuses.find(([id]) => id === f.item_part_fabric_status_id)?.[1] ||
-              'Automatic',
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        ]);
-      for (const f of (data.item_part_fabric || []).filter(
-        (f) =>
-          oldLinks.some((v) => v.id === f.variant_item_id) &&
-          !requirements.some((r) => r.id === f.id),
-      ))
-        reviewRows.push(['Remove fabric sub-part', f.sub_part_name || f.id]);
       const files = attachments.prepare();
       reviewedFiles.current = files;
       review.prepare(
@@ -358,6 +325,8 @@ export function ProductionItemEditor({
     setVariants,
     selectedVariant,
     setSelectedVariant,
+    selectedPart,
+    setSelectedPart,
     requirements,
     setRequirements,
     checklist,
