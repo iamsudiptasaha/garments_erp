@@ -1,0 +1,39 @@
+{
+  "lab_dip": {
+    "name": "Lab Dip",
+    "rpc": "get_lab_dip_report",
+    "parameters": {},
+    "columns": [
+      {
+        "key": "colour",
+        "header": "Colour",
+        "type": "text"
+      },
+      {
+        "key": "pantone_code",
+        "header": "Pantone Code",
+        "type": "text"
+      },
+      {
+        "key": "brand",
+        "header": "Brand",
+        "type": "text"
+      },
+      {
+        "key": "edition",
+        "header": "Edition",
+        "type": "integer"
+      },
+      {
+        "key": "version",
+        "header": "Version",
+        "type": "integer"
+      },
+      {
+        "key": "current_status",
+        "header": "Current Status",
+        "type": "text"
+      }
+    ]
+  }
+}
