@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { itemQRPath, itemQRURL } from '../src/production-task-board/item-qr-url.js';
-import { productionCommands } from '../src/production-task-board/live.js';
+import { productionFixture } from './fixtures/production-live.js';
+import { productionCommands, productionTasks } from '../src/production-task-board/live.js';
 import { accountReturnPath } from '../src/access/workspace-routes.js';
 test('permanent URL preserves bigint Item identity and deployment origin', () => {
   const id = '9007199254740993';
@@ -35,4 +36,21 @@ test('Item-scoped commands use the scoped server snapshot', async () => {
   assert.deepEqual(calls, [{ name: 'erp_item_qr_workspace', args: { p_item: '123' } }]);
   await productionCommands(client).load();
   assert.equal(calls[1].name, 'erp_production_workspace');
+});
+
+test('a stale handover cannot fall through to ordinary task editing', async () => {
+  const snapshot = productionFixture();
+  const before = productionTasks(snapshot)[0];
+  const calls = [];
+  const commands = productionCommands({
+    rpc: async (name) => {
+      calls.push(name);
+      return { data: {} };
+    },
+  });
+  await assert.rejects(
+    commands.saveTask(snapshot, before, { ...before, handovers: [{ visit: 'stale-visit' }] }),
+    /Current visit changed/,
+  );
+  assert.deepEqual(calls, []);
 });

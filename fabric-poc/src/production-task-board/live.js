@@ -338,6 +338,8 @@ export function productionCommands(client, { itemId } = {}) {
       if (!record)
         throw Error('Production has not started. Use Start production for this Item Part.');
       const handover = after.handovers?.at(-1);
+      if (handover && handover.visit !== before.visitId)
+        throw Error('Current visit changed. Reload before handing over.');
       if (handover && handover.visit === before.visitId) {
         const target = data.stage.find((s) => s.name === handover.destination);
         const source = data.stage.find((s) => s.name === before.stage);

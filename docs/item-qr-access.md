@@ -2,7 +2,7 @@
 
 Permanent URLs use `/fabric.html?live=1&qrItem=<immutable item.id>` on `VITE_ERP_ORIGIN`, or the current ERP origin when unset. They are available in the existing read-only Item Viewer immediately after creation. The separate `qrItem` parameter preserves the Task Board’s existing `item` viewer route. Printing and QR image generation remain outside scope.
 
-The only new screen is the Item landing page. View Item reuses `ProductionItemEditor` in view mode; Update Tasks reuses `PortalTaskBoard`, `ProductionStudio` and `TaskHandover`. The shared Update Tasks component lists every Part, disables unstarted Parts, and refreshes authoritative context after handover. Ordinary ERP navigation uses these same components and responsive styles. The shared handover review lists every Variant/size output and preserves the existing irreversible Item lock confirmation.
+The only new screen is the Item landing page. View Item reuses `ProductionItemEditor` in view mode; Update Tasks reuses `PortalTaskBoard`, `ProductionStudio` and `TaskHandover`. The shared Update Tasks component lists every Part, disables unstarted Parts, and refreshes authoritative context after handover. Ordinary ERP navigation uses these same components and responsive styles. The shared handover review lists every Variant/size output and preserves the existing irreversible Item lock confirmation. Confirmation rejects any changed current Job, visit or structure revision; stale handovers cannot fall through to ordinary task edits.
 
 ## Approved session boundary
 

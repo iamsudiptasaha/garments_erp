@@ -48,6 +48,10 @@ export function TaskHandover({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const submitted = useRef(false);
+  const reviewedContext = useRef<Pick<
+    Task,
+    'currentJobId' | 'visitId' | 'structureRevision'
+  > | null>(null);
   const priorStages = task.path
     .filter((id) => id !== task.currentJobId)
     .map((id) => task.attempts.find((a) => a.id === id)!.stage);
@@ -62,8 +66,18 @@ export function TaskHandover({
     !!next &&
     (!rectify || !!reason.trim());
   async function submitHandover(confirmLock = false) {
-    if (readOnly || !ready || submitted.current) return;
+    if (readOnly || submitted.current) return;
     try {
+      const reviewed = reviewedContext.current;
+      if (
+        !reviewed ||
+        reviewed.currentJobId !== task.currentJobId ||
+        reviewed.visitId !== task.visitId ||
+        reviewed.structureRevision !== task.structureRevision
+      )
+        throw Error(
+          'Production changed while reviewing. Review the current Job before handing over.',
+        );
       const updated = completeHandover(task, rows, next, employee, reason, confirmLock);
       submitted.current = true;
       setBusy(true);
@@ -106,6 +120,11 @@ export function TaskHandover({
           );
           return;
         }
+        reviewedContext.current = {
+          currentJobId: task.currentJobId,
+          visitId: task.visitId,
+          structureRevision: task.structureRevision,
+        };
         setLockConfirmed(false);
         lockDialog.current?.showModal();
       }}

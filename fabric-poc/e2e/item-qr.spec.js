@@ -84,6 +84,7 @@ async function qrWorkspace(
   });
   return {
     calls,
+    snapshot,
     expire: () => {
       stale = true;
     },
@@ -227,4 +228,30 @@ test('invalid Item URL is rejected before loading business records', async ({ pa
       (call) => call.name === 'erp_production_workspace' || call.name === 'erp_item_qr_workspace',
     ),
   ).toBe(false);
+});
+
+test('background Job refresh invalidates an open handover review without writing', async ({
+  page,
+}) => {
+  const { calls, snapshot } = await qrWorkspace(page);
+  await page.goto(entry + '#productionUpdateTaskStatus');
+  await page.getByRole('button', { name: /Body.*Cutting/ }).click();
+  const inputs = page.locator('.size-entry-grid input');
+  await inputs.nth(0).fill('8');
+  await inputs.nth(1).fill('0');
+  await page.getByRole('button', { name: 'Hand over to Printing', exact: true }).click();
+  const loads = calls.filter((call) => call.name === 'erp_item_qr_workspace').length;
+  snapshot.production_records[0].jobs[0].id = '42';
+  snapshot.production_records[0].current_path = ['42'];
+  snapshot.item[0].product_description = 'Refreshed context';
+  snapshot.production_records[0].revision = 'new-job';
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect
+    .poll(() => calls.filter((call) => call.name === 'erp_item_qr_workspace').length)
+    .toBeGreaterThan(loads);
+  await expect(page.locator('.operator-context')).toContainText('Refreshed context');
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Production changed while reviewing');
+  expect(calls.filter((call) => call.name === 'erp_move_production')).toHaveLength(0);
+  await expect(inputs.nth(0)).toHaveValue('8');
 });
