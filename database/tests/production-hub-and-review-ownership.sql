@@ -44,8 +44,7 @@ insert into garments_erp.size_list(id,size) values(990001,'Test M');
 insert into garments_erp.item_size_list(id,size_list_id,item_id) values(990001,990001,990001);
 insert into garments_erp.item_cut_ratio(item_size_list_id,pieces) values(990001,11);
 insert into garments_erp.variant(id,item_id,variant_name) values (990001,990001,'Test blue'),(990002,990001,'Test red');
-insert into garments_erp.item_part(id,item_id,part_list_id) values(990002,990001,990001);
-insert into garments_erp.variant_item(id,item_part_id,variant_id) values(990001,990001,990001),(990002,990002,990002);
+insert into garments_erp.variant_item(id,item_part_id,variant_id) values(990001,990001,990001),(990002,990001,990002);
 insert into garments_erp.flags_list(id,name) overriding system value values(990001,'Test urgent');
 select pg_temp.operator();
 do $$
@@ -54,7 +53,7 @@ begin
  -- MVP attribution is employee selection; authorization is still the portal actor.
  payload:=jsonb_build_object('action','start','item_part_id','990001','to_stage_id','990001');
  r:=pg_temp.move(payload);p:=(r->>'production_id')::bigint;c1:=(r->>'job_id')::bigint;
- perform pg_temp.assert_true((select sum(sp.pieces_stock_in)=11 from garments_erp.stage_pieces sp
+ perform pg_temp.assert_true((select sum(sp.pieces_stock_in)=22 from garments_erp.stage_pieces sp
    join garments_erp.variant_item_per_job v on v.id=sp.variant_item_per_job_id where v.job_id=c1),'required combination receives full planned total');
  perform pg_temp.assert_true((select max(sp.pieces_stock_in)-min(sp.pieces_stock_in)=0 from garments_erp.stage_pieces sp
    join garments_erp.variant_item_per_job v on v.id=sp.variant_item_per_job_id where v.job_id=c1),'full variant quantity');
@@ -64,7 +63,7 @@ begin
  where variant_item_per_job_id in(select id from garments_erp.variant_item_per_job where job_id=c1);
  r:=pg_temp.move(jsonb_build_object('action','advance','production_id',p::text,'from_job_id',c1::text,'to_stage_id','990002'));
  s1:=(r->>'job_id')::bigint;
- perform pg_temp.assert_true((select sum(sp.pieces_stock_in)=10 from garments_erp.stage_pieces sp join garments_erp.variant_item_per_job v on v.id=sp.variant_item_per_job_id where v.job_id=s1),'fresh handoff uses source output');
+ perform pg_temp.assert_true((select sum(sp.pieces_stock_in)=20 from garments_erp.stage_pieces sp join garments_erp.variant_item_per_job v on v.id=sp.variant_item_per_job_id where v.job_id=s1),'fresh handoff uses source output');
  update garments_erp.job set due_date='2026-12-04' where id=c1;
  r:=pg_temp.move(jsonb_build_object('action','rectify','production_id',p::text,'from_job_id',s1::text,'to_job_id',c1::text,'reason','Re-cut'));
  perform pg_temp.assert_true((select latest and complete_date is null and due_date='2026-12-04' from garments_erp.job where id=c1),'rectification reopens original job and preserves other fields');

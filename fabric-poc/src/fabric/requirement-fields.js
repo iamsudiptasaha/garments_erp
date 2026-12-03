@@ -1,8 +1,19 @@
 import { createElement as h } from 'react';
 
 // Shared component inputs; the owning form controls review, authorization and saving.
-export function FabricRequirementFields({ prefix, row, options, onChange, disabled = false }) {
+export function FabricRequirementFields({
+  prefix,
+  row,
+  options,
+  onChange,
+  disabled = false,
+  structureLocked = false,
+}) {
   function field(key, label, choices) {
+    const fieldDisabled =
+      disabled ||
+      (structureLocked &&
+        !['consumption_per_piece_kg', 'item_part_fabric_status_id'].includes(key));
     const id = `${prefix}-${key}`;
     return h(
       'div',
@@ -14,7 +25,7 @@ export function FabricRequirementFields({ prefix, row, options, onChange, disabl
             {
               id,
               value: row[key] ?? '',
-              disabled,
+              disabled: fieldDisabled,
               required: key === 'fabric_type_id',
               onChange: (e) => onChange({ ...row, [key]: e.target.value || null }),
             },
@@ -28,7 +39,7 @@ export function FabricRequirementFields({ prefix, row, options, onChange, disabl
         : h('input', {
             id,
             value: row[key] ?? '',
-            disabled,
+            disabled: fieldDisabled,
             type: key === 'consumption_per_piece_kg' ? 'number' : 'text',
             ...(key === 'consumption_per_piece_kg'
               ? { min: '0', step: 'any', required: true }

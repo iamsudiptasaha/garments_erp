@@ -4,6 +4,7 @@ import type { PartDetails } from './model';
 export function ProductionQuantities({ details }: { details?: PartDetails }) {
   if (!details) return <p role="status">Loading size-wise production…</p>;
   const stages = reachedStages(details.visits);
+  const variants = details.variants || [{ id: undefined, name: '' }];
   return (
     <>
       <p className="fine-print">
@@ -20,6 +21,7 @@ export function ProductionQuantities({ details }: { details?: PartDetails }) {
           <caption>Size-wise production</caption>
           <thead>
             <tr>
+              <th scope="col">Variant</th>
               <th scope="col">Size</th>
               <th scope="col">Planned</th>
               {stages.map((stage) => (
@@ -30,15 +32,20 @@ export function ProductionQuantities({ details }: { details?: PartDetails }) {
             </tr>
           </thead>
           <tbody>
-            {details.sizes.map((size) => (
-              <tr key={size.id}>
-                <th scope="row">{size.name}</th>
-                <td>{size.planned ?? '—'}</td>
-                {stages.map((stage) => (
-                  <td key={stage.stageId}>{visitQuantity(stage, size.id, 'outgoing') ?? '—'}</td>
-                ))}
-              </tr>
-            ))}
+            {variants.flatMap((variant) =>
+              details.sizes.map((size) => (
+                <tr key={`${variant.id || 'legacy'}:${size.id}`}>
+                  <th scope="row">{variant.name || '—'}</th>
+                  <th scope="row">{size.name}</th>
+                  <td>{size.planned ?? '—'}</td>
+                  {stages.map((stage) => (
+                    <td key={stage.stageId}>
+                      {visitQuantity(stage, size.id, 'outgoing', variant.id) ?? '—'}
+                    </td>
+                  ))}
+                </tr>
+              )),
+            )}
           </tbody>
         </table>
       </div>
@@ -48,6 +55,7 @@ export function ProductionQuantities({ details }: { details?: PartDetails }) {
 export function HistoricalQuantities({ details }: { details?: PartDetails }) {
   const [selected, select] = useState('');
   if (!details) return <p role="status">Loading Job quantities…</p>;
+  const variants = details.variants || [{ id: undefined, name: '' }];
   const visit = details.visits.find((row) => row.id === selected) || details.visits.at(-1);
   return (
     <details className="detail-accordion" open>
@@ -81,7 +89,7 @@ export function HistoricalQuantities({ details }: { details?: PartDetails }) {
           <caption>Selected Job / stage visit</caption>
           <thead>
             <tr>
-              {['Size', 'Planned', 'Stock In', 'Stock Out'].map((name) => (
+              {['Variant', 'Size', 'Planned', 'Stock In', 'Stock Out'].map((name) => (
                 <th scope="col" key={name}>
                   {name}
                 </th>
@@ -89,28 +97,31 @@ export function HistoricalQuantities({ details }: { details?: PartDetails }) {
             </tr>
           </thead>
           <tbody>
-            {details.sizes.map((size) => (
-              <tr key={size.id}>
-                <th scope="row">{size.name}</th>
-                <td>{size.planned ?? '—'}</td>
-                {(['incoming', 'outgoing'] as const).map((direction) => {
-                  const quantity = visitQuantity(visit, size.id, direction);
-                  return (
-                    <td
-                      key={direction}
-                      data-recorded={quantity !== null}
-                      title={
-                        quantity === null
-                          ? 'Uncleared or unrecorded; displayed as zero'
-                          : 'Recorded quantity'
-                      }
-                    >
-                      {quantity ?? 0}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+            {variants.flatMap((variant) =>
+              details.sizes.map((size) => (
+                <tr key={`${variant.id || 'legacy'}:${size.id}`}>
+                  <th scope="row">{variant.name || '—'}</th>
+                  <th scope="row">{size.name}</th>
+                  <td>{size.planned ?? '—'}</td>
+                  {(['incoming', 'outgoing'] as const).map((direction) => {
+                    const quantity = visitQuantity(visit, size.id, direction, variant.id);
+                    return (
+                      <td
+                        key={direction}
+                        data-recorded={quantity !== null}
+                        title={
+                          quantity === null
+                            ? 'Uncleared or unrecorded; displayed as zero'
+                            : 'Recorded quantity'
+                        }
+                      >
+                        {quantity ?? 0}
+                      </td>
+                    );
+                  })}
+                </tr>
+              )),
+            )}
           </tbody>
         </table>
       </div>

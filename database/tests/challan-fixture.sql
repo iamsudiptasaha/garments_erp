@@ -11,6 +11,8 @@ insert into garments_erp.stage(id,name,abbr,sort_order,stage_type_id,track_piece
   values (974001,'Test cutting','TCH',974001,974001,true,false);
 insert into garments_erp.job_worker(id,contacts_id,contact_purpose_id)
   values (974001,900001,900001),(974002,900002,900001);
+-- Synthetic already-locked production evidence.
+update garments_erp.item set is_locked=true where id=974001;
 insert into garments_erp.production(id,item_part_id) overriding system value values (974001,974001);
 insert into garments_erp.job(id,production_id,stage_id,job_worker_id,job_code,latest)
   values (974001,974001,974001,974001,'TEST-JOB',true),

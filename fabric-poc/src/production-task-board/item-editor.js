@@ -29,6 +29,7 @@ export function ProductionItemEditor({
         pieces: data.item_cut_ratio.find((r) => r.item_size_list_id === s.id)?.pieces ?? '',
       })),
   );
+  const [partRows, setPartRows] = useState(() => data.item_part.filter((p) => p.item_id === id));
   const [links, setLinks] = useState(() =>
     data.variant_item
       .filter((v) => data.item_part.some((p) => p.id === v.item_part_id && p.item_id === id))
@@ -79,13 +80,22 @@ export function ProductionItemEditor({
   }, []);
   const initial = useRef(null);
   if (!initial.current)
-    initial.current = structuredClone({ header, sizes, links, variants, requirements, checklist });
+    initial.current = structuredClone({
+      header,
+      sizes,
+      partRows,
+      links,
+      variants,
+      requirements,
+      checklist,
+    });
   function discard() {
     if (review.busy || reviewedFiles.current?.saved) return;
     const draft = structuredClone(initial.current);
     setHeader(draft.header);
     setSizes(draft.sizes);
     setLinks(draft.links);
+    setPartRows(draft.partRows);
     setVariants(draft.variants);
     setRequirements(draft.requirements);
     setChecklist(draft.checklist);
@@ -95,9 +105,7 @@ export function ProductionItemEditor({
   }
   const usedPart = (link) =>
     (data.production_job_counts || []).some(
-      (row) =>
-        row.item_part_id === data.variant_item.find((v) => v.id === link.id)?.item_part_id &&
-        Number(row.jobs) > 0,
+      (row) => row.item_part_id === link.item_part_id && Number(row.jobs) > 0,
     );
   function submit(e) {
     e.preventDefault();
@@ -126,7 +134,22 @@ export function ProductionItemEditor({
         );
         throw Error('Choose a fabric and positive kg per piece for every sub-part.');
       }
-      const next = saveDocument(data, 'productionItems', { header, lines: [] });
+      const existingItem = data.item.find((item) => item.id === id);
+      let next;
+      if (existingItem?.is_locked) {
+        // Preserve locked legacy values exactly, including null design fields.
+        // Only the permitted price field goes through header normalization.
+        const price =
+          header.base_price == null || String(header.base_price).trim() === ''
+            ? null
+            : Number(header.base_price);
+        if (price !== null && (!Number.isFinite(price) || price < 0))
+          throw Error('Enter a non-negative base price.');
+        next = structuredClone(data);
+        next.item = next.item.map((item) =>
+          item.id === id ? { ...item, base_price: price } : item,
+        );
+      } else next = saveDocument(data, 'productionItems', { header, lines: [] });
       const itemId = id || next.item.at(-1).id;
       const oldParts = data.item_part.filter((p) => p.item_id === id);
       const oldSizes = data.item_size_list.filter((s) => s.item_id === id);
@@ -143,17 +166,17 @@ export function ProductionItemEditor({
         ...variants.map((v) => ({
           ...v,
           item_id: itemId,
-          variant_name: v.variant_name.trim(),
+          variant_name: existingItem?.is_locked
+            ? data.variant.find((old) => old.id === v.id).variant_name
+            : v.variant_name.trim(),
           share_weight: 1,
         })),
       ];
-      const parts = links.map((link) => {
-        const oldLink = oldLinks.find((row) => row.id === link.id);
-        const saved = oldParts.find((part) => part.id === oldLink?.item_part_id);
-        return saved
-          ? { ...saved, part_list_id: link.part_list_id }
-          : { id: crypto.randomUUID(), item_id: itemId, part_list_id: link.part_list_id };
-      });
+      const parts = partRows.map((part) => ({ ...part, item_id: itemId }));
+      if (new Set(parts.map((part) => part.part_list_id)).size !== parts.length)
+        throw Error('Select each Item Part type once.');
+      if (parts.some((part) => !data.part_list.some((type) => type.id === part.part_list_id)))
+        throw Error('Choose a catalogue type for every shared Item Part.');
       const allocations = sizes.map((s) => {
         const pieces = Number(s.pieces);
         if (String(s.pieces).trim() === '' || !Number.isSafeInteger(pieces) || pieces < 0)
@@ -182,8 +205,8 @@ export function ProductionItemEditor({
       ];
       next.variant_item = [
         ...data.variant_item.filter((v) => !oldLinks.some((r) => r.id === v.id)),
-        ...links.map((l, i) => {
-          const part = parts[i];
+        ...links.map((l) => {
+          const part = parts.find((p) => p.id === l.item_part_id);
           return {
             id:
               oldLinks.find((r) => r.variant_id === l.variant_id && r.item_part_id === part.id)
@@ -329,6 +352,8 @@ export function ProductionItemEditor({
     setSizes,
     links,
     setLinks,
+    itemParts: partRows,
+    setItemParts: setPartRows,
     variants,
     setVariants,
     selectedVariant,

@@ -212,3 +212,44 @@ test('all assigned employee labels remain readable while inactive employees are 
   assert.ok(task.assignees.includes('Historical Employee (EMP-73)'));
   assert.ok(!task.employeeNames.includes('Historical Employee (EMP-73)'));
 });
+test('one shared Part task exposes every Variant and forwards only explicit structure-lock confirmation', async () => {
+  const data = productionFixture();
+  data.item[0].structure_revision = '12';
+  data.item[0].is_locked = false;
+  data.stage[1].locks_item_structure = true;
+  data.variant.push({ id: '102', item_id: data.item[0].id, variant_name: 'Red', share_weight: 1 });
+  data.variant_item.push({ id: '112', item_part_id: '21', variant_id: '102' });
+  data.variant_item_per_job.push({ id: '122', variant_item_id: '112', job_id: '41' });
+  data.stage_pieces.push({
+    id: '133',
+    variant_item_per_job_id: '122',
+    item_size_list_id: '91',
+    pieces_stock_in: 40,
+    pieces_stock_out: 0,
+  });
+  const tasks = productionTasks(data);
+  assert.equal(tasks.length, 1);
+  assert.equal(tasks[0].pieceSchema.length, 4);
+  assert.equal(tasks[0].structureLockStage, 'Printing');
+  assert.equal(tasks[0].structureRevision, '12');
+  assert.match(tasks[0].variantQuantities, /Navy: M 50/);
+  assert.match(tasks[0].variantQuantities, /Red: M 40/);
+  const calls = [];
+  const client = {
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      return { data };
+    },
+  };
+  const handover = {
+    visit: '0',
+    destination: 'Printing',
+    employee: tasks[0].employeeNames[0],
+    confirmStructureLock: true,
+    pieces: tasks[0].pieceSchema.map((cell) => ({ ...cell, output: '0' })),
+  };
+  await productionCommands(client).saveTask(data, tasks[0], { ...tasks[0], handovers: [handover] });
+  assert.equal(calls[0].args.p_payload.confirm_structure_lock, true);
+  assert.equal(calls[0].args.p_payload.expected_structure_revision, '12');
+  assert.equal(calls[0].args.p_payload.pieces.length, 4);
+});

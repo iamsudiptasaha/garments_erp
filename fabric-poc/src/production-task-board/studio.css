@@ -2986,3 +2986,39 @@ a {
   gap: 10px;
   margin-top: 12px;
 }
+
+/* First Ready review reuses the Studio dialog and its existing palette. */
+.studio-modal.structure-lock-dialog {
+  padding: 24px;
+}
+.structure-lock-dialog:modal {
+  overscroll-behavior: contain;
+}
+.structure-lock-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.structure-lock-dialog h1 {
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+.structure-lock-dialog p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.structure-lock-dialog input[type='checkbox'] {
+  width: auto;
+  margin-right: 8px;
+}
+
+.task-name-copy {
+  flex: 1;
+  min-width: 0;
+}
+.task-variant-quantities {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: normal;
+  margin-top: 3px;
+}

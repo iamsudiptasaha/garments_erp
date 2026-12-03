@@ -14,6 +14,11 @@ values (981001,981001,981001), (981002,981001,981002);
 insert into garments_erp.size_list(id,size) values (981001,'Finished test S');
 insert into garments_erp.item_size_list(id,item_id,size_list_id)
 values (981001,981001,981001), (981002,981002,981001);
+insert into garments_erp.variant(id,item_id,variant_name) values (981001,981001,'Costing test variant');
+insert into garments_erp.variant_item(id,item_part_id,variant_id)
+values (981001,981001,981001), (981002,981002,981001);
+-- Synthetic already-locked production evidence; transition guards are tested separately.
+update garments_erp.item set is_locked=true where id=981001;
 insert into garments_erp.production(id,item_part_id) overriding system value values (981001,981001), (981002,981002);
 insert into garments_erp.job(id,production_id,stage_id,job_code,latest)
 values (981001,981001,(select id from garments_erp.stage where abbr = 'RTD'),'FT-JOB-1',true),
@@ -38,9 +43,6 @@ insert into garments_erp.job(id,production_id,stage_id,job_code,latest)
 values (981003,981002,(select id from garments_erp.stage where abbr = 'RTD'),'FT-JOB-3',true);
 
 insert into garments_erp.job_item_status_list(job_id) values(981003);
-insert into garments_erp.variant(id,item_id,variant_name) values (981001,981001,'Costing test variant');
-insert into garments_erp.variant_item(id,item_part_id,variant_id)
-values (981001,981001,981001), (981002,981002,981001);
 insert into garments_erp.variant_item_per_job(id,job_id,variant_item_id)
 values (981001,981001,981001), (981002,981003,981002);
 insert into garments_erp.stage_pieces(item_size_list_id,variant_item_per_job_id,pieces_stock_in,pieces_stock_out)
@@ -162,7 +164,7 @@ begin
     update garments_erp.item set story = 'Changed' where id = 981001;
     raise exception 'TEST: locked item changed';
   exception when raise_exception then
-    if sqlerrm <> 'Verified manufactured items are immutable' then raise; end if;
+    if sqlerrm <> 'Item structure is permanently locked' then raise; end if;
   end;
   begin
     delete from garments_erp.stock_adjustment where item_id = 981001;

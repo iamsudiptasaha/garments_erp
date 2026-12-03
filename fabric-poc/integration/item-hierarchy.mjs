@@ -28,7 +28,7 @@ async function rpc(client, name, args) {
   const slots = args.map((_, i) => `$${i + 1}`).join(',');
   return (await client.query(`select public.${name}(${slots}) result`, args)).rows[0].result;
 }
-async function fixture() {
+async function fixture({ draftOnly = false } = {}) {
   const c = await connect();
   try {
     await c.query('begin');
@@ -57,7 +57,13 @@ async function fixture() {
       'insert into garments_erp.item_cut_ratio(item_size_list_id,pieces) values($1,20)',
       [itemSize],
     );
-    const parts = [];
+    const part = (
+      await c.query(
+        'insert into garments_erp.item_part(item_id,part_list_id) values($1,$2) returning id',
+        [item, type],
+      )
+    ).rows[0].id;
+    const parts = [part];
     for (const name of ['Red', 'Black']) {
       const variant = (
         await c.query(
@@ -65,18 +71,27 @@ async function fixture() {
           [item, name],
         )
       ).rows[0].id;
-      const part = (
-        await c.query(
-          'insert into garments_erp.item_part(item_id,part_list_id) values($1,$2) returning id',
-          [item, type],
-        )
-      ).rows[0].id;
       await c.query(
         'insert into garments_erp.variant_item(item_part_id,variant_id) values($1,$2)',
         [part, variant],
       );
-      parts.push(part);
     }
+    await c.query('set constraints all immediate');
+    await c.query('set constraints all deferred');
+    const links = (
+      await c.query('select id from garments_erp.variant_item where item_part_id=$1 order by id', [
+        part,
+      ])
+    ).rows;
+    const revision = (
+      await c.query('select structure_revision from garments_erp.item where id=$1', [item])
+    ).rows[0].structure_revision;
+    if (draftOnly) {
+      await c.query('commit');
+      return { item, itemSize, type, part, revision };
+    }
+    const ready = (await c.query('select id from garments_erp.stage where locks_item_structure'))
+      .rows[0].id;
     const first = (await c.query('select id from garments_erp.stage order by sort_order limit 1'))
       .rows[0].id;
     const complete = (await c.query("select id from garments_erp.stage where abbr='RTD'")).rows[0]
@@ -88,15 +103,33 @@ async function fixture() {
         { action: 'start', item_part_id: part, to_stage_id: first, verified_by: '900002' },
         null,
       ]);
-      const end = await rpc(c, 'erp_move_production', [
+      const locked = await rpc(c, 'erp_move_production', [
         {
           action: 'advance',
           production_id: start.production_id,
           from_job_id: start.job_id,
-          to_stage_id: complete,
+          to_stage_id: ready,
           verified_by: '900002',
           expected_transition_id: '0',
+          confirm_structure_lock: true,
+          expected_structure_revision: revision,
           pieces: [],
+        },
+        null,
+      ]);
+      const end = await rpc(c, 'erp_move_production', [
+        {
+          action: 'advance',
+          production_id: start.production_id,
+          from_job_id: locked.job_id,
+          to_stage_id: complete,
+          verified_by: '900002',
+          expected_transition_id: locked.transition_id,
+          pieces: links.map((vi) => ({
+            variant_item_id: vi.id,
+            item_size_list_id: itemSize,
+            pieces_stock_out: 20,
+          })),
         },
         null,
       ]);
@@ -173,8 +206,7 @@ console.log(
 );
 
 // A real unique constraint must reject a concurrent duplicate even when each
-// transaction has a different MVCC snapshot. Part masters remain reusable
-// across the fixture's two distinct Variants.
+// transaction has a different MVCC snapshot. A shared Part type occurs once per Item.
 async function duplicatePart(f, type, isolation) {
   const c = await connect();
   try {
@@ -200,7 +232,7 @@ async function duplicatePart(f, type, isolation) {
   }
 }
 for (const isolation of ['read committed', 'repeatable read', 'serializable']) {
-  const f = await fixture();
+  const f = await fixture({ draftOnly: true });
   const admin = await connect();
   const type = (
     await admin.query('insert into garments_erp.part_list(part) values($1) returning id', [
@@ -264,3 +296,167 @@ try {
 console.log(
   'PASS duplicate Variant/part-type races at three isolation levels; direct Variant and stage edits serialize with atomic receipt snapshots',
 );
+
+// First Ready entry serializes with all structural writers and consumes the
+// exact reviewed revision. A failed transition must leave the Item unlocked.
+for (const isolation of ['read committed', 'repeatable read', 'serializable']) {
+  const f = await fixture({ draftOnly: true });
+  const mover = await connect();
+  const editor = await connect();
+  try {
+    await mover.query('begin');
+    await actor(mover);
+    const workspace = await rpc(mover, 'erp_production_workspace', []);
+    const ready = workspace.stage.find((stage) => stage.locks_item_structure);
+    const first = [...workspace.stage].sort((a, b) => a.sort_order - b.sort_order)[0];
+    const started = await rpc(mover, 'erp_move_production', [
+      { action: 'start', item_part_id: f.part, to_stage_id: first.id, verified_by: '900002' },
+      null,
+    ]);
+    await mover.query('commit');
+    const payload = {
+      action: 'advance',
+      production_id: started.production_id,
+      from_job_id: started.job_id,
+      to_stage_id: ready.id,
+      verified_by: '900002',
+      expected_transition_id: '0',
+      pieces: [],
+      confirm_structure_lock: true,
+      expected_structure_revision: f.revision,
+    };
+    await editor.query(
+      'update garments_erp.variant set variant_name=variant_name||$2 where item_id=$1',
+      [f.item, ' revised'],
+    );
+    await mover.query('begin');
+    await actor(mover);
+    await assert.rejects(rpc(mover, 'erp_move_production', [payload, null]), { code: '40001' });
+    await mover.query('rollback');
+    assert.equal(
+      (await editor.query('select is_locked from garments_erp.item where id=$1', [f.item])).rows[0]
+        .is_locked,
+      false,
+    );
+    assert.equal(
+      (
+        await editor.query(
+          'select count(*)::int n from garments_erp.job_transition_log where production_id=$1',
+          [started.production_id],
+        )
+      ).rows[0].n,
+      0,
+    );
+    payload.expected_structure_revision = (
+      await editor.query('select structure_revision from garments_erp.item where id=$1', [f.item])
+    ).rows[0].structure_revision;
+    await mover.query(`begin isolation level ${isolation}`);
+    await actor(mover);
+    await rpc(mover, 'erp_move_production', [payload, null]);
+    for (const statement of [
+      "update garments_erp.variant set variant_name=variant_name||' late' where item_id=$1",
+      "insert into garments_erp.variant(item_id,variant_name) values($1,'Late')",
+      'delete from garments_erp.item_size_list where item_id=$1',
+      "update garments_erp.part_list set part=part||' changed' where id=(select part_list_id from garments_erp.item_part where item_id=$1 limit 1)",
+    ]) {
+      await editor.query('begin');
+      await editor.query("set local lock_timeout='200ms'");
+      await assert.rejects(editor.query(statement, [f.item]), { code: '55P03' });
+      await editor.query('rollback');
+    }
+    await mover.query('commit');
+    await assert.rejects(
+      editor.query("update garments_erp.variant set variant_name='Late rename' where item_id=$1", [
+        f.item,
+      ]),
+      /permanently locked/,
+    );
+    // Existing plan values remain editable, including after a competing lock.
+    await editor.query(
+      'update garments_erp.item_cut_ratio set pieces=21 where item_size_list_id=$1',
+      [f.itemSize],
+    );
+    const quantities = (
+      await editor.query(
+        'select sp.pieces_stock_in from garments_erp.stage_pieces sp join garments_erp.variant_item_per_job vj on vj.id=sp.variant_item_per_job_id join garments_erp.job j on j.id=vj.job_id where j.production_id=$1 and j.latest',
+        [started.production_id],
+      )
+    ).rows;
+    assert.equal(quantities.length, 2);
+    assert.ok(quantities.every((cell) => Number(cell.pieces_stock_in) === 20));
+  } finally {
+    await mover.query('rollback');
+    await editor.query('rollback');
+    await mover.end();
+    await editor.end();
+  }
+}
+console.log(
+  'PASS first-Ready revision, atomic rollback, structural/catalogue lock races at three isolation levels and editable plans without historical quantity rewrite',
+);
+
+// An old catalogue snapshot must not miss an Item relationship created later.
+// Portal writes use Read Committed; snapshot-isolated design writes retry fresh.
+for (const isolation of ['repeatable read', 'serializable']) {
+  const stale = await connect();
+  const creator = await connect();
+  try {
+    const f = await fixture({ draftOnly: true });
+    const fabric = (
+      await creator.query('insert into garments_erp.fabric_type(name) values($1) returning id', [
+        `Stale reference ${randomUUID()}`,
+      ])
+    ).rows[0].id;
+    await stale.query(`begin isolation level ${isolation}`);
+    await stale.query('select id from garments_erp.fabric_type where id=$1', [fabric]);
+    await creator.query('begin');
+    await creator.query(
+      'insert into garments_erp.item_part_fabric(variant_item_id,fabric_type_id,consumption_per_piece_kg) select id,$1,0.1 from garments_erp.variant_item where item_part_id=$2',
+      [fabric, f.part],
+    );
+    const revision = (
+      await creator.query('select structure_revision from garments_erp.item where id=$1', [f.item])
+    ).rows[0].structure_revision;
+    await actor(creator);
+    const snapshot = await rpc(creator, 'erp_production_workspace', []);
+    const first = [...snapshot.stage].sort((a, b) => a.sort_order - b.sort_order)[0];
+    const started = await rpc(creator, 'erp_move_production', [
+      { action: 'start', item_part_id: f.part, to_stage_id: first.id, verified_by: '900002' },
+      null,
+    ]);
+    await rpc(creator, 'erp_move_production', [
+      {
+        action: 'advance',
+        production_id: started.production_id,
+        from_job_id: started.job_id,
+        to_stage_id: snapshot.stage.find((s) => s.locks_item_structure).id,
+        expected_transition_id: '0',
+        verified_by: '900002',
+        pieces: [],
+        confirm_structure_lock: true,
+        expected_structure_revision: revision,
+      },
+      null,
+    ]);
+    await creator.query('commit');
+    await assert.rejects(
+      stale.query("update garments_erp.fabric_type set name=name||' changed' where id=$1", [
+        fabric,
+      ]),
+      { code: '40001' },
+    );
+    await stale.query('rollback');
+    await assert.rejects(
+      stale.query("update garments_erp.fabric_type set name=name||' changed' where id=$1", [
+        fabric,
+      ]),
+      /Referenced design/,
+    );
+  } finally {
+    await stale.query('rollback');
+    await creator.query('rollback');
+    await stale.end();
+    await creator.end();
+  }
+}
+console.log('PASS stale catalogue snapshots cannot miss newly locked design references');
