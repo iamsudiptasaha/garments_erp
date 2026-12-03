@@ -1699,7 +1699,7 @@ function App({ live, refreshWorkspaceAccess }) {
                                   onOpenFloor: (url) =>
                                     navigate('productionUpdateTaskStatus', undefined, url),
                                   canEdit: can('edit'),
-                                  canCreate: can('create', 'productionJobs'),
+                                  canCreate: can('create', 'productionJobs') && !data._qr?.bound,
                                   onCreate: (next) => {
                                     if (live || !can('create', 'productionJobs')) return;
                                     save({ ...state, data: next });
