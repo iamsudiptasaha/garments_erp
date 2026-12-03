@@ -135,6 +135,7 @@ export function FabricPlanEdit({
     }
     if (!canEdit || !fabric || !(Number(draft.consumption_per_piece_kg) > 0)) return;
     const removing = event.nativeEvent.submitter?.value === 'remove';
+    if (row.is_locked && (removing || !requirement)) return;
     review.prepare(
       {
         p_requirement: requirement?.id ?? null,
@@ -193,6 +194,7 @@ export function FabricPlanEdit({
         'div',
         { className: 'fabric-fields' },
         h(FabricRequirementFields, {
+          structureLocked: !!row.is_locked,
           prefix: 'planner-component',
           row: draft,
           options: {
@@ -234,14 +236,18 @@ export function FabricPlanEdit({
             {
               type: 'submit',
               className: 'primary',
-              disabled: !fabric,
+              disabled: !fabric || (!!row.is_locked && !requirement),
             },
             'Review consumption',
           ),
         canEdit &&
           !program &&
           requirement &&
-          h('button', { type: 'submit', value: 'remove', formNoValidate: true }, 'Review removal'),
+          h(
+            'button',
+            { type: 'submit', value: 'remove', formNoValidate: true, disabled: !!row.is_locked },
+            'Review removal',
+          ),
         canLink &&
           programItem &&
           h(

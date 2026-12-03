@@ -33,6 +33,9 @@ for migration in supabase/migrations/*.sql; do
         grep -q 'Resolve orphan/shared variants' /tmp/erp-ci-hierarchy-conflict.log
         docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-hierarchy-conflict-after.sql >/tmp/erp-ci-hierarchy-conflict-after.log
       fi
+      if [[ "$version" == 20261202183445 ]]; then
+        bash scripts/ci/test-shared-item-migration.sh
+      fi
       if [[ "$version" == 20261129143927 ]]; then
         docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-pricing-legacy-before.sql >/tmp/erp-ci-legacy-price-before.log
       fi
@@ -56,7 +59,7 @@ node fabric-poc/integration/employee-security.mjs
 node fabric-poc/integration/contact-primary.mjs
 node fabric-poc/integration/bank-account-types-concurrency.mjs
 # Existing contracts run in the isolated database only.
-for sql in database/tests/access-schema-boundary.sql database/tests/grid-preferences.sql database/tests/raw-material-transactions.sql database/tests/dyed-bill-verification.sql database/tests/production-hub-and-review-ownership.sql database/tests/production-atomic-handover.sql database/tests/item-batch-number.sql database/tests/finished-products.sql database/tests/item-hierarchy-produced.sql database/tests/billing-packing-dispatch.sql database/tests/production-workspace.sql database/tests/production-part-details.sql database/tests/lab-dip-status-items.sql database/tests/contact-primary.sql database/tests/contacts-workspace.sql database/tests/contact-purpose-workspace.sql database/tests/contact-purpose-contacts.sql database/tests/bank-account-types.sql database/tests/fabric-reference-contract.sql database/tests/dyeing-edition-groups.sql database/tests/fabric-er-remediation.sql database/tests/fabric-er-schema.sql database/tests/live-fabric-access.sql database/tests/fabric-validation-scope.sql database/tests/private-file-storage.sql database/tests/bucket-lifecycle.sql database/tests/file-upload-routes.sql database/tests/reviewed-attachments.sql; do
+for sql in database/tests/access-schema-boundary.sql database/tests/grid-preferences.sql database/tests/raw-material-transactions.sql database/tests/dyed-bill-verification.sql database/tests/production-hub-and-review-ownership.sql database/tests/production-atomic-handover.sql database/tests/item-batch-number.sql database/tests/finished-products.sql database/tests/item-hierarchy-produced.sql database/tests/shared-item-lock.sql database/tests/billing-packing-dispatch.sql database/tests/production-workspace.sql database/tests/production-part-details.sql database/tests/lab-dip-status-items.sql database/tests/contact-primary.sql database/tests/contacts-workspace.sql database/tests/contact-purpose-workspace.sql database/tests/contact-purpose-contacts.sql database/tests/bank-account-types.sql database/tests/fabric-reference-contract.sql database/tests/dyeing-edition-groups.sql database/tests/fabric-er-remediation.sql database/tests/fabric-er-schema.sql database/tests/live-fabric-access.sql database/tests/fabric-validation-scope.sql database/tests/private-file-storage.sql database/tests/bucket-lifecycle.sql database/tests/file-upload-routes.sql database/tests/reviewed-attachments.sql; do
   { echo "select set_config('request.jwt.claims','{\"aal\":\"aal2\",\"amr\":[{\"method\":\"password\"}],\"session_id\":\"10000000-0000-4000-8000-000000000001\"}',false);"; cat "$sql"; } | docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-contract.log
 done
 { sed '/^\\ir transferable-materials-fixture.sql$/r database/tests/transferable-materials-fixture.sql' database/tests/transferable-materials.sql | sed '/^\\ir transferable-materials-fixture.sql$/d'; } |
@@ -64,6 +67,9 @@ done
 node fabric-poc/integration/transferable-materials.mjs
 { sed '/^\\ir challan-fixture.sql$/r database/tests/challan-fixture.sql' database/tests/challan-documents.sql | sed '/^\\ir challan-fixture.sql$/d'; } |
   docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-challan.log
+# Validate the real-browser prerequisites transactionally before Auth/Storage acceptance.
+{ echo 'begin;'; cat database/tests/attachment-browser-fixture.sql database/tests/challan-fixture.sql database/tests/attachment-browser-workflow-fixture.sql; echo 'set constraints all immediate; rollback;'; } |
+  docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-attachment-prerequisites.log
 node fabric-poc/integration/production-security.mjs
 node fabric-poc/integration/item-hierarchy.mjs
 bash scripts/ci/test-production-migration.sh

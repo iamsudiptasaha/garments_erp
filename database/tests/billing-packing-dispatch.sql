@@ -7,12 +7,14 @@ insert into garments_erp.part_list (id, part) values (982001, 'Billing test body
 insert into garments_erp.item_part (id, item_id, part_list_id) values (982001, 982001, 982001);
 insert into garments_erp.size_list (id, size) values (982001, 'Billing test S');
 insert into garments_erp.item_size_list (id, item_id, size_list_id) values (982001, 982001, 982001);
-insert into garments_erp.production (id, item_part_id) overriding system value values (982001, 982001);
-insert into garments_erp.job (id, production_id, stage_id, job_code, latest)
-values (982001, 982001, (select id from garments_erp.stage where abbr = 'RTD'), 'BILL-TEST-JOB', true);
 -- Valid Item-owned production evidence for the initial stock receipt.
 insert into garments_erp.variant(id,item_id,variant_name) values(982001,982001,'Billing variant');
 insert into garments_erp.variant_item(id,item_part_id,variant_id) values(982001,982001,982001);
+-- Synthetic already-locked production evidence.
+update garments_erp.item set is_locked=true where id=982001;
+insert into garments_erp.production (id, item_part_id) overriding system value values (982001, 982001);
+insert into garments_erp.job (id, production_id, stage_id, job_code, latest)
+values (982001, 982001, (select id from garments_erp.stage where abbr = 'RTD'), 'BILL-TEST-JOB', true);
 insert into garments_erp.variant_item_per_job(id,job_id,variant_item_id) values(982001,982001,982001);
 insert into garments_erp.stage_pieces(variant_item_per_job_id,item_size_list_id,pieces_stock_in,pieces_stock_out) values(982001,982001,10,0);
 insert into garments_erp.task_board_data(production_id) values(982001);

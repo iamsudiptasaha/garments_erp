@@ -1660,9 +1660,9 @@ function App({ live, refreshWorkspaceAccess }) {
                                     ? openBoardItem
                                     : undefined,
                                   onStart: live
-                                    ? async (part, employee) =>
+                                    ? async (part, employee, lock) =>
                                         applyProduction(
-                                          await production.start(data, part, employee),
+                                          await production.start(data, part, employee, lock),
                                         )
                                     : undefined,
                                   actor,

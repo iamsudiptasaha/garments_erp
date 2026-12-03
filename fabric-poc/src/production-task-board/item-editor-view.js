@@ -58,6 +58,8 @@ export function ItemEditorView({
   setSizes,
   links,
   setLinks,
+  itemParts,
+  setItemParts,
   variants,
   setVariants,
   selectedVariant,
@@ -84,10 +86,17 @@ export function ItemEditorView({
   const close = () => {
     if (!review.busy) onClose();
   };
-  const changeLink = (link, patch) =>
+  const sharedParts = itemParts.map((part) => ({
+    item_part_id: part.id,
+    part_list_id: part.part_list_id,
+  }));
+  const changeLink = (link, patch) => {
+    setItemParts(
+      itemParts.map((part) => (part.id === link.item_part_id ? { ...part, ...patch } : part)),
+    );
     setLinks(
       links.map((l) =>
-        l.id === link.id
+        l.item_part_id === link.item_part_id
           ? {
               ...l,
               ...patch,
@@ -95,6 +104,7 @@ export function ItemEditorView({
           : l,
       ),
     );
+  };
   const addVariant = () => {
     const next = {
       id: crypto.randomUUID(),
@@ -102,6 +112,10 @@ export function ItemEditorView({
       share_weight: 1,
     };
     setVariants([...variants, next]);
+    setLinks([
+      ...links,
+      ...sharedParts.map((part) => ({ ...part, id: crypto.randomUUID(), variant_id: next.id })),
+    ]);
     setSelectedVariant(next.id);
   };
   function revealInvalid(event) {
@@ -246,7 +260,7 @@ export function ItemEditorView({
       h(RecordPageHeading, {
         eyebrow: 'PRODUCTION / ITEMS',
         title: id ? 'Edit Item · ' + (header.style_code || '') : 'Create Item',
-        description: 'Item → Variants → Item Parts → Fabric Sub Parts',
+        description: 'Item → shared Parts · Variant-specific Fabric Sub Parts',
       }),
       h(
         'div',
@@ -271,7 +285,7 @@ export function ItemEditorView({
         h(
           'p',
           { className: 'access-info' },
-          'Verified manufactured Item · structure is immutable.',
+          'Item structure permanently locked at Ready for Production. Planned quantities, consumption estimates, prices and operational statuses remain editable.',
         ),
       h(
         ReviewForm,
@@ -284,7 +298,7 @@ export function ItemEditorView({
           'fieldset',
           {
             className: 'editor-fieldset',
-            disabled: review.busy || locked,
+            disabled: review.busy,
             onInvalidCapture: revealInvalid,
           },
           h('legend', { className: 'item-visually-hidden' }, 'Item structure and requirements'),
@@ -307,6 +321,7 @@ export function ItemEditorView({
                     key: f.key,
                     label: f.label,
                     value: header[f.key],
+                    disabled: locked && f.key !== 'base_price',
                     required: f.required !== false,
                     type: f.type === 'number' ? 'number' : 'text',
                     min: f.type === 'number' ? 0 : undefined,
@@ -330,7 +345,7 @@ export function ItemEditorView({
                 previewImage: true,
                 expandImage: true,
                 recordId: id,
-                canWrite: canEditFiles,
+                canWrite: canEditFiles && !locked,
               }),
             ),
           ),
@@ -377,6 +392,7 @@ export function ItemEditorView({
                         null,
                         h(Field, {
                           label: 'Size ' + (i + 1),
+                          disabled: locked,
                           choices: data.size_list.map((r) => [r.id, r.size]),
                           value: s.size_list_id,
                           required: true,
@@ -424,6 +440,7 @@ export function ItemEditorView({
                           {
                             type: 'button',
                             'aria-label': 'Remove size ' + (i + 1),
+                            disabled: locked,
                             onClick: () => setSizes(sizes.filter((r) => r.id !== s.id)),
                           },
                           'Remove',
@@ -438,6 +455,7 @@ export function ItemEditorView({
               'button',
               {
                 type: 'button',
+                disabled: locked,
                 onClick: () =>
                   setSizes([
                     ...sizes,
@@ -471,15 +489,86 @@ export function ItemEditorView({
           h(
             'section',
             { className: 'editor-section' },
+            h('h2', null, 'Item Parts · shared by every Variant'),
+            sharedParts.map((link) =>
+              h(
+                'div',
+                { key: link.item_part_id, className: 'part-master-row' },
+                h(Field, {
+                  label: 'Shared Part master',
+                  required: true,
+                  disabled: locked || usedPart(link),
+                  choices: data.part_list
+                    .filter(
+                      (p) =>
+                        p.id === link.part_list_id ||
+                        !sharedParts.some((l) => l.part_list_id === p.id),
+                    )
+                    .map((p) => [p.id, p.part]),
+                  value: link.part_list_id,
+                  onChange: (value) => changeLink(link, { part_list_id: value }),
+                }),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    disabled:
+                      locked ||
+                      usedPart(link) ||
+                      requirements.some((f) =>
+                        links.some(
+                          (l) => l.item_part_id === link.item_part_id && l.id === f.variant_item_id,
+                        ),
+                      ),
+                    onClick: () => {
+                      setLinks(links.filter((l) => l.item_part_id !== link.item_part_id));
+                      setItemParts(itemParts.filter((part) => part.id !== link.item_part_id));
+                    },
+                  },
+                  'Remove Part',
+                ),
+              ),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                disabled: locked,
+                onClick: () => {
+                  const partId = crypto.randomUUID();
+                  setItemParts([...itemParts, { id: partId, part_list_id: '' }]);
+                  setLinks([
+                    ...links,
+                    ...variants.map((v) => ({
+                      id: crypto.randomUUID(),
+                      item_part_id: partId,
+                      variant_id: v.id,
+                      part_list_id: '',
+                    })),
+                  ]);
+                },
+              },
+              '+ Add Item Part',
+            ),
+            h(
+              'p',
+              { className: 'fine-note' },
+              'Manage Parts once here. Each Variant automatically shares every Part; configure its fabrics below.',
+            ),
+          ),
+          h(
+            'section',
+            { className: 'editor-section' },
             h(
               'div',
               { className: 'section-title' },
-              h('h2', null, 'Variants & Item Parts'),
+              h('h2', null, 'Variants & fabric configuration'),
               h(
                 'button',
                 {
                   type: 'button',
                   onClick: addVariant,
+                  disabled: locked,
                 },
                 '+ Add Variant',
               ),
@@ -526,6 +615,7 @@ export function ItemEditorView({
                         { className: 'variant-heading' },
                         h(Field, {
                           label: 'Variant name · belongs to this Item',
+                          disabled: locked,
                           required: true,
                           value: variant.variant_name,
                           onChange: (value) =>
@@ -544,9 +634,17 @@ export function ItemEditorView({
                           'button',
                           {
                             type: 'button',
-                            disabled: links.some((l) => l.variant_id === variant.id),
+                            disabled:
+                              locked ||
+                              links.some(
+                                (l) =>
+                                  l.variant_id === variant.id &&
+                                  (usedPart(l) ||
+                                    requirements.some((f) => f.variant_item_id === l.id)),
+                              ),
                             onClick: () => {
                               setVariants(variants.filter((v) => v.id !== variant.id));
+                              setLinks(links.filter((l) => l.variant_id !== variant.id));
                               setSelectedVariant(
                                 variants.find((v) => v.id !== variant.id)?.id || '',
                               );
@@ -558,7 +656,7 @@ export function ItemEditorView({
                       h(
                         'p',
                         { className: 'fine-note' },
-                        'Remove all unused Parts first. A Variant with production or linked requirements cannot be silently removed.',
+                        'Fabric Sub Parts belong to this Variant and shared Item Part. A used Variant cannot be silently removed.',
                       ),
                       h(
                         'div',
@@ -597,45 +695,6 @@ export function ItemEditorView({
                                 { className: 'item-part-content' },
                                 h(
                                   'div',
-                                  { className: 'part-master-row' },
-                                  h(Field, {
-                                    label: 'Shared Part master',
-                                    required: true,
-                                    disabled: usedPart(link),
-                                    choices: data.part_list
-                                      .filter(
-                                        (p) =>
-                                          p.id === link.part_list_id ||
-                                          !links.some(
-                                            (l) =>
-                                              l.variant_id === variant.id &&
-                                              l.part_list_id === p.id,
-                                          ),
-                                      )
-                                      .map((p) => [p.id, p.part]),
-                                    value: link.part_list_id,
-                                    onChange: (value) => changeLink(link, { part_list_id: value }),
-                                  }),
-                                  h(
-                                    'small',
-                                    null,
-                                    usedPart(link)
-                                      ? 'Production identity protected'
-                                      : total + ' planned pieces',
-                                  ),
-                                  h(
-                                    'button',
-                                    {
-                                      type: 'button',
-                                      disabled: usedPart(link) || !!fabrics.length,
-                                      onClick: () =>
-                                        setLinks(links.filter((l) => l.id !== link.id)),
-                                    },
-                                    'Remove Part',
-                                  ),
-                                ),
-                                h(
-                                  'div',
                                   { className: 'part-fabrics' },
                                   h(
                                     'div',
@@ -645,6 +704,7 @@ export function ItemEditorView({
                                       'button',
                                       {
                                         type: 'button',
+                                        disabled: locked,
                                         onClick: () =>
                                           setRequirements([
                                             ...requirements,
@@ -677,6 +737,7 @@ export function ItemEditorView({
                                       ),
                                       h(FabricRequirementFields, {
                                         prefix: 'item-component-' + f.id,
+                                        structureLocked: locked,
                                         row: f,
                                         options: fabricOptions,
                                         onChange: (row) =>
@@ -689,6 +750,7 @@ export function ItemEditorView({
                                         {
                                           type: 'button',
                                           'aria-label': 'Remove Fabric Sub Part ' + (i + 1),
+                                          disabled: locked,
                                           onClick: () =>
                                             setRequirements(
                                               requirements.filter((r) => r.id !== f.id),
@@ -709,27 +771,11 @@ export function ItemEditorView({
                             );
                           }),
                       ),
-                      h(
-                        'button',
-                        {
-                          type: 'button',
-                          onClick: () =>
-                            setLinks([
-                              ...links,
-                              {
-                                id: crypto.randomUUID(),
-                                variant_id: variant.id,
-                                part_list_id: '',
-                              },
-                            ]),
-                        },
-                        '+ Add Item Part',
-                      ),
                       !links.some((l) => l.variant_id === variant.id) &&
                         h(
                           'p',
                           { className: 'empty-inline' },
-                          'Empty Variant. You can save it while editing. Final costing and Item Produced stay blocked until every Variant has its required Parts.',
+                          'No shared Item Parts yet. Add Parts above; they will appear for every Variant.',
                         ),
                     )
                   : h(
@@ -802,7 +848,7 @@ export function ItemEditorView({
             {
               type: 'submit',
               className: 'primary',
-              disabled: review.busy || locked,
+              disabled: review.busy,
             },
             'Review Item changes',
           ),

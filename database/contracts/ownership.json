@@ -493,7 +493,7 @@
       "garments_access.move_production"
     ],
     "setupContract": "fabric-poc/src/production-task-board/live-contract.js",
-    "itemOwnership": "Item owns variant text, exclusive variant-part links, flat production parts, sizes, cut quantities and checklist; fabric sub-parts belong to variant_item and never own Jobs.",
+    "itemOwnership": "Item owns Variants, shared flat Item Parts, sizes, planned quantities and checklist. Every Variant shares every Part through complete server-managed variant_item membership. Fabric Sub Parts belong independently to each association and never own Jobs. First Ready for Production entry permanently locks the Item design, while existing quantity values, consumption, prices and operational statuses retain their authorized save boundaries.",
     "concurrency": "Expected source job and transition for movement; production-document revision for task edits; expected item checklist and setup row snapshots; all writes transactional.",
     "unsupportedFields": "Priority unavailable; progress derived from configured stage position. No named saved views.",
     "floor": "Signed-in portal session and Production permissions required. No anonymous QR endpoint.",
@@ -557,7 +557,8 @@
     "completionFunction": "garments_erp.item_completed_matrix",
     "migration": "20261129143925_item_exclusive_hierarchy",
     "correctiveMigration": "20261130060205_item_integrity_followup",
-    "scope": "Item-owned editable Variant text, flat exclusive parts and share_weight=1. Empty Variants may be saved and reopened during editing; only the authoritative completion matrix/costing/receipt guards decide production eligibility. Sample legacy links are read only for browser-data compatibility; no new global Variant lookup or hosted save boundary.",
+    "sharedPartMigration": "20261202183445_shared_item_structure_lock",
+    "scope": "Approved shared Parts: Item owns Variants and Parts; server maintains their Cartesian variant_item membership. Production/Jobs belong to Parts. share_weight=1; full Item-size plan per Variant. Item-wide irreversible structure lock at first Ready for Production; rectification never unlocks it. Existing planned quantity values, consumption, prices and operational statuses remain editable. No archival, late additions, estimate history or estimate-triggered accounting. Preserve historical identities; conflicting legacy Parts stop migration.",
     "files": {
       "fabric-poc/src/production/item-model.js": "e2012bdc2a163e2746427006e8d93e5074489c2fbfac888b68e49aefe1a05803",
       "fabric-poc/src/production/catalog.js": "30f7c145192ac98e64bc36a3f51f3de786a14679f159df5df7024d90424a276a"

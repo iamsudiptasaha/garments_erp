@@ -815,6 +815,14 @@ function Studio({
   };
   const editable = (t: Task, key: string) => {
     if (key === 'image') return <ItemImage task={t} />;
+    if (key === 'pieces' && t.variantQuantities)
+      return (
+        <span>
+          {t.pieces} per Variant
+          <br />
+          {t.variantQuantities}
+        </span>
+      );
     if (portal?.live && !t.currentJobId) return <span>{groupValue(t, key) || '—'}</span>;
     if (t.kind === 'history')
       return (
@@ -956,16 +964,27 @@ function Studio({
               >
                 {t.kind === 'history' ? <Check size={11} /> : <Package size={13} />}
               </span>
-              <button className="task-title" onClick={() => openDetail(t.parentId || t.id)}>
-                {t.name}
-                <small>
-                  {t.kind === 'history'
-                    ? t.attempts.length === 0
-                      ? 'Historical job attempt'
-                      : ''
-                    : t.style}
-                </small>
-              </button>
+              <span className="task-name-copy">
+                <button
+                  aria-describedby={t.variantQuantities ? `production-variants-${t.id}` : undefined}
+                  className="task-title"
+                  onClick={() => openDetail(t.parentId || t.id)}
+                >
+                  {t.name}
+                  <small>
+                    {t.kind === 'history'
+                      ? t.attempts.length === 0
+                        ? 'Historical job attempt'
+                        : ''
+                      : t.style}
+                  </small>
+                </button>
+                {t.kind !== 'history' && t.variantQuantities && (
+                  <small id={`production-variants-${t.id}`} className="task-variant-quantities">
+                    {t.variantQuantities}
+                  </small>
+                )}
+              </span>
               {t.kind !== 'history' && (
                 <span className="subtask-count" title="Historical job attempts">
                   {Math.max(0, t.attempts.length - 1)}
@@ -1869,6 +1888,9 @@ function Studio({
                                   <span>•</span>
                                   {task.stage}
                                 </p>
+                                {task.variantQuantities && (
+                                  <p className="fine-print">{task.variantQuantities}</p>
+                                )}
                                 {config.cardFields.includes('status') && (
                                   <div className="card-status">{editable(task, 'status')}</div>
                                 )}
