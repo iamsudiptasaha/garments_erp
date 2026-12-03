@@ -206,9 +206,16 @@
         "blood_group",
         "type_of_employment",
         "attachments",
-        "contact_items"
+        "contact_items",
+        "supporting_document_type"
       ],
-      "saveFunction": "garments_access.save_employee",
+      "documentTypes": {
+        "table": "supporting_document_type",
+        "fields": ["supporting_document_type_id_1", "supporting_document_type_id_2"],
+        "scope": "Add Employee only; optional master selections. Legacy titles and attachment references remain intact. Separate Supporting Document Types reference page uses existing Employee create/edit permissions. Exact historical nonblank titles seed the master and map each slot independently."
+      },
+      "saveFunction": "garments_erp.save_employee",
+      "maintenanceFunction": "garments_erp.save_employee_reference",
       "links": {
         "contacts_id": "contacts",
         "contact_purpose_id": "contact_purpose",
@@ -218,7 +225,8 @@
       "maintenanceTables": [
         "gender",
         "blood_group",
-        "type_of_employment"
+        "type_of_employment",
+        "supporting_document_type"
       ],
       "serverAssignedFields": [
         "verified_by_employee_id",

@@ -295,6 +295,50 @@ async function employee() {
   } = await db.query('insert into garments_erp.contacts(company_name) values($1) returning id', [
     candidate,
   ]);
+  const types = [];
+  await route('employeeDocumentTypes');
+  for (const name of ['Identity proof ' + candidate, 'Address proof ' + candidate]) {
+    await button(page, '+ Add supporting document type').click();
+    await dialog.getByLabel('Name', { exact: true }).fill(name);
+    await b('Review details →').click();
+    assert.equal(
+      (await db.query('select id from garments_erp.supporting_document_type where name=$1', [name]))
+        .rowCount,
+      0,
+      'Master saved before confirmation',
+    );
+    await b('Confirm save').click();
+    await hidden();
+    const {
+      rows: [type],
+    } = await db.query(
+      'select id::text,name from garments_erp.supporting_document_type where name=$1',
+      [name],
+    );
+    assert.ok(type);
+    types.push(type);
+  }
+  await page
+    .getByRole('table', { name: 'Supporting Document Types' })
+    .getByRole('button', { name: types[0].name, exact: true })
+    .click();
+  const renamed = types[0].name + ' edited';
+  await dialog.getByLabel('Name', { exact: true }).fill(renamed);
+  await b('Review details →').click();
+  await b('Confirm save').click();
+  await hidden();
+  assert.equal(
+    (
+      await db.query('select name from garments_erp.supporting_document_type where id=$1', [
+        types[0].id,
+      ])
+    ).rows[0].name,
+    renamed,
+  );
+  types[0].name = renamed;
+  console.log(
+    'PASS Supporting Document Types authenticated create, review and name edit preserve master IDs',
+  );
   await route('employees');
   const add = button(page, '+ Add employee');
   await add.click();
@@ -314,11 +358,18 @@ async function employee() {
   await pick(dialog, 'Employee contact', candidate);
   await b('Documents').click();
   assert.equal(await b('Replace employee photo').count(), 0);
-  await dialog.getByLabel('Document 1 title', { exact: true }).fill('ID document');
+  await dialog
+    .getByRole('combobox', { name: 'Document 1 type', exact: true })
+    .selectOption(String(types[0].id));
+  await dialog
+    .getByRole('combobox', { name: 'Document 2 type', exact: true })
+    .selectOption(String(types[1].id));
   await upload(dialog, 'Upload employee document 1', 'employee-document.png');
   await upload(dialog, 'Upload employee document 2', 'employee-document-2.png');
   await b('Review employee').click();
   await dialog.getByText(/Upload employee-photo.png/).waitFor();
+  for (const type of types)
+    await dialog.locator('.hr-review').getByText(type.name, { exact: true }).waitFor();
   const { rowCount } = await db.query('select id from garments_erp.employee where contacts_id=$1', [
     contact.id,
   ]);
@@ -336,6 +387,13 @@ async function employee() {
   const {
     rows: [record],
   } = await db.query('select id from garments_erp.employee where contacts_id=$1', [contact.id]);
+  const {
+    rows: [savedTypes],
+  } = await db.query(
+    'select supporting_document_type_id_1::text as first, supporting_document_type_id_2::text as second from garments_erp.employee where id=$1',
+    [record.id],
+  );
+  assert.deepEqual(savedTypes, { first: String(types[0].id), second: String(types[1].id) });
   await page.getByRole('searchbox', { name: 'Search Employees', exact: true }).fill(candidate);
   await page
     .getByRole('table', { name: 'Employees' })
@@ -791,7 +849,10 @@ const creation = {
 };
 async function viewModalFile(control, saved) {
   const response = page.context().waitForEvent('response', {
-    predicate: (r) => r.url().includes('/storage/v1/object/sign/') && r.ok(),
+    predicate: (r) =>
+      r.url().includes('/storage/v1/object/sign/') &&
+      r.ok() &&
+      decodeURIComponent(new URL(r.url()).pathname).endsWith('/' + saved.object),
   });
   const [tab, file] = await Promise.all([page.waitForEvent('popup'), response, control.click()]);
   assert.ok(decodeURIComponent(new URL(file.url()).pathname).endsWith('/' + saved.object));

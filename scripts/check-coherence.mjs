@@ -1,3 +1,4 @@
+import {employeeDocumentReleaseSchema} from './employee-document-contract.mjs';
 import {transferableReleaseSchema} from './transferable-contract.mjs';
 import {productionReferenceSchema} from './production-reference-contract.mjs';
 import {fabricBatchReleaseSchema,inspectFabricBatch} from './fabric-batch-contract.mjs';
@@ -88,7 +89,7 @@ export function inspect(schema, catalogue, screens=pages){
 }
 if(process.argv[1]===new URL(import.meta.url).pathname){
  const captured=JSON.parse(readFileSync(new URL('../database/schema/live-schema.json',import.meta.url)));
- const schema=editionGroupReleaseSchema(transferableReleaseSchema(fabricPlannerReleaseSchema(checkoutReleaseSchema(productionReferenceSchema(fabricBatchReleaseSchema(employeePhotoReleaseSchema(contactReleaseSchema(captured))))))));
+ const schema=editionGroupReleaseSchema(transferableReleaseSchema(fabricPlannerReleaseSchema(checkoutReleaseSchema(productionReferenceSchema(fabricBatchReleaseSchema(employeePhotoReleaseSchema(employeeDocumentReleaseSchema(contactReleaseSchema(captured)))))))));
  const catalogue=JSON.parse(readFileSync(new URL('../database/catalogue/screen-table-map.json',import.meta.url)));
  const errors=[...inspect(schema,catalogue),...inspectFabricBatch(schema)];
  try{console.log(checkBoundaries());}catch(e){errors.push(e.message)}
