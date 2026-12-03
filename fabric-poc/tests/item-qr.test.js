@@ -20,6 +20,14 @@ test('login return accepts Item entry with screen and rejects foreign origins', 
     assert.equal(accountReturnPath(path), path);
     assert.equal(accountReturnPath('//other.example/fabric.html?qrItem=123'), null);
     assert.equal(accountReturnPath('/fabric.html?qrItem=invalid'), null);
+    for (const unsafe of [
+      '//erp.example.evil.invalid/fabric.html?qrItem=123',
+      '/\\evil.invalid/fabric.html?qrItem=123',
+      'javascript:alert(1)',
+      'https://erp.example/fabric.html?qrItem=123',
+      '/access.html?returnTo=//evil.invalid',
+    ])
+      assert.equal(accountReturnPath(unsafe), null);
   } finally {
     delete globalThis.location;
   }

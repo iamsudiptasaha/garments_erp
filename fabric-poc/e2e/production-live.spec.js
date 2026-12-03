@@ -5,7 +5,6 @@ async function liveWorkspace(
   page,
   {
     rejectMovement = false,
-    boundSession = false,
     rejectSetup = false,
     itemPermissions = { view: true, edit: true, create: true },
     authenticated = true,
@@ -18,13 +17,6 @@ async function liveWorkspace(
 ) {
   const snapshot = productionFixture(),
     calls = [];
-  if (boundSession)
-    snapshot._qr = {
-      bound: true,
-      ready: true,
-      employeeId: '71',
-      employeeLabel: 'Asha Das (EMP-71)',
-    };
   let studioPreferences = {};
   const encode = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
   const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: actor, role: 'authenticated', aal: 'aal2', exp: Math.floor(Date.now() / 1000) + 3600 })}.synthetic`;
@@ -1461,18 +1453,15 @@ test('draft Parts survive removing every Variant and create memberships when Var
   expect(snapshot.variant.some((v) => v.variant_name === 'Discarded')).toBe(false);
 });
 
-test('ordinary ERP navigation honors QR session employee and start restrictions', async ({
+test('ordinary ERP retains production start and existing employee verification', async ({
   page,
 }) => {
-  await liveWorkspace(page, { boundSession: true });
+  await liveWorkspace(page);
   await page.goto('/fabric.html?live=1#productionTaskBoard');
-  await expect(
-    page.getByRole('button', { name: 'Cotton polo · Body LIVE-101', exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: '+ Start production', exact: true })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole('button', { name: '+ Start production', exact: true })).toBeVisible();
   await page.goto('/fabric.html?live=1#productionUpdateTaskStatus');
+  await page
+    .getByLabel('Handed over by', { exact: true })
+    .selectOption({ label: 'Asha Das (EMP-71)' });
   await expect(page.getByLabel('Handed over by', { exact: true })).toHaveValue('Asha Das (EMP-71)');
-  await expect(page.getByLabel('Handed over by', { exact: true })).toHaveAttribute('readonly', '');
 });

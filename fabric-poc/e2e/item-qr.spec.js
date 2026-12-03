@@ -4,7 +4,7 @@ const itemId = '9007199254740993';
 const entry = `/fabric.html?live=1&qrItem=${itemId}`;
 async function qrWorkspace(
   page,
-  { authenticated = true, expired = false, reject = false, denied = false } = {},
+  { authenticated = true, disabled = false, reject = false, denied = false } = {},
 ) {
   const snapshot = productionFixture();
   const actor = '00000000-0000-4000-8000-000000000003';
@@ -23,34 +23,29 @@ async function qrWorkspace(
     },
   };
   if (authenticated)
-    await page.addInitScript(
-      (session) => localStorage.setItem('sb-example-auth-token', JSON.stringify(session)),
-      session,
-    );
-  let stale = expired;
+    await page.addInitScript((session) => {
+      if (!sessionStorage.getItem('fixture-auth-seeded')) {
+        localStorage.setItem('sb-example-auth-token', JSON.stringify(session));
+        sessionStorage.setItem('fixture-auth-seeded', '1');
+      }
+    }, session);
+  let signedOut = false;
   const calls = [];
-  snapshot._qr = {
-    bound: true,
-    ready: true,
-    employeeId: '71',
-    employeeLabel: 'Asha Das (EMP-71)',
-    expiresAt: new Date(Date.now() + 60000).toISOString(),
-  };
   snapshot.item_part.push({ id: '23', item_id: itemId, part_list_id: '24' });
   snapshot.part_list.push({ id: '24', part: 'Sleeve' });
-  await page.route('https://example.invalid/**', async (route) => {
+  await page.context().route('https://example.invalid/**', async (route) => {
     const name = new URL(route.request().url()).pathname.split('/').at(-1);
     const args = route.request().postDataJSON();
     calls.push({ name, args });
     let body = {};
     if (name === 'settings') body = { external: {} };
     else if (name === 'token') {
-      stale = false;
       body = session;
-    } else if (name === 'erp_account_security') body = { enabled: true, ready: true };
+    } else if (name === 'erp_account_security') body = { enabled: !disabled, ready: !disabled };
     else if (name === 'erp_access_snapshot')
       body = {
-        enabled: true,
+        enabled: !disabled,
+        reason: disabled ? 'Employee is inactive' : undefined,
         actor,
         administrator: false,
         permissions: {
@@ -58,7 +53,6 @@ async function qrWorkspace(
           productionItems: { view: !denied },
         },
       };
-    else if (name === 'erp_bind_qr_session') body = { ...snapshot._qr, ready: !stale };
     else if (name === 'erp_item_qr_workspace') {
       expect(args.p_item).toBe(itemId);
       if (denied)
@@ -68,13 +62,13 @@ async function qrWorkspace(
         });
       body = snapshot;
     } else if (name === 'erp_move_production') {
-      if (reject || stale)
+      if (reject || signedOut)
         return route.fulfill({
           status: 403,
           json: {
             code: '42501',
-            message: stale
-              ? 'QR authentication expired. Sign in again for today.'
+            message: signedOut
+              ? 'Active ERP session required'
               : 'Current visit changed. Reload before handing over.',
           },
         });
@@ -85,8 +79,8 @@ async function qrWorkspace(
   return {
     calls,
     snapshot,
-    expire: () => {
-      stale = true;
+    revoke: () => {
+      signedOut = true;
     },
   };
 }
@@ -96,13 +90,12 @@ for (const width of [320, 360, 390, 768, 1440])
     await page.setViewportSize({ width, height: 900 });
     const { calls } = await qrWorkspace(page);
     await page.goto(entry);
-    await expect(page.getByRole('heading', { name: 'LIVE-101', exact: true })).toBeVisible();
     const fit = async () =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
     await fit();
-    await page.getByRole('button', { name: 'View Item', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'View Item', exact: true })).toBeVisible();
     const viewer = page.getByRole('dialog', { name: 'View Item', exact: true });
     await expect(viewer).toBeVisible();
     await expect(viewer.getByRole('link', { name: /qrItem=/ })).toHaveAttribute(
@@ -128,13 +121,9 @@ for (const width of [320, 360, 390, 768, 1440])
         fullPage: true,
       });
     await page.getByRole('button', { name: /Body.*Cutting/ }).click();
-    await expect(page.getByLabel('Handed over by', { exact: true })).toHaveValue(
-      'Asha Das (EMP-71)',
-    );
-    await expect(page.getByLabel('Handed over by', { exact: true })).toHaveAttribute(
-      'readonly',
-      '',
-    );
+    await page
+      .getByLabel('Handed over by', { exact: true })
+      .selectOption({ label: 'Asha Das (EMP-71)' });
     await page.getByLabel('Next stage').selectOption('Printing');
     const inputs = page.locator('.size-entry-grid input');
     await inputs.nth(0).fill('0');
@@ -180,22 +169,41 @@ test('unauthenticated entry preserves Item URL through login', async ({ page }) 
   await expect(page).toHaveURL(new RegExp('qrItem=' + itemId));
   await expect(page.getByRole('heading', { name: 'Choose an Item Part' })).toBeVisible();
 });
-test('daily expiry sends an existing session to fresh password login', async ({ page }) => {
-  await qrWorkspace(page, { expired: true });
-  await page.goto(entry);
-  await expect(page).toHaveURL(/access.html\?fresh=1/);
-  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
-  expect(new URL(page.url()).searchParams.get('returnTo')).toBe(entry);
-});
-test('already-open page rechecks daily validity and unauthorized Items show an error', async ({
+test('ERP session opens the existing Item viewer directly and restores on reload', async ({
   page,
 }) => {
-  const { expire } = await qrWorkspace(page);
+  const { calls } = await qrWorkspace(page);
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await expect(page.getByRole('heading', { name: 'Task Board', exact: true })).toBeVisible();
   await page.goto(entry);
-  await expect(page.getByRole('heading', { name: 'LIVE-101', exact: true })).toBeVisible();
-  expire();
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page).toHaveURL(/access.html\?fresh=1/);
+  await expect(page.getByRole('dialog', { name: 'View Item', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'View Item', exact: true })).toBeVisible();
+  expect(calls.some((call) => call.name === 'token' || call.name === 'erp_bind_qr_session')).toBe(
+    false,
+  );
+});
+test('logout in another ERP tab removes Item access through the shared Auth lifecycle', async ({
+  page,
+}) => {
+  await qrWorkspace(page);
+  await page.goto(entry);
+  await expect(page.getByRole('dialog', { name: 'View Item', exact: true })).toBeVisible();
+  const other = await page.context().newPage();
+  await other.goto('/access.html');
+  await other.getByLabel('Personal account', { exact: true }).click();
+  await other.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/access.html\?returnTo=/);
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'View Item', exact: true })).toHaveCount(0);
+});
+test('inactive employee receives the same ERP activation gate before Item data loads', async ({
+  page,
+}) => {
+  const { calls } = await qrWorkspace(page, { disabled: true });
+  await page.goto(entry);
+  await expect(page.getByRole('heading', { name: 'Account awaiting activation' })).toBeVisible();
+  expect(calls.some((call) => call.name === 'erp_item_qr_workspace')).toBe(false);
 });
 test('insufficient Item permissions do not reveal a Viewer or task form', async ({ page }) => {
   await qrWorkspace(page, { denied: true });
@@ -204,19 +212,22 @@ test('insufficient Item permissions do not reveal a Viewer or task form', async 
   await expect(page.getByRole('button', { name: 'View Item' })).toHaveCount(0);
 });
 
-test('midnight submission fails through the shared form and retains its quantities', async ({
+test('revoked session submission fails through the shared form and retains its quantities', async ({
   page,
 }) => {
-  const { expire } = await qrWorkspace(page);
+  const { revoke } = await qrWorkspace(page);
   await page.goto(entry + '#productionUpdateTaskStatus');
   await page.getByRole('button', { name: /Body.*Cutting/ }).click();
+  await page
+    .getByLabel('Handed over by', { exact: true })
+    .selectOption({ label: 'Asha Das (EMP-71)' });
   const inputs = page.locator('.size-entry-grid input');
   await inputs.nth(0).fill('8');
   await inputs.nth(1).fill('0');
   await page.getByRole('button', { name: 'Hand over to Printing', exact: true }).click();
-  expire();
+  revoke();
   await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('QR authentication expired');
+  await expect(page.getByRole('alert')).toContainText('Active ERP session required');
   await expect(inputs.nth(0)).toHaveValue('8');
 });
 test('invalid Item URL is rejected before loading business records', async ({ page }) => {
@@ -236,6 +247,9 @@ test('background Job refresh invalidates an open handover review without writing
   const { calls, snapshot } = await qrWorkspace(page);
   await page.goto(entry + '#productionUpdateTaskStatus');
   await page.getByRole('button', { name: /Body.*Cutting/ }).click();
+  await page
+    .getByLabel('Handed over by', { exact: true })
+    .selectOption({ label: 'Asha Das (EMP-71)' });
   const inputs = page.locator('.size-entry-grid input');
   await inputs.nth(0).fill('8');
   await inputs.nth(1).fill('0');

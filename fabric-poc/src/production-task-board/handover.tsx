@@ -17,7 +17,6 @@ export function TaskHandover({
   onTask,
   onSubmit,
   readOnly = false,
-  authenticatedEmployee,
 }: {
   task: Task;
   tasks?: Task[];
@@ -25,7 +24,6 @@ export function TaskHandover({
   onTask?: (id: string) => void;
   onSubmit: (task: Task) => void | Promise<void>;
   readOnly?: boolean;
-  authenticatedEmployee?: string;
 }) {
   const stages = task.stageOptions || defaultStages;
   const boundary = stages.indexOf(task.structureLockStage || '');
@@ -41,8 +39,7 @@ export function TaskHandover({
       : destination || stages[stages.indexOf(task.stage) + 1] || '',
   );
   const lockRequired = !task.structureLocked && next === task.structureLockStage;
-  const [selectedEmployee, setEmployee] = useState('');
-  const employee = authenticatedEmployee || selectedEmployee;
+  const [employee, setEmployee] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -136,11 +133,7 @@ export function TaskHandover({
         <div>
           <span className="eyebrow">PRODUCTION · UPDATE TASK STATUS</span>
           <h2>
-            {authenticatedEmployee
-              ? 'Count. Review. Hand over.'
-              : tracked
-                ? 'Count. Select your name. Hand over.'
-                : 'Select your name. Hand over.'}
+            {tracked ? 'Count. Select your name. Hand over.' : 'Select your name. Hand over.'}
           </h2>
           <p>
             {tracked
@@ -291,28 +284,24 @@ export function TaskHandover({
       <div className="operator-step">
         <b>3</b>
         <div>
-          <h3>{authenticatedEmployee ? 'Authenticated employee' : 'Select your name'}</h3>
+          <h3>Select your name</h3>
           <p>Your name will be recorded with this handover.</p>
         </div>
       </div>
       <label className="operator-field">
         Handed over by
-        {authenticatedEmployee ? (
-          <input aria-label="Handed over by" readOnly value={authenticatedEmployee} />
-        ) : (
-          <select
-            aria-label="Handed over by"
-            disabled={readOnly || busy}
-            required
-            value={employee}
-            onChange={(e) => setEmployee(e.target.value)}
-          >
-            <option value="">Select your name…</option>
-            {people.map((p) => (
-              <option key={p.name}>{p.name}</option>
-            ))}
-          </select>
-        )}
+        <select
+          aria-label="Handed over by"
+          disabled={readOnly || busy}
+          required
+          value={employee}
+          onChange={(e) => setEmployee(e.target.value)}
+        >
+          <option value="">Select your name…</option>
+          {people.map((p) => (
+            <option key={p.name}>{p.name}</option>
+          ))}
+        </select>
       </label>
       {error && <p role="alert">{error}</p>}
       <dialog

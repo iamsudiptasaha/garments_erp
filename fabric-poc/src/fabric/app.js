@@ -18,7 +18,7 @@ import {
   useWorkspaceMenu,
 } from '../access/navigation.js';
 import { inventoryCommands, liveInventoryPage } from './inventory-live.js';
-import { ItemQRLanding, ItemQRSessionGate } from '../production-task-board/item-qr.js';
+import { ItemQRLanding, ItemQRRouteGate } from '../production-task-board/item-qr.js';
 import { ProductionItemEditor } from '../production-task-board/item-editor.js';
 import {
   productionCommands,
@@ -1403,7 +1403,6 @@ function App({ live, refreshWorkspaceAccess }) {
           actor,
           key: task,
           mode: 'floor',
-          authenticatedEmployee: data._qr?.bound ? data._qr.employeeLabel : undefined,
           live: !!live,
           liveTasks: live ? productionTasks(data) : undefined,
           onCommit: live ? commitProduction : undefined,
@@ -1422,6 +1421,7 @@ function App({ live, refreshWorkspaceAccess }) {
     if (itemQr)
       return h(ItemQRLanding, {
         itemId: itemQr,
+        actor,
         data,
         can,
         ready: liveReady,
@@ -1681,9 +1681,6 @@ function App({ live, refreshWorkspaceAccess }) {
                                   liveTasks: live ? productionTasks(data) : undefined,
                                   onCommit: live ? commitProduction : undefined,
                                   onImage: live ? production.image : undefined,
-                                  authenticatedEmployee: data._qr?.bound
-                                    ? data._qr.employeeLabel
-                                    : undefined,
                                   onLoadPart: live ? (id) => production.part(data, id) : undefined,
                                   onOpenItem: can('view', 'productionItems')
                                     ? openBoardItem
@@ -1699,7 +1696,7 @@ function App({ live, refreshWorkspaceAccess }) {
                                   onOpenFloor: (url) =>
                                     navigate('productionUpdateTaskStatus', undefined, url),
                                   canEdit: can('edit'),
-                                  canCreate: can('create', 'productionJobs') && !data._qr?.bound,
+                                  canCreate: can('create', 'productionJobs'),
                                   onCreate: (next) => {
                                     if (live || !can('create', 'productionJobs')) return;
                                     save({ ...state, data: next });
@@ -1977,7 +1974,7 @@ createRoot(document.getElementById('fabric-root')).render(
     ? h(WorkspaceGate, {
         render: (live, refreshWorkspaceAccess) =>
           new URLSearchParams(location.search).has('qrItem')
-            ? h(ItemQRSessionGate, null, h(App, { live, refreshWorkspaceAccess }))
+            ? h(ItemQRRouteGate, null, h(App, { live, refreshWorkspaceAccess }))
             : h(App, { live, refreshWorkspaceAccess }),
       })
     : h(App),

@@ -52,10 +52,7 @@ export function AccessApp({ workspaceAccess, page, navigate, refreshWorkspaceAcc
     );
   const showProfile = !embedded && localPage === 'profile';
   const currentUserId = useRef(null);
-  const [freshSignIn, setFreshSignIn] = useState(
-    () => !embedded && new URLSearchParams(location.search).get('fresh') === '1',
-  );
-  const signedInUser = embedded || (!!user && !freshSignIn);
+  const signedInUser = embedded || !!user;
   const tab = adminTabs[embedded ? page : localPage] || 'accounts';
   function selectTab(key) {
     if (embedded) navigate(key);
@@ -155,10 +152,6 @@ export function AccessApp({ workspaceAccess, page, navigate, refreshWorkspaceAcc
       });
       if (error) throw error;
       setPassword('');
-      setFreshSignIn(false);
-      const url = new URL(location.href);
-      url.searchParams.delete('fresh');
-      history.replaceState(null, '', url);
       const checked = await rpc('erp_account_security');
       setSecurity(checked);
       if (checked?.ready && !showProfile) enterWorkspace();

@@ -24,7 +24,7 @@ Start production selects an existing item part and active employee, then calls t
 
 The existing atomic handover migration `20261105173810_production_atomic_employee_handover.sql` supports any later stage and rectification to an earlier job on the actual path. Rectification requires a reason. Every variant/size output must be explicit for a tracked stage: whole non-negative numbers, including zero; unequal totals are accepted. Untracked/pre-production stages submit no quantities. Outputs, destination/current switch, carry-forward and immutable movement snapshot commit together. Source job and expected transition ID reject stale or duplicate handovers, including reopened visits.
 
-The selected active employee provides MVP attribution; the authenticated session supplies the actor and enforces role/MFA authorization. No additional employee password is requested. The same prefilled operator form serves Update Tasks, task-modal movement and the signed-in floor URL (`/fabric.html?floor=1&task=<production-id>#productionUpdateTaskStatus`). Anonymous QR access remains a separate security decision.
+The selected active employee provides MVP attribution; the authenticated session supplies the actor and enforces role/MFA authorization. No additional employee password is requested. The same prefilled operator form serves Update Tasks, task-modal movement and the signed-in floor URL (`/fabric.html?floor=1&task=<production-id>#productionUpdateTaskStatus`). Item QR URLs use this same ERP session and existing verification; unauthenticated scans return through the ERP login. See [Item QR access](../item-qr-access.md).
 
 ## Verification and release
 
