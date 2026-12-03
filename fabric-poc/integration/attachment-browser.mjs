@@ -849,7 +849,10 @@ const creation = {
 };
 async function viewModalFile(control, saved) {
   const response = page.context().waitForEvent('response', {
-    predicate: (r) => r.url().includes('/storage/v1/object/sign/') && r.ok(),
+    predicate: (r) =>
+      r.url().includes('/storage/v1/object/sign/') &&
+      r.ok() &&
+      decodeURIComponent(new URL(r.url()).pathname).endsWith('/' + saved.object),
   });
   const [tab, file] = await Promise.all([page.waitForEvent('popup'), response, control.click()]);
   assert.ok(decodeURIComponent(new URL(file.url()).pathname).endsWith('/' + saved.object));
