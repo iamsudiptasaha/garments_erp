@@ -1,4 +1,5 @@
-import { createElement as h, Fragment, useId } from 'react';
+import { createElement as h, useEffect, useId, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { RecordPageHeading } from '../fabric/record-page.js';
 import { RecordAttachmentField } from '../files/record-attachments.js';
 import { FabricRequirementFields } from '../fabric/requirement-fields.js';
@@ -64,6 +65,8 @@ export function ItemEditorView({
   setVariants,
   selectedVariant,
   setSelectedVariant,
+  selectedPart,
+  setSelectedPart,
   requirements,
   setRequirements,
   checklist,
@@ -79,7 +82,10 @@ export function ItemEditorView({
   onClose,
   discard,
 }) {
-  const variant = variants.find((v) => v.id === selectedVariant);
+  const errorSummary = useRef(null);
+  useEffect(() => {
+    if (error) errorSummary.current?.focus();
+  }, [error]);
   const total = sizes.reduce((sum, s) => sum + Number(s.pieces || 0), 0);
   const empty = variants.filter((v) => !links.some((l) => l.variant_id === v.id));
   const locked = !!data.item.find((item) => item.id === id)?.is_locked;
@@ -118,9 +124,33 @@ export function ItemEditorView({
     ]);
     setSelectedVariant(next.id);
   };
-  function revealInvalid(event) {
-    const card = event.target.closest('details.item-part-card');
-    if (card) card.open = true;
+  function validateAndSubmit(event) {
+    event.preventDefault();
+    // Hidden contexts retain their draft controls and participate in validation.
+    // Reveal only the first invalid context before native focus/reporting runs.
+    const controls = [...event.currentTarget.querySelectorAll('input, select, textarea')];
+    for (const control of controls) {
+      if (control.id.endsWith('-consumption_per_piece_kg') && !control.disabled) {
+        control.setCustomValidity(
+          Number(control.value) > 0 ? '' : 'Enter positive decimal kg per piece.',
+        );
+      }
+    }
+    const invalid = controls.find((control) => !control.validity.valid);
+    if (invalid) {
+      const card = invalid.closest('[data-variant-id]');
+      if (card) {
+        flushSync(() => {
+          setSelectedVariant(card.dataset.variantId);
+          setSelectedPart(card.dataset.partId);
+        });
+        card.open = true;
+      }
+      invalid.focus();
+      invalid.reportValidity();
+      return;
+    }
+    submit(event);
   }
   // View mode is part of the existing Item Editor, not a disabled edit form.
   // It has no save/review/upload controls or mutation handlers.
@@ -184,6 +214,33 @@ export function ItemEditorView({
             ),
           ),
         ),
+        h(
+          'section',
+          { className: 'editor-section' },
+          h('h2', null, 'Variants'),
+          h(
+            'ul',
+            null,
+            variants.map((v) => h('li', { key: v.id }, v.variant_name)),
+          ),
+        ),
+        h(
+          'section',
+          { className: 'editor-section' },
+          h('h2', null, 'Item Parts · shared by every Variant'),
+          h(
+            'ul',
+            null,
+            itemParts.map((p) =>
+              h(
+                'li',
+                { key: p.id },
+                data.part_list.find((type) => type.id === p.part_list_id)?.part || 'Item Part',
+              ),
+            ),
+          ),
+        ),
+        h('h2', null, 'Fabric Configuration'),
         variants.map((v) =>
           h(
             'details',
@@ -291,7 +348,9 @@ export function ItemEditorView({
         ReviewForm,
         {
           review,
-          onSubmit: submit,
+          onSubmit: validateAndSubmit,
+          noValidate: true,
+          onInputCapture: (event) => event.target.setCustomValidity?.(''),
           'aria-label': 'Item editor',
         },
         h(
@@ -299,7 +358,6 @@ export function ItemEditorView({
           {
             className: 'editor-fieldset',
             disabled: review.busy,
-            onInvalidCapture: revealInvalid,
           },
           h('legend', { className: 'item-visually-hidden' }, 'Item structure and requirements'),
           h(
@@ -489,6 +547,63 @@ export function ItemEditorView({
           h(
             'section',
             { className: 'editor-section' },
+            h(
+              'div',
+              { className: 'section-title' },
+              h('h2', null, 'Variants'),
+              h(
+                'button',
+                { type: 'button', onClick: addVariant, disabled: locked },
+                '+ Add Variant',
+              ),
+            ),
+            variants.map((v) =>
+              h(
+                'div',
+                { key: v.id, className: 'part-master-row' },
+                h(Field, {
+                  label: 'Variant name · belongs to this Item',
+                  required: true,
+                  disabled: locked,
+                  value: v.variant_name,
+                  onChange: (value) =>
+                    setVariants(
+                      variants.map((row) =>
+                        row.id === v.id ? { ...row, variant_name: value } : row,
+                      ),
+                    ),
+                }),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    disabled:
+                      locked ||
+                      links.some(
+                        (l) =>
+                          l.variant_id === v.id &&
+                          (usedPart(l) || requirements.some((f) => f.variant_item_id === l.id)),
+                      ),
+                    onClick: () => {
+                      setVariants(variants.filter((row) => row.id !== v.id));
+                      setLinks(links.filter((l) => l.variant_id !== v.id));
+                      if (selectedVariant === v.id)
+                        setSelectedVariant(variants.find((row) => row.id !== v.id)?.id || '');
+                    },
+                  },
+                  'Remove Variant',
+                ),
+              ),
+            ),
+            h(
+              'p',
+              { className: 'fine-note' },
+              'Every Variant automatically shares every Item Part. Remove fabric requirements before removing an unused Variant.',
+            ),
+          ),
+          h(
+            'section',
+            { className: 'editor-section' },
             h('h2', null, 'Item Parts · shared by every Variant'),
             sharedParts.map((link) =>
               h(
@@ -523,6 +638,10 @@ export function ItemEditorView({
                     onClick: () => {
                       setLinks(links.filter((l) => l.item_part_id !== link.item_part_id));
                       setItemParts(itemParts.filter((part) => part.id !== link.item_part_id));
+                      if (selectedPart === link.item_part_id)
+                        setSelectedPart(
+                          itemParts.find((part) => part.id !== link.item_part_id)?.id || '',
+                        );
                     },
                   },
                   'Remove Part',
@@ -537,6 +656,7 @@ export function ItemEditorView({
                 onClick: () => {
                   const partId = crypto.randomUUID();
                   setItemParts([...itemParts, { id: partId, part_list_id: '' }]);
+                  setSelectedPart(partId);
                   setLinks([
                     ...links,
                     ...variants.map((v) => ({
@@ -559,232 +679,145 @@ export function ItemEditorView({
           h(
             'section',
             { className: 'editor-section' },
+            h('h2', null, 'Fabric Configuration'),
             h(
-              'div',
-              { className: 'section-title' },
-              h('h2', null, 'Variants & fabric configuration'),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  onClick: addVariant,
-                  disabled: locked,
-                },
-                '+ Add Variant',
-              ),
+              'p',
+              { className: 'fine-note' },
+              'Select a Variant and shared Item Part to configure their independent fabric requirements. These selectors navigate existing associations; they do not pair records.',
             ),
             h(
               'div',
-              { className: 'variant-workspace' },
-              h(
-                'nav',
-                {
-                  className: 'variant-nav',
-                  'aria-label': 'Item Variants',
-                },
-                variants.map((v) =>
+              { className: 'fabric-fields fabric-context' },
+              h(Field, {
+                label: 'Fabric context · Variant',
+                choices: variants.map((v) => [v.id, v.variant_name || 'Unnamed Variant']),
+                value: selectedVariant,
+                onChange: setSelectedVariant,
+              }),
+              h(Field, {
+                label: 'Fabric context · Item Part',
+                choices: itemParts.map((p) => [
+                  p.id,
+                  data.part_list.find((type) => type.id === p.part_list_id)?.part || 'Choose Part',
+                ]),
+                value: selectedPart,
+                onChange: setSelectedPart,
+              }),
+            ),
+            h(
+              'div',
+              { className: 'part-list' },
+              links.map((link) => {
+                const fabrics = requirements.filter((f) => f.variant_item_id === link.id);
+                const name =
+                  data.part_list.find((p) => p.id === link.part_list_id)?.part || 'Choose Part';
+                return h(
+                  'details',
+                  {
+                    key: link.id,
+                    hidden:
+                      link.variant_id !== selectedVariant || link.item_part_id !== selectedPart,
+                    'data-variant-id': link.variant_id,
+                    'data-part-id': link.item_part_id,
+                    className: 'item-part-card',
+                    open: true,
+                  },
                   h(
-                    'button',
-                    {
-                      key: v.id,
-                      type: 'button',
-                      'aria-pressed': v.id === selectedVariant,
-                      onClick: () => setSelectedVariant(v.id),
-                    },
-                    h('strong', null, v.variant_name || 'Unnamed Variant'),
+                    'summary',
+                    null,
+                    h('strong', null, name),
                     h(
-                      'small',
+                      'span',
                       null,
-                      links.filter((l) => l.variant_id === v.id).length,
-                      ' Item Parts',
-                      !links.some((l) => l.variant_id === v.id) ? ' · Empty' : '',
+                      fabrics.length,
+                      ' Fabric Sub Parts · ',
+                      total,
+                      ' planned pieces',
                     ),
                   ),
-                ),
-                !variants.length && h('p', null, 'Add an Item-specific Variant to begin.'),
-              ),
-              h(
-                'div',
-                { className: 'variant-content' },
-                variant
-                  ? h(
-                      Fragment,
-                      null,
+                  h(
+                    'div',
+                    { className: 'item-part-content' },
+                    h(
+                      'div',
+                      { className: 'part-fabrics' },
                       h(
                         'div',
-                        { className: 'variant-heading' },
-                        h(Field, {
-                          label: 'Variant name · belongs to this Item',
-                          disabled: locked,
-                          required: true,
-                          value: variant.variant_name,
-                          onChange: (value) =>
-                            setVariants(
-                              variants.map((v) =>
-                                v.id === variant.id
-                                  ? {
-                                      ...v,
-                                      variant_name: value,
-                                    }
-                                  : v,
-                              ),
-                            ),
-                        }),
+                        { className: 'section-title' },
+                        h('h3', null, 'Fabric Sub Parts'),
                         h(
                           'button',
                           {
                             type: 'button',
-                            disabled:
-                              locked ||
-                              links.some(
-                                (l) =>
-                                  l.variant_id === variant.id &&
-                                  (usedPart(l) ||
-                                    requirements.some((f) => f.variant_item_id === l.id)),
-                              ),
-                            onClick: () => {
-                              setVariants(variants.filter((v) => v.id !== variant.id));
-                              setLinks(links.filter((l) => l.variant_id !== variant.id));
-                              setSelectedVariant(
-                                variants.find((v) => v.id !== variant.id)?.id || '',
-                              );
-                            },
+                            disabled: locked,
+                            onClick: () =>
+                              setRequirements([
+                                ...requirements,
+                                {
+                                  id: crypto.randomUUID(),
+                                  variant_item_id: link.id,
+                                  fabric_type_id: '',
+                                  sub_part_list_id: null,
+                                  sub_part_name: '',
+                                  lab_dip_id: null,
+                                  consumption_per_piece_kg: '',
+                                  item_part_fabric_status_id: null,
+                                },
+                              ]),
                           },
-                          'Remove Variant',
+                          '+ Add Fabric Sub Part',
                         ),
                       ),
-                      h(
-                        'p',
-                        { className: 'fine-note' },
-                        'Fabric Sub Parts belong to this Variant and shared Item Part. A used Variant cannot be silently removed.',
-                      ),
-                      h(
-                        'div',
-                        { className: 'part-list' },
-                        links
-                          .filter((l) => l.variant_id === variant.id)
-                          .map((link) => {
-                            const fabrics = requirements.filter(
-                              (f) => f.variant_item_id === link.id,
-                            );
-                            const name =
-                              data.part_list.find((p) => p.id === link.part_list_id)?.part ||
-                              'Choose Part';
-                            return h(
-                              'details',
-                              {
-                                key: variant.id + '-' + link.id,
-                                className: 'item-part-card',
-                                open: true,
-                              },
-                              h(
-                                'summary',
-                                null,
-                                h('strong', null, name),
-                                h(
-                                  'span',
-                                  null,
-                                  fabrics.length,
-                                  ' Fabric Sub Parts · ',
-                                  total,
-                                  ' planned pieces',
-                                ),
-                              ),
-                              h(
-                                'div',
-                                { className: 'item-part-content' },
-                                h(
-                                  'div',
-                                  { className: 'part-fabrics' },
-                                  h(
-                                    'div',
-                                    { className: 'section-title' },
-                                    h('h3', null, 'Fabric Sub Parts'),
-                                    h(
-                                      'button',
-                                      {
-                                        type: 'button',
-                                        disabled: locked,
-                                        onClick: () =>
-                                          setRequirements([
-                                            ...requirements,
-                                            {
-                                              id: crypto.randomUUID(),
-                                              variant_item_id: link.id,
-                                              fabric_type_id: '',
-                                              sub_part_list_id: null,
-                                              sub_part_name: '',
-                                              lab_dip_id: null,
-                                              consumption_per_piece_kg: '',
-                                              item_part_fabric_status_id: null,
-                                            },
-                                          ]),
-                                      },
-                                      '+ Add Fabric Sub Part',
-                                    ),
-                                  ),
-                                  fabrics.map((f, i) =>
-                                    h(
-                                      'div',
-                                      {
-                                        className: 'fabric-line requirement-row',
-                                        key: f.id,
-                                      },
-                                      h(
-                                        'span',
-                                        { className: 'requirement-number' },
-                                        String(i + 1).padStart(2, '0'),
-                                      ),
-                                      h(FabricRequirementFields, {
-                                        prefix: 'item-component-' + f.id,
-                                        structureLocked: locked,
-                                        row: f,
-                                        options: fabricOptions,
-                                        onChange: (row) =>
-                                          setRequirements(
-                                            requirements.map((r) => (r.id === f.id ? row : r)),
-                                          ),
-                                      }),
-                                      h(
-                                        'button',
-                                        {
-                                          type: 'button',
-                                          'aria-label': 'Remove Fabric Sub Part ' + (i + 1),
-                                          disabled: locked,
-                                          onClick: () =>
-                                            setRequirements(
-                                              requirements.filter((r) => r.id !== f.id),
-                                            ),
-                                        },
-                                        'Remove',
-                                      ),
-                                    ),
-                                  ),
-                                  !fabrics.length &&
-                                    h(
-                                      'p',
-                                      { className: 'fine-note' },
-                                      'No Fabric Sub Parts. Add materials for this Variant / Item Part when needed.',
-                                    ),
-                                ),
-                              ),
-                            );
+                      fabrics.map((f, i) =>
+                        h(
+                          'div',
+                          {
+                            className: 'fabric-line requirement-row',
+                            key: f.id,
+                          },
+                          h(
+                            'span',
+                            { className: 'requirement-number' },
+                            String(i + 1).padStart(2, '0'),
+                          ),
+                          h(FabricRequirementFields, {
+                            prefix: 'item-component-' + f.id,
+                            structureLocked: locked,
+                            row: f,
+                            options: fabricOptions,
+                            onChange: (row) =>
+                              setRequirements(requirements.map((r) => (r.id === f.id ? row : r))),
                           }),
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              'aria-label': 'Remove Fabric Sub Part ' + (i + 1),
+                              disabled: locked,
+                              onClick: () =>
+                                setRequirements(requirements.filter((r) => r.id !== f.id)),
+                            },
+                            'Remove',
+                          ),
+                        ),
                       ),
-                      !links.some((l) => l.variant_id === variant.id) &&
+                      !fabrics.length &&
                         h(
                           'p',
-                          { className: 'empty-inline' },
-                          'No shared Item Parts yet. Add Parts above; they will appear for every Variant.',
+                          { className: 'fine-note' },
+                          'No Fabric Sub Parts. Add materials for this Variant / Item Part when needed.',
                         ),
-                    )
-                  : h(
-                      'p',
-                      null,
-                      'Select or add a Variant. Shared Part masters remain reusable between Variants.',
                     ),
-              ),
+                  ),
+                );
+              }),
             ),
+            (!selectedVariant || !selectedPart) &&
+              h(
+                'p',
+                { className: 'empty-inline' },
+                'Add or select a Variant and shared Item Part to configure fabrics.',
+              ),
             h(
               'p',
               { className: 'fine-note' },
@@ -819,6 +852,8 @@ export function ItemEditorView({
             'p',
             {
               role: 'alert',
+              tabIndex: -1,
+              ref: errorSummary,
               className: 'form-error',
             },
             error,
