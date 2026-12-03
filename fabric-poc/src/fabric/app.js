@@ -18,6 +18,7 @@ import {
   useWorkspaceMenu,
 } from '../access/navigation.js';
 import { inventoryCommands, liveInventoryPage } from './inventory-live.js';
+import { ItemQRLanding, ItemQRSessionGate } from '../production-task-board/item-qr.js';
 import { ProductionItemEditor } from '../production-task-board/item-editor.js';
 import {
   productionCommands,
@@ -165,6 +166,7 @@ function workspaceRoute() {
     finishedGoodsPage: Object.hasOwn(finishedGoodsPages, finishedGoods) ? finishedGoods : 'sizes',
     floor: location.pathname === '/fabric.html' && params.get('floor') === '1',
     task: params.get('task'),
+    itemQr: params.get('qrItem'),
     plannerProgram: params.get('plannerProgram'),
     contactPurpose: params.get('contactPurpose'),
     contactRecord: params.get('contactRecord'),
@@ -272,7 +274,7 @@ function App({ live, refreshWorkspaceAccess }) {
   const [billingTransport, setBillingTransport] = useState(null);
   const [billingFormalPO, setBillingFormalPO] = useState(null);
   const [
-    { page, finishedGoodsPage, floor, task, plannerProgram, contactPurpose, contactRecord },
+    { page, finishedGoodsPage, floor, task, itemQr, plannerProgram, contactPurpose, contactRecord },
     setRoute,
   ] = useState(workspaceRoute);
   const [workspaceDataStarted, setWorkspaceDataStarted] = useState(
@@ -390,8 +392,8 @@ function App({ live, refreshWorkspaceAccess }) {
     [Boolean(live)],
   );
   const production = useMemo(
-    () => (live ? productionCommands(getAccessClient()) : null),
-    [Boolean(live)],
+    () => (live ? productionCommands(getAccessClient(), { itemId: itemQr }) : null),
+    [Boolean(live), itemQr],
   );
   const inventory = useMemo(
     () => (live ? inventoryCommands(getAccessClient()) : null),
@@ -413,6 +415,16 @@ function App({ live, refreshWorkspaceAccess }) {
     (live.administrator ||
       Object.entries(live.permissions || {}).some(([key, p]) => check(key) && p.view));
   async function loadLive() {
+    if (itemQr) {
+      try {
+        const snapshot = await production.load();
+        setProductionError('');
+        return snapshot;
+      } catch (error) {
+        setProductionError(error.message);
+        throw error;
+      }
+    }
     const [
       fabricResult,
       productionResult,
@@ -502,6 +514,7 @@ function App({ live, refreshWorkspaceAccess }) {
     setLiveError('');
     if (
       live &&
+      !itemQr &&
       !live.administrator &&
       !Object.entries(live.permissions || {}).some(
         ([key, p]) => (connectedPage(key) || key === 'productionJobs') && p.view,
@@ -668,6 +681,7 @@ function App({ live, refreshWorkspaceAccess }) {
         url.pathname = '/fabric.html';
         url.search = live ? '?live=1' : '';
       }
+      url.searchParams.delete('qrItem');
       url.searchParams.delete('floor');
       url.searchParams.delete('task');
       url.searchParams.delete('plannerProgram');
@@ -1389,6 +1403,7 @@ function App({ live, refreshWorkspaceAccess }) {
           actor,
           key: task,
           mode: 'floor',
+          authenticatedEmployee: data._qr?.bound ? data._qr.employeeLabel : undefined,
           live: !!live,
           liveTasks: live ? productionTasks(data) : undefined,
           onCommit: live ? commitProduction : undefined,
@@ -1404,6 +1419,17 @@ function App({ live, refreshWorkspaceAccess }) {
   const administrationPage = live && Object.hasOwn(adminTabs, page);
   const filesPage = page === 'files' || page === 'files-admin';
   function renderWorkspace() {
+    if (itemQr)
+      return h(ItemQRLanding, {
+        itemId: itemQr,
+        data,
+        can,
+        ready: liveReady,
+        error: productionError || liveError,
+        onRetry: refreshLive,
+        onCommit: commitProduction,
+        production,
+      });
     if (page === 'fabricPlanner') {
       return plannerView
         ? h(plannerProgram ? ProgramFabricPlanner : FabricPlanner, {
@@ -1655,6 +1681,9 @@ function App({ live, refreshWorkspaceAccess }) {
                                   liveTasks: live ? productionTasks(data) : undefined,
                                   onCommit: live ? commitProduction : undefined,
                                   onImage: live ? production.image : undefined,
+                                  authenticatedEmployee: data._qr?.bound
+                                    ? data._qr.employeeLabel
+                                    : undefined,
                                   onLoadPart: live ? (id) => production.part(data, id) : undefined,
                                   onOpenItem: can('view', 'productionItems')
                                     ? openBoardItem
@@ -1670,7 +1699,7 @@ function App({ live, refreshWorkspaceAccess }) {
                                   onOpenFloor: (url) =>
                                     navigate('productionUpdateTaskStatus', undefined, url),
                                   canEdit: can('edit'),
-                                  canCreate: can('create', 'productionJobs'),
+                                  canCreate: can('create', 'productionJobs') && !data._qr?.bound,
                                   onCreate: (next) => {
                                     if (live || !can('create', 'productionJobs')) return;
                                     save({ ...state, data: next });
@@ -1813,7 +1842,7 @@ function App({ live, refreshWorkspaceAccess }) {
   }
   const shell = {
     'data-production-documents': documentPage ? '' : undefined,
-    className: `fabric-shell${administrationPage || filesPage ? ' access-workspace' : ''}${sidebarOpen ? '' : ' sidebar-collapsed'}`,
+    className: `${itemQr ? 'item-qr-shell' : 'fabric-shell'}${administrationPage || filesPage ? ' access-workspace' : ''}${sidebarOpen ? '' : ' sidebar-collapsed'}`,
   };
   const main = {
     className: filesPage
@@ -1845,11 +1874,11 @@ function App({ live, refreshWorkspaceAccess }) {
     h(
       'div',
       shell,
-      sidebar,
+      !itemQr && sidebar,
       h(
         'main',
         main,
-        toolbar,
+        !itemQr && toolbar,
         documentPage && live && h(WorkspaceConnectionBanner, { ready: liveReady }),
         h(ProductionDocumentWorkspace, {
           key: live?.actor,
@@ -1942,10 +1971,14 @@ function App({ live, refreshWorkspaceAccess }) {
 createRoot(document.getElementById('fabric-root')).render(
   location.pathname === productionDocumentPath ||
     workspacePathPage(location) ||
+    new URLSearchParams(location.search).has('qrItem') ||
     new URLSearchParams(location.search).get('live') === '1' ||
     (import.meta.env.PROD && import.meta.env.VITE_DATA_MODE === 'supabase')
     ? h(WorkspaceGate, {
-        render: (live, refreshWorkspaceAccess) => h(App, { live, refreshWorkspaceAccess }),
+        render: (live, refreshWorkspaceAccess) =>
+          new URLSearchParams(location.search).has('qrItem')
+            ? h(ItemQRSessionGate, null, h(App, { live, refreshWorkspaceAccess }))
+            : h(App, { live, refreshWorkspaceAccess }),
       })
     : h(App),
 );

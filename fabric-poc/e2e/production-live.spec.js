@@ -5,6 +5,7 @@ async function liveWorkspace(
   page,
   {
     rejectMovement = false,
+    boundSession = false,
     rejectSetup = false,
     itemPermissions = { view: true, edit: true, create: true },
     authenticated = true,
@@ -17,6 +18,13 @@ async function liveWorkspace(
 ) {
   const snapshot = productionFixture(),
     calls = [];
+  if (boundSession)
+    snapshot._qr = {
+      bound: true,
+      ready: true,
+      employeeId: '71',
+      employeeLabel: 'Asha Das (EMP-71)',
+    };
   let studioPreferences = {};
   const encode = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
   const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: actor, role: 'authenticated', aal: 'aal2', exp: Math.floor(Date.now() / 1000) + 3600 })}.synthetic`;
@@ -312,6 +320,7 @@ test('live Update Tasks sends every variant once, including zero, and permits st
   ).toBeDisabled();
   await inputs.nth(1).fill('19');
   await page.getByRole('button', { name: 'Hand over to Stitching', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Handed over', exact: true })).toBeVisible();
   const moves = calls.filter((c) => c.name === 'erp_move_production');
   expect(moves).toHaveLength(1);
@@ -340,6 +349,7 @@ test('failed live handover keeps entered numbers and reports the server error', 
     .getByLabel('Handed over by', { exact: true })
     .selectOption({ label: 'Asha Das (EMP-71)' });
   await page.getByRole('button', { name: 'Hand over to Printing', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Current visit changed');
   await expect(page.getByRole('heading', { name: 'Handed over', exact: true })).toHaveCount(0);
   await expect(inputs.nth(0)).toHaveValue('7');
@@ -444,6 +454,7 @@ test('live floor QR enters directly and shares the authenticated Update Tasks fo
   await expect(submit).toBeDisabled();
   await inputs.nth(1).fill('9');
   await submit.click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Handed over', exact: true })).toBeVisible();
   expect(calls.filter((call) => call.name === 'erp_move_production')).toHaveLength(1);
 });
@@ -1448,4 +1459,20 @@ test('draft Parts survive removing every Variant and create memberships when Var
   expect(inserted.filter((c) => c.table === 'item_part')).toHaveLength(1);
   expect(inserted.filter((c) => c.table === 'variant_item')).toHaveLength(1);
   expect(snapshot.variant.some((v) => v.variant_name === 'Discarded')).toBe(false);
+});
+
+test('ordinary ERP navigation honors QR session employee and start restrictions', async ({
+  page,
+}) => {
+  await liveWorkspace(page, { boundSession: true });
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await expect(
+    page.getByRole('button', { name: 'Cotton polo · Body LIVE-101', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: '+ Start production', exact: true })).toHaveCount(
+    0,
+  );
+  await page.goto('/fabric.html?live=1#productionUpdateTaskStatus');
+  await expect(page.getByLabel('Handed over by', { exact: true })).toHaveValue('Asha Das (EMP-71)');
+  await expect(page.getByLabel('Handed over by', { exact: true })).toHaveAttribute('readonly', '');
 });

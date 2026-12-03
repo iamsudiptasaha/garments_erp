@@ -155,6 +155,7 @@ test('shared modal edits fields and preserves history through one-time handovers
   await expect(page.getByRole('button', { name: /Hand over to/ })).toBeDisabled();
   await fillHandover(page);
   await page.getByRole('button', { name: 'Hand over to Printing', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Handed over', exact: true })).toBeVisible();
   let task = (await state(page)).tasks[0];
   expect(task.stage).toBe('Printing');
@@ -168,6 +169,7 @@ test('shared modal edits fields and preserves history through one-time handovers
   await fillHandover(page, '0');
   await page.getByLabel('Rectification reason').fill('Cut edge needs correction');
   await page.getByRole('button', { name: 'Hand over to Cutting', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   task = (await state(page)).tasks[0];
   expect(task.stage).toBe('Cutting');
   expect(task.attempts).toHaveLength(5);
@@ -294,6 +296,7 @@ test('Task Board modal allows verified stage skips and shared item checklist edi
   expect((await state(page)).tasks[0].stage).toBe(data.tasks[0].stage);
   await fillHandover(page);
   await page.getByRole('button', { name: 'Hand over to Stitching', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   data = await state(page);
   expect(data.tasks[0].stage).toBe('Stitching');
   expect(data.tasks[0].attempts).toHaveLength(5);
@@ -313,6 +316,7 @@ test('operator page and QR share prefilled fields and require every variant', as
   await expect(page.getByRole('button', { name: /Hand over to/ })).toBeDisabled();
   await inputs.nth(7).fill('999');
   await page.getByRole('button', { name: /Hand over to/ }).click();
+  await page.getByRole('button', { name: 'Confirm handover', exact: true }).click();
   expect((await state(page)).tasks[0].handovers).toHaveLength(1);
   await expect(page.getByRole('button', { name: /Hand over to/ })).toHaveCount(0);
   await page.goto('/production-prototype.html?screen=qr&task=production-1');

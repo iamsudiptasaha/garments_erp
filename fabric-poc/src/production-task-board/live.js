@@ -264,7 +264,7 @@ export function mergeProductionSnapshot(base, snapshot) {
   }
   return merged;
 }
-export function productionCommands(client) {
+export function productionCommands(client, { itemId } = {}) {
   async function rpc(name, args = {}) {
     const { data, error } = await client.rpc(name, args);
     if (error) throw Object.assign(Error(error.message), { code: error.code });
@@ -282,7 +282,8 @@ export function productionCommands(client) {
     }
     return data;
   }
-  const load = () => rpc('erp_production_workspace');
+  const load = () =>
+    itemId ? rpc('erp_item_qr_workspace', { p_item: itemId }) : rpc('erp_production_workspace');
   return {
     load,
     async part(data, id) {
@@ -337,6 +338,8 @@ export function productionCommands(client) {
       if (!record)
         throw Error('Production has not started. Use Start production for this Item Part.');
       const handover = after.handovers?.at(-1);
+      if (handover && handover.visit !== before.visitId)
+        throw Error('Current visit changed. Reload before handing over.');
       if (handover && handover.visit === before.visitId) {
         const target = data.stage.find((s) => s.name === handover.destination);
         const source = data.stage.find((s) => s.name === before.stage);
@@ -353,7 +356,7 @@ export function productionCommands(client) {
             ...(rectify
               ? { to_job_id: targetJob?.id, reason: after.rectifyReason || '' }
               : { to_stage_id: target.id }),
-            verified_by: employee?.id,
+            verified_by: data._qr?.bound ? data._qr.employeeId : employee?.id,
             expected_transition_id: before.visitId,
             ...(handover.confirmStructureLock
               ? {

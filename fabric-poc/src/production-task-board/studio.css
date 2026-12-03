@@ -3022,3 +3022,96 @@ a {
   white-space: normal;
   margin-top: 3px;
 }
+
+/* Shared floor/portal handover, including narrow Item-scoped entry. */
+.item-part-picker {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.item-part-picker button {
+  min-height: 48px;
+  white-space: normal;
+  text-align: start;
+}
+.operator-page {
+  min-width: 0;
+  container: operator / inline-size;
+}
+.operator-page-main,
+.handover-form,
+.variant-entry,
+.operator-context > div {
+  min-width: 0;
+}
+.operator-field input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  font: inherit;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.operator-field input[readonly] {
+  background: #edf5fd;
+}
+.handover-review-quantities {
+  max-height: 40dvh;
+  overflow: auto;
+}
+.handover-form button,
+.item-part-picker button {
+  min-height: 48px;
+}
+@container operator (max-width: 600px) {
+  .operator-context {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .size-entry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .operator-submit {
+    flex-wrap: wrap;
+  }
+  .operator-submit button {
+    width: 100%;
+    white-space: normal;
+  }
+  .operator-step {
+    flex-wrap: wrap;
+  }
+  .operator-step > span {
+    margin-left: 0;
+  }
+  .operator-intro h2 {
+    overflow-wrap: break-word;
+  }
+  .variant-entry header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .size-entry-grid input,
+  .operator-field select,
+  .operator-field textarea {
+    min-height: 48px;
+    font-size: 16px;
+  }
+}
+
+.operator-page > button {
+  min-height: 48px;
+  margin: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+}
+
+.handover-form input:disabled,
+.handover-form select:disabled,
+.handover-form textarea:disabled {
+  background: #edf5fd;
+  cursor: not-allowed;
+}

@@ -154,3 +154,7 @@ Run `npm --prefix fabric-poc run build` and `npm --prefix fabric-poc run e2e` fo
 ## Challan audit
 
 Challans and Worker Bills are sibling pages under Production. The workspace uses the established shell, shared Overview tables, FabricSheet, form groups, tables and dialogs. The worker bill editor selects the challan line it bills against. [Production documents](../fabric-poc/production-challan.html)
+
+## Item QR entry
+
+Item links use the separate `qrItem` parameter. The minimal landing page reuses the existing Item Viewer and shared Update Tasks/handover components; it introduces no parallel mobile form. The approved QR session binding applies daily IST authentication and account employee attribution to every handover in that session. See [Item QR access](item-qr-access.md). Shared handovers use Review → Confirm, retain all Variant/size quantities on Back and failure, and keep production-start actions unavailable in QR-bound sessions.
