@@ -320,6 +320,16 @@ test('real git changesets enforce reporting docs for create, SQL edit, deletion 
     assert.notEqual(run(base).status, 0);
     put('supabase/config.toml', '[functions.reporting]\nverify_jwt = false\n');
     put('supabase/functions/deployments.json', JSON.stringify({ reporting: manifest.reporting }));
+    put(
+      'supabase/migrations/20000101000002_drop.sql',
+      'drop function public.get_lab_dip_report();',
+    );
+    put(cataloguePath, doc + '\nUpdated SQL lifecycle documentation.\n');
+    assert.notEqual(
+      run(base).status,
+      0,
+      'A historical CREATE cannot disguise an active RPC that was later dropped',
+    );
     put(registryPath, '{}');
     assert.notEqual(run(base).status, 0);
     put(cataloguePath, doc.replace('\nActive\n', '\nRetired\n'));

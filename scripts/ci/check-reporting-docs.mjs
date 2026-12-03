@@ -210,15 +210,27 @@ export function check(base = process.env.REPORTING_DIFF_BASE) {
   // Ensure every active registered RPC has a repository-controlled definition.
   const migrations = readdirSync('supabase/migrations')
     .filter((p) => p.endsWith('.sql'))
+    .sort()
     .map((p) => readFileSync(`supabase/migrations/${p}`, 'utf8'))
     .join('\n');
-  for (const report of Object.values(registry))
-    if (
-      !new RegExp(`create\\s+or\\s+replace\\s+function\\s+public\\.${report.rpc}\\s*\\(`, 'i').test(
-        migrations,
-      )
-    )
-      throw Error(`Missing reporting SQL definition: ${report.rpc}`);
+  for (const report of Object.values(registry)) {
+    const definitions = [
+      ...migrations.matchAll(
+        new RegExp(
+          `create\\s+(?:or\\s+replace\\s+)?function\\s+public\\.${report.rpc}\\s*\\(`,
+          'gi',
+        ),
+      ),
+    ];
+    const removals = [
+      ...migrations.matchAll(
+        new RegExp(`drop\\s+function\\s+(?:if\\s+exists\\s+)?public\\.${report.rpc}\\s*\\(`, 'gi'),
+      ),
+    ];
+    const definition = definitions.at(-1)?.index ?? -1;
+    if (definition < 0 || (removals.at(-1)?.index ?? -1) > definition)
+      throw Error(`Missing active reporting SQL definition: ${report.rpc}`);
+  }
   console.log('Reporting catalogue, registry, SQL contracts and changeset maintenance passed.');
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) check();

@@ -1,6 +1,6 @@
 # Reporting API catalogue
 
-Reporting and extraction endpoints only. Add reports to the predefined gateway registry; SQL stays read-only. All examples use synthetic data and credential placeholders. The existing shared token is retained and must be URL-encoded when substituted. Treat the full URL as a credential; restrict spreadsheet sharing.
+Reporting and extraction endpoints only. CI verifies active registrations against migration definitions, including later function removals. Add reports to the predefined gateway registry; SQL stays read-only. All examples use synthetic data and credential placeholders. The existing shared token is retained and must be URL-encoded when substituted. Treat the full URL as a credential; restrict spreadsheet sharing.
 
 ## lab_dip — Lab Dip
 
