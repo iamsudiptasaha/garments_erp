@@ -132,7 +132,9 @@ begin
  where p.item_id=owner and (not s.track_pieces or s.pp_stage)
  and not exists(select 1 from garments_erp.variant_item_per_job vj where vj.job_id=j.id and vj.variant_item_id=vi.id);
 end $$;
-create or replace function garments_erp.check_item_variant_ownership() returns trigger language plpgsql set search_path='' as $$
+-- Deferred triggers also run at commit after a service-role Files request has
+-- left its privileged RPC. Keep private membership helpers behind this trigger.
+create or replace function garments_erp.check_item_variant_ownership() returns trigger language plpgsql security definer set search_path='' as $$
 declare owner bigint;
 begin
  foreach owner in array coalesce(garments_erp.item_structure_owners(tg_table_name,to_jsonb(old),to_jsonb(new)),array[]::bigint[]) loop
@@ -141,6 +143,9 @@ begin
  return null;
 end $$;
 -- Safe draft-only expansion preserves every existing association identity.
+-- This existing deferred checker also reads the private ownership graph at
+-- service-role commit, after the enclosing editor/Files RPC has returned.
+alter function garments_erp.check_lab_dip_traceability() security definer;
 do $$ declare owner bigint;begin
  for owner in select id from garments_erp.item order by id loop perform garments_erp.sync_item_variant_membership(owner);end loop;
 end $$;

@@ -21,6 +21,15 @@ set constraints all deferred;
 select pg_temp.ok((select count(*)=4 from garments_erp.variant_item vi join garments_erp.item_part p on p.id=vi.item_part_id where p.item_id=986001),'complete Cartesian membership generated without manual pairing');
 select pg_temp.denied('insert into garments_erp.variant_item(item_part_id,variant_id) values(986001,986003);set constraints all immediate','same Item');
 select pg_temp.denied('insert into garments_erp.item_part(item_id,part_list_id) values(986001,986001);set constraints all immediate','item_part_unique_type');
+-- Files service commits as service_role: deferred membership must retain its
+-- internal privileges without exposing either helper directly to that role.
+set local role service_role;
+update garments_erp.variant set variant_name='Other renamed' where id=986003;
+set constraints all immediate;
+reset role;
+set constraints all deferred;
+select pg_temp.ok(not has_function_privilege('service_role','garments_erp.item_structure_owners(text,jsonb,jsonb)','execute'),'ownership helper remains private to service role');
+select pg_temp.ok(not has_function_privilege('service_role','garments_erp.sync_item_variant_membership(bigint)','execute'),'membership helper remains private to service role');
 insert into garments_erp.fabric_type(id,name) values(986001,'Shared cotton');
 insert into garments_erp.sub_part_list(id,part) overriding system value values(986001,'Body'),(986002,'Trim');
 insert into garments_erp.item_part_fabric(variant_item_id,fabric_type_id,consumption_per_piece_kg,sub_part_list_id,sub_part_name)
