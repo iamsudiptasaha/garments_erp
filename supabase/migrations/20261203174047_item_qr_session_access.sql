@@ -20,7 +20,7 @@ create function garments_access.qr_session_status() returns jsonb
 language sql stable security definer set search_path='' as $$
  select jsonb_build_object('bound',exists(select 1 from garments_access.qr_session q where q.session_id::text=auth.jwt()->>'session_id'),
  'ready',garments_access.session_ready() and garments_access.qr_session_valid(),
- 'employeeId',u.employee_id::text,'employeeLabel',c.company_name||' ('||e.employee_code||')',
+ 'employeeId',u.employee_id::text,'employeeLabel',coalesce(nullif(btrim(c.company_name),''),'Employee')||' ('||e.employee_code||')',
  'expiresAt',((clock_timestamp() at time zone 'Asia/Kolkata')::date+1)::timestamp at time zone 'Asia/Kolkata')
  from garments_access.app_user u join garments_erp.employee_with_status e on e.id=u.employee_id and e.is_active
  join garments_erp.contacts c on c.id=e.contacts_id where u.user_id=auth.uid() and u.is_active

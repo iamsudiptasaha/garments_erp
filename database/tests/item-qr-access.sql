@@ -11,12 +11,14 @@ insert into garments_erp.stage(id,name,abbr,sort_order,stage_type_id,track_piece
 insert into garments_erp.item(id,style_code) values(986001,'QR Item'),(986002,'Unrelated Item');
 insert into garments_erp.part_list(id,part) values(986001,'QR body'),(986002,'QR sleeve');
 insert into garments_erp.item_part(id,item_id,part_list_id) values(986001,986001,986001),(986002,986001,986002);
+update garments_erp.contacts set company_name=null where id=900001;
 create temporary table qr_test_state(payload jsonb);
 grant all on qr_test_state to authenticated;
 set local role authenticated;
 insert into qr_test_state select public.erp_move_production('{"action":"start","item_part_id":"986001","to_stage_id":"986001","verified_by":"900002"}',null);
 select pg_temp.check_ok((public.erp_bind_qr_session()->>'ready')::boolean,'same-day ERP authentication satisfies QR');
 select pg_temp.check_ok((public.erp_bind_qr_session()->>'employeeId')='900001','employee resolves from account');
+select pg_temp.check_ok((public.erp_bind_qr_session()->>'employeeLabel')='Employee (SCE/90001)','nullable Contact name still identifies the mapped employee by code');
 select pg_temp.check_ok(((public.erp_bind_qr_session()->>'expiresAt')::timestamptz at time zone 'Asia/Kolkata')::time='00:00:00'::time,'expiry is midnight IST, not 24 hours from login');
 select pg_temp.check_ok(not has_table_privilege('authenticated','garments_access.qr_session','delete'),'cannot remove mode binding');
 select pg_temp.check_ok(not has_function_privilege('anon','public.erp_bind_qr_session()','execute'),'anonymous registration denied');
