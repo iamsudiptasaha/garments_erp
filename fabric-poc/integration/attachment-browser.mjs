@@ -1564,6 +1564,9 @@ async function fabricPlannerWorkflow() {
       .first()
       .click();
     await dialog
+      .getByLabel('Fabric context · Item Part', { exact: true })
+      .selectOption({ label: 'Planner sleeve' });
+    await dialog
       .locator(`[id="item-component-${requirement.id}-consumption_per_piece_kg"]`)
       .fill(consumption);
     await dialog
