@@ -3108,3 +3108,10 @@ a {
   background: white;
   color: var(--ink);
 }
+
+.handover-form input:disabled,
+.handover-form select:disabled,
+.handover-form textarea:disabled {
+  background: #edf5fd;
+  cursor: not-allowed;
+}

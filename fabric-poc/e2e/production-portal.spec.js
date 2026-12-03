@@ -107,10 +107,10 @@ test('existing Production permissions govern new portal screens and block handov
   }, initialAccess());
   await page.goto('/fabric.html#productionUpdateTaskStatus');
   await page.reload();
-  for (const input of await page.locator('.size-entry-grid input').all()) await input.fill('5');
-  await page
-    .getByLabel('Handed over by', { exact: true })
-    .selectOption({ label: 'Workspace owner' });
+  for (const input of await page.locator('.size-entry-grid input').all())
+    await expect(input).toBeDisabled();
+  await expect(page.getByLabel('Handed over by', { exact: true })).toBeDisabled();
+  await expect(page.getByLabel('Next stage', { exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Hand over to/ })).toBeDisabled();
   expect(
     await page.evaluate(() => localStorage.getItem('garments-fabric-workspace-v1')),

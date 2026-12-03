@@ -86,6 +86,53 @@ try {
   );
   assert.equal(ok(await user.rpc('erp_account_security'), 'AAL2 security').ready, true);
   ok(await user.rpc('erp_admin_snapshot'), 'MFA administrator read');
+  const qr = ok(await user.rpc('erp_bind_qr_session'), 'Bind real password/TOTP session');
+  assert.equal(qr.ready, true);
+  assert.equal(qr.employeeId, '900003');
+  assert.equal(ok(await user.rpc('erp_bind_qr_session'), 'Repeated same-day scan').ready, true);
+  const qrSession = ok(await user.auth.getSession(), 'Original QR session').session;
+  const qrSessionId = JSON.parse(
+    Buffer.from(qrSession.access_token.split('.')[1], 'base64url'),
+  ).session_id;
+  const originalSignIn = (
+    await db.query('select created_at from auth.sessions where id=$1', [qrSessionId])
+  ).rows[0].created_at;
+  // Simulate crossing midnight by aging only the trusted original sign-in date.
+  await db.query(
+    "update auth.sessions set created_at=((clock_timestamp() at time zone 'Asia/Kolkata')::date-1)::timestamp at time zone 'Asia/Kolkata' where id=$1 and user_id=$2",
+    [qrSessionId, uid],
+  );
+  const refreshedQR = ok(await user.auth.refreshSession(), 'Actual GoTrue token refresh').session;
+  assert.equal(
+    JSON.parse(Buffer.from(refreshedQR.access_token.split('.')[1], 'base64url')).session_id,
+    qrSessionId,
+  );
+  assert.equal(
+    ok(await user.rpc('erp_bind_qr_session'), 'Expired refreshed QR session').ready,
+    false,
+  );
+  assert.equal(
+    ok(await user.rpc('erp_account_security'), 'Ordinary session policy unchanged').ready,
+    true,
+  );
+  assert.equal((await user.rpc('erp_production_workspace')).error?.code, '42501');
+  assert.equal(
+    (
+      await user.rpc('erp_move_production', {
+        p_payload: { action: 'advance', production_id: '-1' },
+        p_proof: null,
+      })
+    ).error?.code,
+    '42501',
+  );
+  // Restore fixture time so the remaining independent Auth/Storage checks retain their setup.
+  await db.query('update auth.sessions set created_at=$1 where id=$2', [
+    originalSignIn,
+    qrSessionId,
+  ]);
+  console.log(
+    'PASS real password/TOTP session binding, repeated scans, actual token refresh preserving session identity, IST expiry and direct shared production RPC denial',
+  );
   const bytes = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jB9kAAAAASUVORK5CYII=',
     'base64',
@@ -747,45 +794,6 @@ try {
       'PASS Employee registration, cancellation, delayed Auth rejection, correction, interrupted provisioning, concurrent retries, resend/expiry, email OTP and atomic retry, password setup/recovery, TOTP, RBAC and revocation',
     );
   }
-  const qr = ok(await user.rpc('erp_bind_qr_session'), 'Bind real password/TOTP session');
-  assert.equal(qr.ready, true);
-  assert.equal(qr.employeeId, '900003');
-  assert.equal(ok(await user.rpc('erp_bind_qr_session'), 'Repeated same-day scan').ready, true);
-  const qrSession = ok(await user.auth.getSession(), 'Original QR session').session;
-  const qrSessionId = JSON.parse(
-    Buffer.from(qrSession.access_token.split('.')[1], 'base64url'),
-  ).session_id;
-  // Simulate crossing midnight by aging only the trusted original sign-in date.
-  await db.query(
-    "update auth.sessions set created_at=((clock_timestamp() at time zone 'Asia/Kolkata')::date-1)::timestamp at time zone 'Asia/Kolkata' where id=$1 and user_id=$2",
-    [qrSessionId, uid],
-  );
-  const refreshedQR = ok(await user.auth.refreshSession(), 'Actual GoTrue token refresh').session;
-  assert.equal(
-    JSON.parse(Buffer.from(refreshedQR.access_token.split('.')[1], 'base64url')).session_id,
-    qrSessionId,
-  );
-  assert.equal(
-    ok(await user.rpc('erp_bind_qr_session'), 'Expired refreshed QR session').ready,
-    false,
-  );
-  assert.equal(
-    ok(await user.rpc('erp_account_security'), 'Ordinary session policy unchanged').ready,
-    true,
-  );
-  assert.equal((await user.rpc('erp_production_workspace')).error?.code, '42501');
-  assert.equal(
-    (
-      await user.rpc('erp_move_production', {
-        p_payload: { action: 'advance', production_id: '-1' },
-        p_proof: null,
-      })
-    ).error?.code,
-    '42501',
-  );
-  console.log(
-    'PASS real password/TOTP session binding, repeated scans, actual token refresh preserving session identity, IST expiry and direct shared production RPC denial',
-  );
   await db.query('delete from auth.sessions where user_id=$1', [uid]);
   assert.equal(ok(await user.rpc('erp_account_security'), 'Revoked session check').ready, false);
   assert.ok(

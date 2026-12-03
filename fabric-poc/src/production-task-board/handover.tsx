@@ -207,7 +207,7 @@ export function TaskHandover({
                       required
                       placeholder="—"
                       value={row.output}
-                      disabled={busy}
+                      disabled={readOnly || busy}
                       onInvalid={() =>
                         setError(
                           `Enter a whole, non-negative quantity for ${variant} · ${row.size}.`,
@@ -240,6 +240,7 @@ export function TaskHandover({
         Next stage
         <select
           aria-label="Next stage"
+          disabled={readOnly || busy}
           required
           value={next}
           onChange={(e) => setNext(e.target.value)}
@@ -261,6 +262,7 @@ export function TaskHandover({
           Why return to this stage?
           <textarea
             aria-label="Rectification reason"
+            disabled={readOnly || busy}
             required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -281,6 +283,7 @@ export function TaskHandover({
         ) : (
           <select
             aria-label="Handed over by"
+            disabled={readOnly || busy}
             required
             value={employee}
             onChange={(e) => setEmployee(e.target.value)}

@@ -92,7 +92,7 @@ end $patch$;
 -- Read only the selected Item and its production graph. Lookup masters remain shared.
 create function garments_erp.item_qr_workspace(p_item bigint) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare result jsonb:='{}'; t text; predicate text; rows jsonb; bound boolean;
+declare result jsonb:='{}'::jsonb; t text; predicate text; rows jsonb; bound boolean;
 begin
  bound:=exists(select 1 from garments_access.qr_session q where q.session_id::text=auth.jwt()->>'session_id');
  if not bound or not garments_access.qr_session_valid() or not garments_access.session_ready() then
@@ -100,8 +100,8 @@ begin
  if not garments_access.has_screen_permission('productionJobs','view') and not garments_access.has_screen_permission('productionItems','view') then
   raise exception 'Item access required' using errcode='42501';end if;
  if not exists(select 1 from garments_erp.item where id=p_item) then raise exception 'Item unavailable' using errcode='P0002';end if;
- foreach t in array array['item','item_part','variant','variant_item','item_size_list','item_cut_ratio','production_checklist','item_part_fabric',
- 'production','job','job_item_status_list','variant_item_per_job','stage_pieces','part_list','size_list','stage','stage_type','item_status_list','brand_list','product_type_list','gender','flags_list','job_worker','fabric_type','sub_part_list','item_part_fabric_status','lab_dip','color_map','color_map_by_brand'] loop
+ for t in select unnest(array['item','item_part','variant','variant_item','item_size_list','item_cut_ratio','production_checklist','item_part_fabric',
+ 'production','job','job_item_status_list','variant_item_per_job','stage_pieces','part_list','size_list','stage','stage_type','item_status_list','brand_list','product_type_list','gender','flags_list','job_worker','fabric_type','sub_part_list','item_part_fabric_status','lab_dip','color_map','color_map_by_brand']) loop
   predicate:=case
    when t='item' then 'x.id=$1'
    when t in ('item_part','variant','item_size_list','production_checklist') then 'x.item_id=$1'
