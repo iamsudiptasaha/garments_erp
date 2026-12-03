@@ -150,6 +150,7 @@ for (const [route, title, singular] of [
   ['employeeBloodGroups', 'Blood groups', 'blood group'],
   ['employeeEmploymentTypes', 'Employment types', 'employment type'],
   ['employeeGender', 'Gender', 'gender'],
+  ['employeeDocumentTypes', 'Supporting Document Types', 'supporting document type'],
 ]) {
   test(title + ' uses the shared Overview, Sheet and review workflow', async ({ page }) => {
     test.skip(!!process.env.E2E_BASE_URL, 'Local preview only');
@@ -222,5 +223,74 @@ for (const [route, title, singular] of [
     );
     await expect(dialog).toHaveCount(0);
     await expect(add).toHaveCount(0);
+  });
+}
+
+for (const width of [1440, 390]) {
+  test(`Add Employee document types persist exact IDs and review names at ${width}px`, async ({
+    page,
+  }) => {
+    test.skip(!!process.env.E2E_BASE_URL, 'Local preview only');
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/fabric.html#employees');
+    await page.getByRole('button', { name: '+ Add employee', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+    await page.evaluate(() => {
+      // Fixture values are preview-only; live options are read from the guarded snapshot.
+      const snapshot = {
+        records: [],
+        supporting_document_type: [
+          { id: '9007199254740993', name: 'Identity proof' },
+          { id: '52', name: 'Address proof' },
+        ],
+        contact_purpose: [{ id: 'employee', type: 'Employee' }],
+        gender: [],
+        blood_group: [],
+        type_of_employment: [],
+      };
+      localStorage.setItem('garments-hr-preview-v2', JSON.stringify(snapshot));
+    });
+    await page.reload();
+    await page.getByRole('button', { name: '+ Add employee', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Contact links', exact: true }).click();
+    await dialog.getByRole('combobox', { name: 'Employee contact', exact: true }).click();
+    await dialog.getByRole('option').first().click();
+    await dialog.getByRole('button', { name: 'Documents', exact: true }).click();
+    await expect(dialog.getByLabel('Document 1 title', { exact: true })).toHaveCount(0);
+    const first = dialog.getByRole('combobox', { name: 'Document 1 type', exact: true });
+    const second = dialog.getByRole('combobox', { name: 'Document 2 type', exact: true });
+    await expect(first).toHaveValue('');
+    for (const select of [first, second])
+      await expect(select.locator('option')).toHaveText([
+        'Not set',
+        'Identity proof',
+        'Address proof',
+      ]);
+    await first.focus();
+    await expect(first).toBeFocused();
+    await first.selectOption('9007199254740993');
+    await first.press('Tab');
+    await expect(second).toBeFocused();
+    await expect(first).toHaveValue('9007199254740993');
+    await second.selectOption('52');
+    await dialog.getByRole('button', { name: 'Review employee', exact: true }).click();
+    await expect(
+      dialog.locator('.hr-review').getByText('Identity proof', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      dialog.locator('.hr-review').getByText('Address proof', { exact: true }),
+    ).toBeVisible();
+    await dialog.getByRole('button', { name: 'Back to edit', exact: true }).click();
+    await expect(first).toHaveValue('9007199254740993');
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await dialog.getByRole('button', { name: 'Review employee', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Confirm & save employee', exact: true }).click();
+    const saved = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('garments-hr-preview-v2')).records[0].employee,
+    );
+    expect(saved.supporting_document_type_id_1).toBe('9007199254740993');
+    expect(saved.supporting_document_type_id_2).toBe('52');
+    expect(saved.supporting_document_1_title).toBeUndefined();
   });
 }

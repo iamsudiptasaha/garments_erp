@@ -35,7 +35,7 @@ const definitions={
  materialIssues:{write:['raw_material_check_out'],read:[...stockChain,'employee','check_out_type','item','item_part','part_list']},
  materialStock:{report:stockChain},materialMovements:{report:[...stockChain,'employee','check_out_type','item','item_part','part_list']},
  materialContacts:{write:['contacts'],read:['contact_items','contact_extra']},contactPeople:{write:['contact_items'],read:['contacts']},contactDetails:{write:['contact_extra'],read:['contacts']},contactBankAccounts:{write:['contact_bank_account'],read:['contacts','bank_account_type','attachments']},contactCategories:{write:['contact_purpose']},bankAccountTypes:{write:['bank_account_type']},materialCategories:{write:['category_list']},materialUnits:{write:['unit_of_measure']},materialIssueTypes:{write:['check_out_type']},
- employees:{write:['employee','gender','blood_group','type_of_employment'],read:['contacts','contact_purpose','attachments','contact_items']},
+ employees:{write:['employee','gender','blood_group','type_of_employment','supporting_document_type'],read:['contacts','contact_purpose','attachments','contact_items']},
  adminAccess:{write:['garments_access.app_user','garments_access.app_user_role'],read:['employee','contacts','garments_access.app_role']},
  adminRoles:{write:['garments_access.app_role','garments_access.app_role_resource_permission'],read:['garments_access.app_resource','garments_access.app_resource_table','garments_access.app_db_table','garments_access.app_user','garments_access.app_user_role']},
  adminAudit:{report:['garments_access.app_activity_log','garments_access.app_user','employee','contacts','garments_access.app_resource']}

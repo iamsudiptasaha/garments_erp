@@ -38,6 +38,10 @@ export function EmployeeEditor({
     ),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const fields = employeeFields.filter(([key]) =>
+    record ? !key.startsWith('supporting_document_type_id_') : !key.endsWith('_title'),
+  );
+  const documentTypes = snapshot.supporting_document_type;
   const fileClient = live ? getAccessClient() : null;
   const attachments = useRecordAttachments(fileClient);
   const attachmentPlan = useRef(null);
@@ -63,7 +67,8 @@ export function EmployeeEditor({
     setReview(false);
   }
   function field(obj, key, label, type = 'text', set) {
-    const options = snapshot[type];
+    const documentType = type === 'supporting_document_type';
+    const options = documentType ? documentTypes || [] : snapshot[type];
     return h(
       'label',
       { key },
@@ -73,10 +78,15 @@ export function EmployeeEditor({
             'select',
             {
               value: obj[key] || '',
-              disabled: !canEdit || busy,
+              disabled: !canEdit || busy || (documentType && !documentTypes),
+              name: key,
               onChange: (e) => set(e.target.value || null),
             },
             h('option', { value: '' }, 'Not set'),
+            documentType &&
+              obj[key] &&
+              !options.some((o) => o.id === obj[key]) &&
+              h('option', { value: obj[key], disabled: true }, 'Unavailable document type'),
             options.map((o) => h('option', { key: o.id, value: o.id }, o.name || o.type)),
           )
         : h(type === 'textarea' ? 'textarea' : 'input', {
@@ -205,7 +215,7 @@ export function EmployeeEditor({
                   ?.company_name || 'Not set',
               ],
               ...(tab !== 'status'
-                ? employeeFields.map(([key, label, type]) => [
+                ? fields.map(([key, label, type]) => [
                     label,
                     snapshot[type]?.find((option) => option.id === draft.employee[key])?.name ??
                       snapshot[type]?.find((option) => option.id === draft.employee[key])?.type ??
@@ -283,7 +293,7 @@ export function EmployeeEditor({
               null,
               groupFields(
                 draft.employee,
-                employeeFields.filter(([k]) => !k.startsWith('supporting_')),
+                fields.filter(([k]) => !k.startsWith('supporting_')),
                 (k, v) => change((d) => ({ ...d, employee: { ...d.employee, [k]: v } })),
               ),
               live &&
@@ -366,23 +376,63 @@ export function EmployeeEditor({
             h(
               React.Fragment,
               null,
-              groupFields(
-                draft.employee,
-                employeeFields.filter(([k]) => k.startsWith('supporting_')),
-                (k, v) => change((d) => ({ ...d, employee: { ...d.employee, [k]: v } })),
-              ),
-              live
-                ? ['employeeDocument1', 'employeeDocument2'].map((key) =>
-                    h(RecordAttachmentField, {
-                      key,
-                      attachments,
-                      client: fileClient,
-                      targetKey: key,
-                      recordId: record?.employee.id,
-                      canWrite: canEdit && canEditFiles && !busy,
-                    }),
+              !record &&
+                !documentTypes &&
+                h(
+                  'p',
+                  { role: 'alert', className: 'form-error' },
+                  'Document types could not be loaded. Close this form and reload employees.',
+                ),
+              !record &&
+                documentTypes?.length === 0 &&
+                h(
+                  'p',
+                  { role: 'status' },
+                  'No document types are available. You can leave these optional fields Not set.',
+                ),
+              record
+                ? h(
+                    React.Fragment,
+                    null,
+                    groupFields(
+                      draft.employee,
+                      fields.filter(([k]) => k.startsWith('supporting_')),
+                      (k, v) => change((d) => ({ ...d, employee: { ...d.employee, [k]: v } })),
+                    ),
+                    live &&
+                      ['employeeDocument1', 'employeeDocument2'].map((key) =>
+                        h(RecordAttachmentField, {
+                          key,
+                          attachments,
+                          client: fileClient,
+                          targetKey: key,
+                          recordId: record.employee.id,
+                          canWrite: canEdit && canEditFiles && !busy,
+                        }),
+                      ),
                   )
-                : h('p', null, 'Private uploads are available in the live workspace.'),
+                : [1, 2].map((slot) =>
+                    h(
+                      'section',
+                      { key: slot, className: 'fabric-line' },
+                      h('h3', null, 'Supporting Document ' + slot),
+                      groupFields(
+                        draft.employee,
+                        fields.filter(([key]) => key === 'supporting_document_type_id_' + slot),
+                        (key, value) =>
+                          change((d) => ({ ...d, employee: { ...d.employee, [key]: value } })),
+                      ),
+                      live &&
+                        h(RecordAttachmentField, {
+                          attachments,
+                          client: fileClient,
+                          targetKey: 'employeeDocument' + slot,
+                          recordId: undefined,
+                          canWrite: canEdit && canEditFiles && !busy,
+                        }),
+                    ),
+                  ),
+              !live && h('p', null, 'Private uploads are available in the live workspace.'),
             ),
         ),
     canEdit &&
@@ -468,7 +518,7 @@ export function EmployeeEditor({
                   try {
                     attachmentPlan.current = null;
                     if (tab !== 'status') {
-                      validateEmployeeDraft(draft);
+                      validateEmployeeDraft(draft, record ? undefined : (documentTypes ?? null));
                       attachmentPlan.current = attachments.prepare();
                     }
                     setError('');
