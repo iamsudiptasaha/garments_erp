@@ -361,9 +361,9 @@ test('live Items edits owned variants and persists batch number through the setu
     .click();
   await expect(page.getByRole('heading', { name: /^Edit Item ·/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upload item image' })).toBeVisible();
-  await expect(page.getByLabel('Variant name · belongs to this Item', { exact: true })).toHaveValue(
-    'Navy',
-  );
+  await expect(
+    page.getByLabel('Variant name · belongs to this Item', { exact: true }).first(),
+  ).toHaveValue('Navy');
   await page.getByLabel('Batch number', { exact: true }).fill('000987');
   await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm save' }).click();
@@ -521,10 +521,16 @@ test('Item owns editable variants and nested catalogue parts and fabric consumpt
     .getByRole('button')
     .first()
     .click();
-  await page.getByLabel('Variant name · belongs to this Item', { exact: true }).fill('Royal Navy');
+  await page
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .first()
+    .fill('Royal Navy');
   await page.getByRole('button', { name: '+ Add Variant', exact: true }).click();
-  await page.getByLabel('Variant name · belongs to this Item', { exact: true }).fill('Black');
-  const part = page.locator('.production-editor .item-part-card').first();
+  await page
+    .getByLabel('Variant name · belongs to this Item', { exact: true })
+    .last()
+    .fill('Black');
+  const part = page.locator('.production-editor .item-part-card:visible').first();
   await part.getByRole('button', { name: '+ Add Fabric Sub Part', exact: true }).click();
   await part.getByLabel('Sub-part type', { exact: true }).selectOption('202');
   await part.getByLabel('Sub-part name', { exact: true }).fill('Body panels');
@@ -544,7 +550,7 @@ test('Item owns editable variants and nested catalogue parts and fabric consumpt
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
   expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(0);
-  await expect(page.getByText('Black · Body · Body panels', { exact: false })).toBeVisible();
+  await expect(page.getByText('Black · Body · Name: Body panels', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Back to edit', exact: true }).click();
   await expect(page.getByLabel('Consumption per piece · kg', { exact: true })).toHaveValue('0.185');
   await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
@@ -692,7 +698,8 @@ test('approved Item nesting preserves IDs, independent requirements and responsi
   const original = structuredClone(snapshot);
   await openItem(page);
   const editor = page.getByRole('dialog', { name: 'Edit Item', exact: true });
-  await expect(editor.locator('.item-part-card')).toHaveCount(2);
+  await expect(editor.locator('.item-part-card')).toHaveCount(4);
+  await expect(editor.locator('.item-part-card:visible')).toHaveCount(1);
   await expect(editor.locator('.item-part-card').first().locator('.requirement-row')).toHaveCount(
     2,
   );
@@ -700,7 +707,8 @@ test('approved Item nesting preserves IDs, independent requirements and responsi
   await expect(
     editor.getByRole('button', { name: 'Remove Part', exact: true }).first(),
   ).toBeDisabled();
-  const pant = editor.locator('.item-part-card').nth(1);
+  await editor.getByLabel('Fabric context · Item Part').selectOption('23');
+  const pant = editor.locator('.item-part-card:visible');
   await pant.getByRole('button', { name: '+ Add Fabric Sub Part', exact: true }).click();
   await expect(pant.locator('.requirement-row')).toHaveCount(3);
   await pant.getByRole('button', { name: 'Remove Fabric Sub Part 3', exact: true }).click();
@@ -712,10 +720,11 @@ test('approved Item nesting preserves IDs, independent requirements and responsi
   await page.keyboard.press('Enter');
   await expect(pant).toHaveAttribute('open');
   await expect(pant.getByLabel('Sub-part type').first()).toHaveValue('202');
+  await editor.getByLabel('Fabric context · Item Part').selectOption('21');
   await expect(
-    editor.locator('.item-part-card').first().getByLabel('Sub-part type').first(),
+    editor.locator('.item-part-card:visible').getByLabel('Sub-part type').first(),
   ).toHaveValue('202');
-  await editor.getByLabel('Variant name · belongs to this Item').fill('Royal Navy');
+  await editor.getByLabel('Variant name · belongs to this Item').first().fill('Royal Navy');
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect
@@ -730,7 +739,9 @@ test('approved Item nesting preserves IDs, independent requirements and responsi
   await editor.getByRole('button', { name: 'Review Item changes', exact: true }).click();
   expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(0);
   await editor.getByRole('button', { name: 'Back to edit', exact: true }).click();
-  await expect(editor.getByLabel('Variant name · belongs to this Item')).toHaveValue('Royal Navy');
+  await expect(editor.getByLabel('Variant name · belongs to this Item').first()).toHaveValue(
+    'Royal Navy',
+  );
   await editor.getByRole('button', { name: 'Review Item changes', exact: true }).click();
   await editor.getByRole('button', { name: 'Confirm save', exact: true }).click();
   await expect(editor).not.toBeVisible();
@@ -762,20 +773,24 @@ test('approved Item nesting preserves IDs, independent requirements and responsi
     .getByRole('button')
     .first()
     .click();
-  await expect(page.getByLabel('Variant name · belongs to this Item')).toHaveValue('Royal Navy');
+  await expect(page.getByLabel('Variant name · belongs to this Item').first()).toHaveValue(
+    'Royal Navy',
+  );
 });
 
 test('Item save conflict retains review and draft, cancel never writes', async ({ page }) => {
   const { calls } = await liveWorkspace(page, { rejectSetup: true });
   await openItem(page);
-  await page.getByLabel('Variant name · belongs to this Item').fill('Changed Navy');
+  await page.getByLabel('Variant name · belongs to this Item').first().fill('Changed Navy');
   await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Setup changed. Reload before saving.');
   await page.getByRole('button', { name: 'Back to edit', exact: true }).click();
-  await expect(page.getByLabel('Variant name · belongs to this Item')).toHaveValue('Changed Navy');
+  await expect(page.getByLabel('Variant name · belongs to this Item').first()).toHaveValue(
+    'Changed Navy',
+  );
   await page.getByRole('button', { name: 'Discard draft', exact: true }).click();
-  await expect(page.getByLabel('Variant name · belongs to this Item')).toHaveValue('Navy');
+  await expect(page.getByLabel('Variant name · belongs to this Item').first()).toHaveValue('Navy');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(1);
 });
@@ -791,7 +806,7 @@ test('Item creation, empty setup variants, size validation and permitted removal
   await page.getByLabel('Size 1', { exact: true }).selectOption('92');
   await page.getByLabel('Planned Pieces 1', { exact: true }).fill('25');
   await page.getByRole('button', { name: '+ Add Variant', exact: true }).click();
-  await page.getByLabel('Variant name · belongs to this Item').fill('Setup');
+  await page.getByLabel('Variant name · belongs to this Item').first().fill('Setup');
   await page.getByRole('button', { name: '+ Add Item Part', exact: true }).click();
   await page.getByRole('button', { name: 'Remove Part', exact: true }).click();
   await page.getByRole('button', { name: '+ Add Size', exact: true }).click();
@@ -832,6 +847,9 @@ test('locked Item protects design while retaining authorized planning edits', as
   await expect(page.getByLabel('Style code', { exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: '+ Add Variant', exact: true })).toBeDisabled();
   await expect(page.getByLabel('Planned Pieces 1', { exact: true })).toBeEnabled();
+  await expect(page.getByLabel('Size 1', { exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '+ Add Size', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Remove size 1', exact: true })).toBeDisabled();
   await expect(page.getByLabel('Consumption per piece · kg').first()).toBeEnabled();
   await expect(page.getByLabel('Fabric type').first()).toBeDisabled();
   await expect(page.getByLabel('Component lab dip').first()).toBeDisabled();
@@ -1267,4 +1285,167 @@ test('starting directly at Ready also requires irreversible Item confirmation', 
     expected_structure_revision: '3',
     item_part_id: '21',
   });
+});
+
+test('independent masters maintain complete membership, IDs and explicit save review', async ({
+  page,
+}) => {
+  const { snapshot, calls } = await liveWorkspace(page);
+  nestedItem(snapshot);
+  snapshot.production_job_counts = [];
+  // An unused existing Variant and Part can be removed without altering used identities.
+  snapshot.variant.push({
+    id: '103',
+    item_id: snapshot.item[0].id,
+    variant_name: 'Sample',
+    share_weight: 1,
+  });
+  snapshot.part_list.push(
+    { id: '224', part: 'Trim' },
+    { id: '225', part: 'Cuff' },
+    { id: '226', part: 'Sleeve' },
+  );
+  snapshot.item_part.push({ id: '26', item_id: snapshot.item[0].id, part_list_id: '224' });
+  for (const v of snapshot.variant)
+    for (const p of snapshot.item_part)
+      if (!snapshot.variant_item.some((l) => l.variant_id === v.id && l.item_part_id === p.id))
+        snapshot.variant_item.push({
+          id: `unused-${v.id}-${p.id}`,
+          variant_id: v.id,
+          item_part_id: p.id,
+        });
+  const original = structuredClone(snapshot);
+  await openItem(page);
+  const names = page.getByLabel('Variant name · belongs to this Item');
+  await names.first().fill('Royal Navy');
+  await names
+    .nth(2)
+    .locator('..')
+    .locator('..')
+    .getByRole('button', { name: 'Remove Variant', exact: true })
+    .click();
+  await page
+    .getByLabel('Shared Part master')
+    .nth(2)
+    .locator('..')
+    .locator('..')
+    .getByRole('button', { name: 'Remove Part', exact: true })
+    .click();
+  await page.getByRole('button', { name: '+ Add Variant', exact: true }).click();
+  await names.last().fill('Black');
+  await page.getByRole('button', { name: '+ Add Item Part', exact: true }).click();
+  await page.getByLabel('Shared Part master').last().selectOption('225');
+  await page.getByLabel('Shared Part master').nth(1).selectOption('226');
+  await page.getByLabel('Fabric context · Variant').selectOption('101');
+  await page.getByLabel('Fabric context · Item Part').selectOption('21');
+  const card = page.locator('.item-part-card:visible');
+  await card.getByLabel('Consumption per piece · kg').first().fill('0.333');
+  await card.getByRole('button', { name: 'Remove Fabric Sub Part 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
+  const review = page.getByRole('region', { name: 'Review production item' });
+  for (const text of [
+    'Edited Variant',
+    'Added Variant',
+    'Removed Variant',
+    'Added Item Part',
+    'Edited Item Part',
+    'Removed Item Part',
+    'Edited fabric requirement',
+    'Removed fabric requirement',
+  ])
+    await expect(review.getByText(text, { exact: true }).first()).toBeVisible();
+  await expect(review.getByText('Navy → Royal Navy', { exact: true })).toBeVisible();
+  await expect(review.getByText('Trim → —', { exact: true })).toBeVisible();
+  await expect(
+    review.getByText(
+      /Navy · Body · Name: Body panels.*0.125 kg \/ piece.* → Royal Navy · Body.*0.333 kg \/ piece/,
+    ),
+  ).toBeVisible();
+  expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(0);
+  await page.getByRole('button', { name: 'Back to edit', exact: true }).click();
+  await expect(card.getByLabel('Consumption per piece · kg').first()).toHaveValue('0.333');
+  await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit Item', exact: true })).not.toBeVisible();
+  const command = calls.find((c) => c.name === 'erp_save_production_setup').args;
+  const retained = original.variant_item.filter(
+    (l) => l.variant_id !== '103' && l.item_part_id !== '26',
+  );
+  for (const link of retained)
+    expect(command.p_changes.filter((c) => c.table === 'variant_item' && c.id === link.id)).toEqual(
+      [],
+    );
+  expect(command.p_changes.filter((c) => c.table === 'variant_item' && !c.before)).toHaveLength(5);
+  for (const f of original.item_part_fabric.filter((f) => f.id !== 'req-0-1'))
+    expect(snapshot.item_part_fabric.some((row) => row.id === f.id)).toBe(true);
+});
+
+test('fabric context isolation and hidden-error navigation work on mobile and keyboard', async ({
+  page,
+}) => {
+  const { snapshot, calls } = await liveWorkspace(page);
+  nestedItem(snapshot);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openItem(page);
+  const card = page.locator('.item-part-card:visible');
+  await card.getByLabel('Consumption per piece · kg').first().fill('0.333');
+  const variant = page.getByLabel('Fabric context · Variant');
+  await variant.focus();
+  await page.keyboard.press('e');
+  await page.keyboard.press('Tab');
+  await expect(variant).toHaveValue('102');
+  await expect(card.getByLabel('Consumption per piece · kg').first()).toHaveValue('0.125');
+  await page.getByLabel('Fabric context · Item Part').selectOption('23');
+  await card.getByLabel('Fabric type').first().selectOption('');
+  await card.locator('summary').click();
+  await variant.selectOption('101');
+  await page.getByLabel('Fabric context · Item Part').selectOption('21');
+  await expect(card.getByLabel('Consumption per piece · kg').first()).toHaveValue('0.333');
+  await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
+  await expect(variant).toHaveValue('102');
+  await expect(page.getByLabel('Fabric context · Item Part')).toHaveValue('23');
+  await expect(card.getByLabel('Fabric type').first()).toBeFocused();
+  await expect(card).toHaveAttribute('open');
+  await card.getByLabel('Fabric type').first().selectOption('201');
+  await card.getByLabel('Consumption per piece · kg').first().fill('0');
+  await variant.selectOption('101');
+  await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
+  await expect(variant).toHaveValue('102');
+  await expect(card.getByLabel('Consumption per piece · kg').first()).toBeFocused();
+  await card.getByLabel('Consumption per piece · kg').first().fill('0.222');
+  await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Confirm save', exact: true })).toBeVisible();
+  expect(calls.filter((c) => c.name === 'erp_save_production_setup')).toHaveLength(0);
+});
+
+test('draft Parts survive removing every Variant and create memberships when Variants return', async ({
+  page,
+}) => {
+  const { snapshot, calls } = await liveWorkspace(page);
+  await page.goto('/fabric.html?live=1#productionItems');
+  await page.getByRole('button', { name: /^\+ Create item$/i }).click();
+  await page.getByLabel('Style code', { exact: true }).fill('PART-FIRST');
+  await page.getByRole('button', { name: '+ Add Size', exact: true }).click();
+  await page.getByLabel('Size 1', { exact: true }).selectOption('95');
+  await page.getByLabel('Size 1', { exact: true }).selectOption('92');
+  await page.getByLabel('Planned Pieces 1', { exact: true }).fill('12');
+  await page.getByRole('button', { name: '+ Add Item Part', exact: true }).click();
+  await page.getByLabel('Shared Part master').selectOption('22');
+  await page.getByRole('button', { name: '+ Add Variant', exact: true }).click();
+  await page.getByLabel('Variant name · belongs to this Item').fill('Discarded');
+  await page.getByRole('button', { name: 'Remove Variant', exact: true }).click();
+  await expect(page.getByLabel('Shared Part master')).toHaveValue('22');
+  await expect(page.locator('.item-part-card:visible')).toHaveCount(0);
+  await page.getByRole('button', { name: '+ Add Variant', exact: true }).click();
+  await page.getByLabel('Variant name · belongs to this Item').fill('Navy');
+  await expect(page.locator('.item-part-card:visible')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm save', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Create Item', exact: true })).not.toBeVisible();
+  const command = calls.find((c) => c.name === 'erp_save_production_setup').args;
+  const inserted = command.p_changes.filter((c) => !c.before);
+  expect(inserted.filter((c) => c.table === 'variant')).toHaveLength(1);
+  expect(inserted.filter((c) => c.table === 'item_part')).toHaveLength(1);
+  expect(inserted.filter((c) => c.table === 'variant_item')).toHaveLength(1);
+  expect(snapshot.variant.some((v) => v.variant_name === 'Discarded')).toBe(false);
 });
