@@ -20,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -30,6 +31,14 @@ jobs:
       - run: npm --prefix fabric-poc run quality
       - run: node database/test-access-catalogue.mjs
       - run: node --test scripts/ci/*.test.mjs
+      - name: Validate reporting catalogue against the changeset
+        run: node scripts/ci/check-reporting-docs.mjs
+        env:
+          REPORTING_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - name: Check locked reporting gateway and contract tests
+        run: |
+          npx --yes deno@2.9.6 check --frozen --config supabase/functions/reporting/deno.json supabase/functions/reporting/index.ts scripts/ci/serve-reporting-local.ts
+          npx --yes deno@2.9.6 audit --lock supabase/functions/reporting/deno.lock --level moderate
       - name: Isolated Gmail mailer adapter checks
         run: |
           npm --prefix deploy/cloudflare-mailer ci --ignore-scripts
@@ -128,6 +137,17 @@ jobs:
             sleep 1
           done
           TEST_ACCOUNTS_SERVICE=1 TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55422/postgres node fabric-poc/integration/auth-storage-http.mjs
+      - name: Real local Reporting Gateway and service-role RPC
+        run: |
+          npx --yes deno@2.9.6 run --frozen --config supabase/functions/reporting/deno.json --allow-read=/tmp/erp-test-runtime.json --allow-net=127.0.0.1,localhost scripts/ci/serve-reporting-local.ts > /tmp/erp-ci-reporting-service.log 2>&1 &
+          reporting_pid=$!
+          trap 'kill "$reporting_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:55426/ || true)
+            if [ "$status" = 401 ]; then break; fi
+            sleep 1
+          done
+          node scripts/ci/test-reporting-http.mjs
       - name: Install Chromium for local Supabase acceptance
         run: npm --prefix fabric-poc exec playwright install --with-deps chromium
       - name: Verify attachment lifecycles in Chromium against local Supabase
@@ -189,7 +209,7 @@ jobs:
         run: node scripts/ci/migrate-production.mjs
         env:
           PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
-      - name: Deploy erp-accounts when changed
+      - name: Deploy managed Edge Functions when changed
         run: node scripts/ci/deploy-accounts.mjs
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
