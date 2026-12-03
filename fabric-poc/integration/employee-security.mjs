@@ -57,12 +57,47 @@ try {
   const draft = employeeDraft();
   draft.employee.contacts_id = '900006';
   draft.employee.contact_purpose_id = '900001';
-  draft.employee.supporting_document_1_title = 'Synthetic HR fixture';
+  await c.query('reset role');
+  await c.query(
+    "insert into garments_erp.supporting_document_type(id,name) values (900006,'Synthetic identity'),(900007,'Synthetic address')",
+  );
+  await actor(admin);
+  draft.employee.supporting_document_type_id_1 = '900006';
+  draft.employee.supporting_document_type_id_2 = '900007';
   const payload = { id: null, expected: null, draft };
   await actor(viewer);
   await deny(() => snapshot(), 'viewer cannot read HR');
   await deny(() => save(payload), 'viewer cannot write HR');
+  await deny(
+    () =>
+      c.query(
+        "select public.erp_save_employee_reference('supporting_document_type',null,'Denied',null)",
+      ),
+    'viewer cannot maintain document types',
+  );
   await actor(admin);
+  for (const slot of [1, 2]) {
+    const invalidType = structuredClone(payload);
+    invalidType.draft.employee[`supporting_document_type_id_${slot}`] = '999999999';
+    await deny(() => save(invalidType), 'invalid document type rejected atomically');
+  }
+  await c.query('savepoint optional_documents');
+  const optional = structuredClone(payload);
+  optional.draft.employee.supporting_document_type_id_1 = '';
+  optional.draft.employee.supporting_document_type_id_2 = null;
+  const optionalResult = await save(optional);
+  const optionalRecord = optionalResult.records.find(
+    (row) => row.employee.id === optionalResult._saved_id,
+  );
+  assert.equal(optionalRecord.employee.supporting_document_type_id_1, null);
+  assert.equal(optionalRecord.employee.supporting_document_type_id_2, null);
+  assert.equal(optionalRecord.employee.supporting_document_1_upload, null);
+  assert.equal(optionalRecord.employee.supporting_document_2_upload, null);
+  await c.query('rollback to savepoint optional_documents');
+  await c.query('release savepoint optional_documents');
+  const textTitle = structuredClone(payload);
+  textTitle.draft.employee.supporting_document_1_title = 'Arbitrary';
+  await deny(() => save(textTitle), 'new titles require master IDs');
   const saved = await save(payload),
     record = saved.records.find(
       (r) => !before.records.some((b) => b.employee.id === r.employee.id),
@@ -72,7 +107,50 @@ try {
   assert.equal(record.status.is_active, true);
   assert.equal(record.status.is_verified, true);
   assert.equal(record.employee.contacts_id, '900006');
+  assert.equal(record.employee.supporting_document_type_id_1, '900006');
+  assert.equal(record.employee.supporting_document_type_id_2, '900007');
+  assert.equal(record.employee.supporting_document_1_title, null);
+  assert.deepEqual(
+    saved.supporting_document_type.map((type) => type.id),
+    ['900007', '900006'],
+  );
   assert.equal(record.banks, undefined);
+  await deny(
+    () =>
+      c.query(
+        "select public.erp_save_employee_reference('supporting_document_type',null,'Synthetic identity',null)",
+      ),
+    'duplicate master names rejected',
+  );
+  const type = saved.supporting_document_type.find((type) => type.id === '900006');
+  await c.query(
+    "select public.erp_save_employee_reference('supporting_document_type',900006,'Renamed identity',$1)",
+    [type.updated_at],
+  );
+  await deny(
+    () =>
+      c.query(
+        "select public.erp_save_employee_reference('supporting_document_type',900006,'Stale rename',$1)",
+        [type.updated_at],
+      ),
+    'stale master edits rejected',
+  );
+  const renamed = (await snapshot()).records.find((row) => row.employee.id === record.employee.id);
+  assert.equal(
+    renamed.employee.supporting_document_type_id_1,
+    '900006',
+    'master rename preserves employee association',
+  );
+  const added = (
+    await c.query(
+      "select public.erp_save_employee_reference('supporting_document_type',null,'New optional proof',null) result",
+    )
+  ).rows[0].result;
+  assert.ok(added.supporting_document_type.some((type) => type.name === 'New optional proof'));
+  await deny(
+    () => c.query('select * from garments_erp.supporting_document_type'),
+    'master uses the guarded snapshot rather than direct table access',
+  );
   assert.deepEqual(
     (await snapshot()).contact_choices,
     before.contact_choices,

@@ -947,6 +947,10 @@
     {
       "schema_name": "garments_erp",
       "table_name": "dyeing_program_lab_dip"
+    },
+    {
+      "schema_name": "garments_erp",
+      "table_name": "supporting_document_type"
     }
   ],
   "mappings": [
@@ -5718,6 +5722,16 @@
       "can_view": true,
       "can_create": false,
       "can_edit": false,
+      "can_delete": false
+    },
+    {
+      "resource_key": "employees",
+      "schema_name": "garments_erp",
+      "table_name": "supporting_document_type",
+      "relation_type": "detail",
+      "can_view": true,
+      "can_create": true,
+      "can_edit": true,
       "can_delete": false
     }
   ]

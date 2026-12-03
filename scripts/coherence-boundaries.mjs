@@ -1,3 +1,4 @@
+import {employeeDocumentReleaseSchema} from './employee-document-contract.mjs';
 import {contactReleaseSchema} from './contact-primary-contract.mjs';
 import {readFileSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -104,6 +105,19 @@ export function inspectBoundaries({schema,catalogue,policy,functions,links=emplo
    if(!schema.foreign_keys.some(f=>f.schema==='garments_erp'&&f.table===c.root&&f.definition.includes(`FOREIGN KEY (${link.key}) REFERENCES garments_erp.${link.source}(id)`)))errors.push(`${screen}: ${link.key} has no matching database foreign key`);
   }
   for(const key of Object.keys(c.links))if(!links.some(l=>l.key===key))errors.push(`${screen}: missing link selector ${key}`);
+  for(const key of c.documentTypes?.fields || []) {
+   if(!fields.some(([field,,source])=>field===key && source===c.documentTypes.table) ||
+      !schema.foreign_keys.some(f=>f.schema==='garments_erp'&&f.table===c.root&&f.definition.includes(`FOREIGN KEY (${key}) REFERENCES garments_erp.${c.documentTypes.table}(id)`)))
+    errors.push(`${screen}: document type selector must reference its master`);
+  }
+  if(c.maintenanceFunction) {
+   const maintenance=functions.get(c.maintenanceFunction);
+   const allowed=maintenance?.match(/p_table not in \(([^)]+)\)/i);
+   const tables=allowed?Array.from(allowed[1].matchAll(/'([^']+)'/g),match=>match[1]).sort():[];
+   if(JSON.stringify(tables)!==JSON.stringify([...c.maintenanceTables].sort()) ||
+    !maintenance?.includes("has_screen_permission('employees',case when p_id is null then 'create' else 'edit' end)") || /\bdelete\s+from\b/i.test(maintenance || ''))
+    errors.push(`${screen}: reference maintenance differs from its reviewed ownership and permissions`);
+  }
   const body=functions.get(c.saveFunction);
   if(!body){errors.push(`${screen}: missing save function ${c.saveFunction}`);continue;}
   if(/\bexecute\b/i.test(body))errors.push(`${screen}: dynamic SQL needs a separately reviewed write boundary`);
@@ -196,7 +210,7 @@ export function checkBoundaries(){
   !functions.get('garments_erp.guard_transferable_movement')?.includes('garments_erp.transferable_actions(') ||
   !functions.get(transferable.readFunction)?.includes("'transferable_receipt_state',garments_erp.transferable_receipt_projection()"))
    throw Error('Transferable Materials: receipt ownership, linked records or guarded command differs');
- const errors=inspectBoundaries({schema:contactReleaseSchema(json('database/schema/live-schema.json')),catalogue:json('database/catalogue/screen-table-map.json'),policy,functions});
+ const errors=inspectBoundaries({schema:employeeDocumentReleaseSchema(contactReleaseSchema(json('database/schema/live-schema.json'))),catalogue:json('database/catalogue/screen-table-map.json'),policy,functions});
  if(!checkoutReviewed)errors.push('Stock outward: stage selector and transaction write contract differ');
  if(!receiptReviewed)errors.push('Stock receipts: category selector and transaction write contract differ');
  for(const [folder,baseline]of Object.entries(policy.unreviewedModules||{})){

@@ -1,3 +1,4 @@
+import {employeeDocumentReleaseSchema} from './employee-document-contract.mjs';
 import {contactReleaseSchema} from './contact-primary-contract.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,8 +7,8 @@ import {inspectBoundaries,sqlFunctions,checkBoundaries} from './coherence-bounda
 import {employeeLinks} from '../fabric-poc/src/hr/model.js';
 import {contactSections} from '../fabric-poc/src/miscellaneous/contact-model.js';
 const json=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
-const schema=contactReleaseSchema(json('database/schema/live-schema.json')),catalogue=json('database/catalogue/screen-table-map.json'),policy=json('database/contracts/ownership.json');
-const sql=readFileSync(new URL('../supabase/migrations/20261031191218_employee_hr_workspace.sql',import.meta.url),'utf8');
+const schema=employeeDocumentReleaseSchema(contactReleaseSchema(json('database/schema/live-schema.json'))),catalogue=json('database/catalogue/screen-table-map.json'),policy=json('database/contracts/ownership.json');
+const sql=readFileSync(new URL('../supabase/migrations/20261203174759_employee_document_types.sql',import.meta.url),'utf8');
 const fixture=()=>({schema,catalogue,policy,functions:sqlFunctions(sql)});
 test('reviewed ownership and backend contracts pass',()=>assert.match(checkBoundaries(),/passed/));
 test('contact child fields cannot become mandatory when their DB columns are nullable',()=>{
@@ -53,4 +54,16 @@ test('Bank account types cannot write Contacts or enable deletion',()=>{
  f.functions=sqlFunctions(migration);f.catalogue=structuredClone(catalogue);
  f.catalogue.mappings.find(m=>m.resource_key==='bankAccountTypes').can_delete=true;
  assert.ok(inspectBoundaries(f).some(e=>e.includes('Bank account types: unreviewed write boundary')));
+});
+
+test('Employee document type selectors cannot lose their master FKs',()=>{
+ const f=fixture();f.schema=structuredClone(schema);
+ f.schema.foreign_keys=f.schema.foreign_keys.filter(key=>!key.definition.includes('FOREIGN KEY (supporting_document_type_id_2)'));
+ assert.ok(inspectBoundaries(f).some(error=>error.includes('document type selector must reference its master')));
+});
+
+test('Employee reference maintenance cannot write an unreviewed master',()=>{
+ const f=fixture();const name=policy.screens.employees.maintenanceFunction;
+ f.functions.set(name,f.functions.get(name).replace("'supporting_document_type'","'contacts'"));
+ assert.ok(inspectBoundaries(f).some(error=>error.includes('reference maintenance differs')));
 });

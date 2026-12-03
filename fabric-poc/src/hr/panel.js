@@ -34,7 +34,8 @@ const spec = {
 function preview(access, contactChoices, contactItems) {
   try {
     const saved = JSON.parse(localStorage.getItem('garments-hr-preview-v2'));
-    if (saved?.records) return { ...saved, contact_choices: contactChoices };
+    if (saved?.records)
+      return { supporting_document_type: [], ...saved, contact_choices: contactChoices };
   } catch {
     /* Preview works without persistence. */
   }
@@ -51,6 +52,7 @@ function preview(access, contactChoices, contactItems) {
       contacts: u.phone ? [{ name: u.name, phone: u.phone, address: '' }] : [],
     })),
     contact_choices: contactChoices,
+    supporting_document_type: [],
     contact_people: contactItems,
     verifiers: [],
     gender: [],
@@ -209,6 +211,11 @@ export function HRPanel({
   async function saveReference(record, name) {
     const id = record?.id ?? null;
     if (!can(id === null ? 'create' : 'edit')) throw Error('Your role does not allow this action.');
+    if (
+      tab === 'supporting_document_type' &&
+      snapshot[tab].some((row) => row.id !== id && row.name === name)
+    )
+      throw Error('A supporting document type with that name already exists.');
     if (live) {
       updated(await commands.reference(tab, id, name, record?.updated_at));
     } else {

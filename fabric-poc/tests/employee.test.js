@@ -76,3 +76,37 @@ test('inactive employee projections retain status while editable drafts exclude 
   assert.equal(draft.is_verified, undefined);
   assert.equal(draft.activated_by_employee_id, undefined);
 });
+
+test('Add Employee uses optional master IDs and existing edit keeps historical titles', () => {
+  const draft = employeeDraft();
+  draft.employee.contacts_id = '9';
+  draft.employee.contact_purpose_id = '1';
+  const types = [
+    { id: '9007199254740993', name: 'Identity proof' },
+    { id: '2', name: 'Address proof' },
+  ];
+  assert.equal(draft.employee.supporting_document_1_title, undefined);
+  assert.doesNotThrow(() => validateEmployeeDraft(draft, []));
+  assert.throws(() => validateEmployeeDraft(draft, null), /could not be loaded/);
+  draft.employee.supporting_document_type_id_1 = types[0].id;
+  draft.employee.supporting_document_type_id_2 = types[1].id;
+  assert.doesNotThrow(() => validateEmployeeDraft(draft, types));
+  assert.throws(() => validateEmployeeDraft(draft, [types[1]]), /Document 1 type is unavailable/);
+  draft.employee.supporting_document_type_id_1 = '';
+  assert.throws(() => validateEmployeeDraft(draft, []), /Document 2 type is unavailable/);
+  const record = {
+    employee: {
+      supporting_document_1_title: 'Historical free text',
+      supporting_document_type_id_1: types[0].id,
+      supporting_document_1_upload: '77',
+    },
+  };
+  const edit = employeeDraft(record).employee;
+  assert.equal(edit.supporting_document_1_title, 'Historical free text');
+  assert.equal(edit.supporting_document_type_id_1, types[0].id);
+  assert.equal(
+    edit.supporting_document_1_upload,
+    undefined,
+    'Files retains ownership of attachment references',
+  );
+});
