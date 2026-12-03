@@ -62,13 +62,13 @@ CSV uses UTF-8, quoted cells, doubled embedded quotes and CRLF row separators; n
 
 ### Google Sheets Named Function
 
-Create `ERP_REPORT(REPORT_ID, ACCESS_TOKEN)` with:
+Create `ERP_REPORT(report_id)` with one argument placeholder, `report_id`. Embed the existing reporting token in the Named Function definition by replacing `YOUR_TOKEN` below:
 
 ```text
-=IMPORTDATA("https://kidvckaicclqvtlddeyz.supabase.co/functions/v1/reporting?report="&ENCODEURL(REPORT_ID)&"&token="&ENCODEURL(ACCESS_TOKEN))
+=IMPORTDATA("https://kidvckaicclqvtlddeyz.supabase.co/functions/v1/reporting?report="&ENCODEURL(report_id)&"&token="&ENCODEURL("YOUR_TOKEN"))
 ```
 
-Usage: `=ERP_REPORT("lab_dip", "YOUR_TOKEN")`. Locale settings may require semicolons instead of commas.
+Cell usage: `=ERP_REPORT("lab_dip")`. The token is stored in the Named Function definition rather than passed as a cell-level argument. Spreadsheet editors can still inspect that definition and read the token; embedding it does not hide it from editors. Restrict editor access accordingly. Keep only the placeholder in repository documentation. Locale settings may require semicolons instead of commas.
 
 ### PostgreSQL function
 
