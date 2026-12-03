@@ -1,4 +1,5 @@
 import { createElement as h, useEffect, useId, useRef } from 'react';
+import { itemQRURL } from './item-qr-url.js';
 import { flushSync } from 'react-dom';
 import { RecordPageHeading } from '../fabric/record-page.js';
 import { RecordAttachmentField } from '../files/record-attachments.js';
@@ -172,6 +173,33 @@ export function ItemEditorView({
           description: 'Item · read only',
         }),
         h('button', { type: 'button', onClick: close }, returnLabel),
+        h(
+          'section',
+          { className: 'editor-section item-permanent-url' },
+          h('h2', null, 'Permanent Item URL'),
+          h(
+            'a',
+            { href: itemQRURL(id, import.meta.env.VITE_ERP_ORIGIN || location.origin) },
+            itemQRURL(id, import.meta.env.VITE_ERP_ORIGIN || location.origin),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              onClick: async (event) => {
+                try {
+                  await navigator.clipboard.writeText(
+                    itemQRURL(id, import.meta.env.VITE_ERP_ORIGIN || location.origin),
+                  );
+                  event.target.textContent = 'Copied';
+                } catch {
+                  event.target.textContent = 'Select the URL above to copy';
+                }
+              },
+            },
+            'Copy Item URL',
+          ),
+        ),
         h(
           'section',
           { className: 'editor-section' },

@@ -26,7 +26,9 @@ export function accountReturnPath(value) {
   if (url.origin !== location.origin) return null;
   if (
     workspacePathPage(url) ||
-    (url.pathname === '/fabric.html' && url.searchParams.get('floor') === '1')
+    (url.pathname === '/fabric.html' &&
+      (url.searchParams.get('floor') === '1' ||
+        /^[1-9][0-9]*$/.test(url.searchParams.get('qrItem') || '')))
   ) {
     return url.pathname + url.search + url.hash;
   }
