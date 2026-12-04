@@ -28,12 +28,14 @@ Production release [ERP CI #355](https://github.com/iamsudiptasaha/garments_erp/
 | SEC-01 | High | Hosted `erp_sandbox`: 12 tables, RLS disabled; authenticated schema USAGE and SELECT/INSERT/UPDATE/DELETE. anon table grants exist but schema USAGE is denied, so anonymous access is not established. Owner confirms retired. | Separate reviewed migration to remove browser access, retaining objects/data and documenting dependency/rollback. Test actual role denial in isolation. Never apply hosted during audit. |
 | SEC-02 | Medium | Advisor: mutable search paths on `supasheet.set_updated_at` and `set_updated_by`. supasheet ownership/consumers not established. | Inspect definitions/dependencies and usage before narrowly fixing; do not drop schema. |
 | SEC-03 | Medium | Three anon-executable definers flagged: two fixed PO-source ID lookups and event-trigger `public.rls_auto_enable`. The latter returns event_trigger, not an ordinary callable RPC. | Review intentional exposure and actual invocation semantics; no claim of authentication bypass from advisory alone. |
+| SEC-06 | High | Reporting shared token accepted in URL query (`supabase/functions/reporting/gateway.js`); URL histories/access logs may retain credentials. No real token read or logged. | Preserve existing external reporting contract pending coordinated caller migration to headers and token rotation; requires explicit breaking-change approval. `no-store` does not redact upstream URLs. |
 | SEC-04 | Medium | Leaked-password protection disabled according to hosted advisor. | Confirm plan support/cost with owner; no global Auth setting change or paid service enabled. |
 | SEC-05 | Medium | Static `_headers` sets nosniff/referrer/cache controls but no explicit CSP or frame policy. | Establish compatible policy against real ERP components; regression-test before enforcement. Avoid speculative blanket CSP. |
 | OPS-01 | High | No current restore-verified production backup evidence. Existing restore test covers synthetic application schemas, not Storage object bytes or complete hosted infrastructure. | Establish existing backup coverage/retention and isolated end-to-end recovery drill; prove RTO/RPO including attachments. |
 | OPS-02 | Medium | Branch protection read returns integration 403; ruleset list empty. No proof of absent classic protection. | Owner verify required Release gate, main protections and production reviewers. |
 | DOC-01 | Medium | README/architecture say no live backend/deployment; historical CI audit claims schedules/Pages not present in current workflow. | Establish active documentation index, archive explicit historical reports, preserve original paths and superseding links. |
-| TEST-01 | High | Current Playwright config Chromium only; no measured 30/50-user capacity, five-year data distribution or full physical-device acceptance. | Add practical opt-in/scheduled local load, cross-engine and recovery checks with measured percentiles and explicit limits. |
+| TEST-01 | High | Baseline covered Chromium only. New full Firefox/WebKit run and rechecks leave three reproducible failures: Firefox prototype stage drag, and ordered-kg worksheet entry in Firefox/WebKit. | PR #120 retains these enabled tests and fixes Safari image focus plus portable fixtures. Keep NO-GO until supported production workflow/platform acceptance is resolved. |
+| PERF-02 | High | Extended local 15/30/50-user paced workload fails latency/error criteria even on a tiny fixture; shared identity/host make this exploratory, not production capacity certification. | Diagnose failure codes and per-user contention on a dedicated isolated HTTP workload; retain failed evidence and thresholds. Do not infer production scaling/cost changes from this run alone. |
 | OPS-03 | Medium | File-upload cleanup is operator initiated; no cron catalogue exists in hosted database. | Document runbook/visibility; evaluate existing native scheduling only after ownership and failure semantics verified. |
 | PERF-01 | Medium | Advisor reports 156 unindexed foreign keys, 94 unused indexes and 3 multiple-permissive-policy findings. Statistics reset 2 October 2026. | Measure critical query plans/workload before indexing or dropping. Unused statistics are not proof an index is redundant. |
 
@@ -50,12 +52,12 @@ Baseline local runtime is Node 26.9.0; authoritative CI uses pinned Node 22. Loc
 | CI/release helper | 24 passed | External settings/actual rollback not proven |
 | Quality | typecheck, lint, format, Knip, duplication and build passed | Legacy JS not fully typechecked; static reachability excludes external consumers |
 | Dependencies | locked frontend install audited 437 packages, zero advisories | Point-in-time; other lockfiles covered by CI #355 |
-| Browser | 180 passed, 2 conditional fixture skips (Challan/Billing local integration runners) | Chromium fixture tests distinguish mocked from persisted workflows |
+| Browser | Chromium 180 passed/2 conditional skips after focus fix; initial full additional-engine run 344 passed/16 failed/4 conditional skips; rechecks cleared 13 failures, three remain reproducible | Browser fixtures distinguish mocked from persisted workflows; engine automation is not physical-device acceptance |
 | Database/Auth/Storage | CI #355 database job passed schema replay, role/security, constraints, atomicity/concurrency, migration failure recovery, Auth/TOTP, private Storage, attachment UI, Administration and Transferable Materials | CI results observed, not a new local replay; no hosted intrusive testing |
 | Reporting | CI #355 real local HTTP/service-role RPC and catalogue checks passed | External Google Sheets consumer acceptance remains manual |
 | Secrets/SAST | CI #355 history secret scan and extended CodeQL passed | No proof of absence of every secret/vulnerability |
-| Recovery | CI #355 synthetic database backup/restore passed | RTO not measured; no production backup or attachment-byte recovery proof |
-| Performance | Not yet measured | No capacity claim |
+| Recovery | Expanded local synthetic backup/restore passes in 3 s: 191 tables, 303 routines and 700 constraints reconciled, including definitions/RLS/access metadata | Excludes backup retrieval, operator response, hosted data and attachment bytes; production RTO/RPO remains unproven |
+| Performance | Three local measurement reports retained, including failed 15/30/50/sustained and diagnostic repeat; see measurements.json and table below | Tiny fixture, one identity, shared host and direct PostgreSQL; no production capacity claim |
 | Physical devices / WCAG 2.2 AA | Not yet accepted | Browser-engine emulation is not OS/device certification |
 
 Baseline hosted capacity snapshot: max_connections 60, shared_buffers 28,672 8-KiB blocks (224 MiB), work_mem 2,184 KiB; 13 connections, one active; database ~27.4 MB. These are a momentary snapshot, not measured sustainable capacity. Direct browser users do not correspond one-to-one to database connections. A schema without cron does not prove there are no external scheduled jobs.
@@ -88,6 +90,12 @@ No application functions or hosted objects removed in baseline phase. PostgreSQL
 - [ ] Assign alert/incident ownership; native Supabase/Cloudflare logs and availability checks; validate alerts without logging credentials/records.
 - [ ] Confirm all attachment slot operations/new-existing states using exact saved bytes and allowed/denied users; registry coverage alone is insufficient.
 
+## Repository cleanup and retention manifest
+
+The documentation phase moves five records into `docs/archive/2026-10/`: 27 October Fabric/Inventory checkpoints, 28 October checkpoint, historical CI audit and initial quality record. The active `docs/code-quality.md` is replaced with current commands; archive manifest records its original path. `docs/archive/README.md` indexes original paths, descriptions and superseding documents; historical records carry explicit non-authoritative banners. Root README/architecture and new `docs/README.md` provide active navigation. No runtime module, prototype, mockup, application function or migration is deleted. Git preserves original content and revertability.
+
+Before: current instructions and historical checkpoints mixed directly in `docs/`, no active module index. After the documentation PR: active `docs/README.md` + architecture/quality/release contracts, historical records under indexed `docs/archive/2026-10/`, existing modules/reviews/runbooks in their established locations. Detailed original tracked paths are in `audits/2026-12-04/repository-inventory.json`; exact move/retention manifest is in PR #118. `.gitignore` already excludes dependencies, builds, reports, env secrets, dumps/backups and browser results; no evidence justified unrelated exclusion changes.
+
 ## Phased review plan
 
 1. Baseline PR: this assessment, inventory/evidence and actionable queue; no runtime or hosted changes.
@@ -98,3 +106,39 @@ No application functions or hosted objects removed in baseline phase. PostgreSQL
 Every measurement must identify commit, environment, dataset, workload, duration and actual outcome. Pending manual acceptance or inaccessible configuration stays pending; passing CI alone never changes this verdict to GO.
 
 References: [ASVS 5.0](https://asvs.owasp.org/), [OWASP API Top 10 2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), [RLS advisor](https://supabase.com/docs/guides/database/database-linter?lint=0013_rls_disabled_in_public), [password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
+
+## Review delivery record
+
+| Phase | PR | Commit / verification |
+| --- | --- | --- |
+| Baseline catalogue/readiness | [#117](https://github.com/iamsudiptasaha/garments_erp/pull/117) | Initial `2dec5246adb742706a1c3101c78909e0c9edfe5d`; [CI #361 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47265311066) |
+| Documentation/archive | [#118](https://github.com/iamsudiptasaha/garments_erp/pull/118) | `a2bb1c49e94a20c766b4b5e56c5aabad0a006004`; [CI #362 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47265664685) |
+| Retired sandbox browser boundary | [#119](https://github.com/iamsudiptasaha/garments_erp/pull/119) | `90f79b7ef4799f728b23b04da5109c78dd098229`; [CI #363 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47266248155); local actual-role regression passed |
+| Test/operations framework | [#120](https://github.com/iamsudiptasaha/garments_erp/pull/120) | `e1c58c2f72339bc2905b7d9f9b49db7d565d93d4`; [exact-source CI #366](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47278905940); measured results below, latest CI status in PR |
+
+These are independent branches from dev, not a combined runtime/database/reorganization changeset. Source updates are not deployed remediation. The owner-retired sandbox migration remains unapplied to hosted Supabase. No PR merged, no deployment triggered and no hosted database mutation performed by this audit.
+
+Additional critical Firefox/WebKit ERP/QR acceptance: 48 passed locally. Full additional-engine fixture run exposed test portability issues (Firefox constructor clipboard payload, fractional screenshot clipping and multi-page scenario timing); each is investigated without disabling assertions. Physical-device and full production capacity conclusions remain pending.
+
+The new framework extends existing tools with guarded mixed RPC load, actual timeout/disconnect tests, public-schema-inclusive synthetic restore with counts/digests/definitions/role-access checks, weekly isolated extended checks and non-destructive native health visibility. It deliberately does not invent SKU transaction distributions or claim synthetic direct-database latency includes browser/Auth/network overhead.
+
+
+## Measured capacity and recovery evidence
+
+Full sanitized measurements, including unsuccessful runs, are in [measurements.json](audits/2026-12-04/measurements.json). Environment: task-owned local Supabase PostgreSQL 17.11.0.006, Node 26.9.0 on a shared macOS host, concurrent browser/build activity during portions of the experiment. Actual fixture: 14 Items, 21 Jobs, zero sellable products. Local max_connections is 100, whereas the hosted audit observed 60. This is not a production-equivalent sizing experiment.
+
+| Local phase | Fabric read p95 | Production read p95 | Billing read p95 | Colour write p95 | Unexpected failures | Outcome |
+| --- | --- | --- | --- | --- | --- | --- |
+| Initial 4-worker smoke | 22 ms | 98 ms | 13 ms | 41 ms | 0 | PASS, tiny fixture only |
+| 15 workers / 30 s | 145 ms | 373 ms | 149 ms | 2,208 ms | 0 | FAIL write threshold |
+| 30 workers / 30 s requested | 1,000.02 ms | 3,729 ms | 2,233 ms | 11,144 ms | 26 writes | FAIL |
+| 50 workers / 30 s | 3,872 ms | 3,117 ms | 3,765 ms | 8,020 ms | 68 writes | FAIL |
+| 15 workers / 5 minutes | 492 ms | 894 ms | 273 ms | 1,620 ms | 50 across operations | FAIL zero-error criterion |
+| 4-worker diagnostic repeat | 547 ms | 868 ms | 1,329 ms | 1,440 ms | 0 | FAIL Billing read threshold; shared-host variability |
+
+Percentiles/throughput/resources and actual elapsed durations are preserved in JSON; the 30-worker phase also incurred connection/setup delay. Failures in the first exploratory harness were aggregated without SQLSTATE diagnostics; the final harness adds sanitized error-code counts and counts success only after persistence verification. That improvement does not retroactively identify the earlier errors or turn failed results into a pass. One account can serialize work differently from 15/30/50 distinct employees. Repeat with distinct synthetic identities, realistic SKU/transaction distributions and HTTP pooling before accepting capacity. Do not relax the owner's thresholds or substitute a green unit suite.
+
+Recovery: enhanced isolated rehearsal completed its dump/create/restore/verify interval in 3 seconds. PostgreSQL's pretty deparser normalizes equivalent associative boolean parentheses so round-trip formatting is not confused with altered constraints. Routine definition digests and effective browser execute/read access, table RLS flags and row digests, and constraint definitions all match. This includes public ERP functions and grid preferences omitted from the previous synthetic backup. It does not prove production backup availability, a 24-hour recovery point, private object recovery, a 4-hour disaster response or a 30-minute reviewed release rollback.
+
+The source changes follow Modern Web Guidance within the existing design contract. No library/theme change, global session setting change, hosted permission change, production data mutation or paid infrastructure expansion was made. The only retained product UI fix focuses the existing image trigger before its native dialog opens, preserving reliable Safari focus return on Escape and Close.
