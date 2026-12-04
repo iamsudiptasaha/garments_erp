@@ -1,3 +1,5 @@
+> Historical evidence only. Not current instructions or release authorization. Superseded by [current documentation](../../architecture.md). Original path: `docs/checkpoint-2026-10-28.md`. Archived 4 December 2026.
+
 # Checkpoint — 28 October 2026
 
 ## Current state

@@ -1,3 +1,5 @@
+> Historical evidence only. Not current instructions or release authorization. Superseded by [current documentation](../../raw-material-inventory.md). Original path: `docs/checkpoints/2026-10-27-inventory.md`. Archived 4 December 2026.
+
 # Fabric, Inventory and access preview checkpoint · 27 October 2026
 
 This checkpoint includes the Fabric reference screens (yarn types, fabric types, brands), sheet multiline/zoom improvements, Employee/HR separation, admin-only access preview, and Raw Material Inventory screens.
