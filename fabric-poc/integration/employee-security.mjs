@@ -174,6 +174,9 @@ try {
   await c.query('rollback to savepoint upload_change');
   const edit = { id: record.employee.id, expected: record.revision, draft: employeeDraft(record) };
   edit.draft.employee.supporting_document_1_title = 'changed';
+  await deny(() => save(edit), 'edit rejects arbitrary legacy titles');
+  delete edit.draft.employee.supporting_document_1_title;
+  edit.draft.employee.supporting_document_type_id_1 = '900007';
   await save(edit);
   await deny(() => save(edit), 'stale edit blocked');
   const fresh = (await snapshot()).records.find((r) => r.employee.id === record.employee.id);

@@ -33,6 +33,9 @@ for migration in supabase/migrations/*.sql; do
         grep -q 'Resolve orphan/shared variants' /tmp/erp-ci-hierarchy-conflict.log
         docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < database/tests/item-hierarchy-conflict-after.sql >/tmp/erp-ci-hierarchy-conflict-after.log
       fi
+      if [[ "$version" == 20261203191924 ]]; then
+        bash scripts/ci/test-employee-document-migration.sh --correction
+      fi
       if [[ "$version" == 20261203174759 ]]; then
         bash scripts/ci/test-employee-document-migration.sh
       fi

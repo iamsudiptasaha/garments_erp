@@ -358,6 +358,11 @@ async function employee() {
   await pick(dialog, 'Employee contact', candidate);
   await b('Documents').click();
   assert.equal(await b('Replace employee photo').count(), 0);
+  assert.equal(
+    await dialog.getByRole('textbox', { name: /Document [12] (title|type)/ }).count(),
+    0,
+  );
+  assert.equal(await dialog.locator('input[name$="_title"]').count(), 0);
   await dialog
     .getByRole('combobox', { name: 'Document 1 type', exact: true })
     .selectOption(String(types[0].id));
@@ -402,7 +407,87 @@ async function employee() {
     .getByRole('button')
     .click();
   await verifyPhotoPreview('employee-profile-saved');
+  await b('Documents').click();
+  const selectors = [1, 2].map((slot) =>
+    dialog.getByRole('combobox', { name: `Document ${slot} type`, exact: true }),
+  );
+  assert.equal(
+    await dialog.getByRole('textbox', { name: /Document [12] (title|type)/ }).count(),
+    0,
+  );
+  for (const [index, select] of selectors.entries())
+    assert.equal(await select.inputValue(), String(types[index].id));
+  const attachmentRows = async () =>
+    (
+      await db.query(
+        'select supporting_document_1_upload::text, supporting_document_2_upload::text from garments_erp.employee where id=$1',
+        [record.id],
+      )
+    ).rows[0];
+  const originalAttachments = await attachmentRows();
+  await selectors[0].selectOption(String(types[1].id));
+  await selectors[1].selectOption(String(types[0].id));
+  await b('Review employee').click();
+  await b('Confirm & save employee').click();
+  await hidden();
+  assert.deepEqual(await attachmentRows(), originalAttachments);
+  await page
+    .getByRole('table', { name: 'Employees' })
+    .getByRole('row')
+    .filter({ hasText: candidate })
+    .getByRole('button')
+    .click();
+  await b('Documents').click();
+  assert.equal(await selectors[0].inputValue(), String(types[1].id));
+  assert.equal(await selectors[1].inputValue(), String(types[0].id));
   await b('Close').click();
+  const snapshot = ok(await actor.rpc('erp_employee_snapshot'));
+  const existing = snapshot.records.find((row) => row.employee.id === String(record.id));
+  const { employeeDraft } = await import('../src/hr/model.js');
+  for (const field of [
+    'supporting_document_type_id_1',
+    'supporting_document_type_id_2',
+    'supporting_document_1_title',
+    'supporting_document_2_title',
+  ]) {
+    const draft = employeeDraft(existing);
+    draft.employee[field] = field.endsWith('_title') ? 'Arbitrary title' : '999999999';
+    assert.ok(
+      (
+        await actor.rpc('erp_save_employee', {
+          p_payload: { id: existing.employee.id, expected: existing.revision, draft },
+          p_proof: null,
+        })
+      ).error,
+      field + ' must reject invalid input',
+    );
+  }
+  await route('employeeDocumentTypes');
+  await page
+    .getByRole('table', { name: 'Supporting Document Types' })
+    .getByRole('button', { name: types[1].name, exact: true })
+    .click();
+  const newName = types[1].name + ' renamed after use';
+  await dialog.getByLabel('Name', { exact: true }).fill(newName);
+  await b('Review details →').click();
+  await b('Confirm save').click();
+  await hidden();
+  await route('employees');
+  await page.getByRole('searchbox', { name: 'Search Employees', exact: true }).fill(candidate);
+  await page
+    .getByRole('table', { name: 'Employees' })
+    .getByRole('row')
+    .filter({ hasText: candidate })
+    .getByRole('button')
+    .click();
+  await b('Documents').click();
+  assert.equal(await selectors[0].inputValue(), String(types[1].id));
+  assert.equal(await selectors[0].locator('option:checked').textContent(), newName);
+  assert.deepEqual(await attachmentRows(), originalAttachments);
+  await b('Close').click();
+  console.log(
+    'PASS actual Add/Edit Employee: no free-text types, FK preselection/change/save/reopen, renamed master, invalid FK/title rejection and attachment preservation',
+  );
   return record.id;
 }
 async function verifyItemPreview() {

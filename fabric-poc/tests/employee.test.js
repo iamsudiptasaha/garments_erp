@@ -77,7 +77,7 @@ test('inactive employee projections retain status while editable drafts exclude 
   assert.equal(draft.activated_by_employee_id, undefined);
 });
 
-test('Add Employee uses optional master IDs and existing edit keeps historical titles', () => {
+test('Add and Edit Employee use only optional master IDs', () => {
   const draft = employeeDraft();
   draft.employee.contacts_id = '9';
   draft.employee.contact_purpose_id = '1';
@@ -102,7 +102,7 @@ test('Add Employee uses optional master IDs and existing edit keeps historical t
     },
   };
   const edit = employeeDraft(record).employee;
-  assert.equal(edit.supporting_document_1_title, 'Historical free text');
+  assert.equal(edit.supporting_document_1_title, undefined);
   assert.equal(edit.supporting_document_type_id_1, types[0].id);
   assert.equal(
     edit.supporting_document_1_upload,
