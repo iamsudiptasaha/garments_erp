@@ -1,0 +1,100 @@
+# Production readiness
+
+Status: **NO-GO for public launch pending the acceptance gaps below.** This is an evidence ledger, not a security certification. Audit started 4 December 2026 from `dev` commit `38f097e66928cb511e69b74d3fbe6c84538f8115` in an isolated checkout. The shared working tree was preserved.
+
+## Acceptance targets approved by the owner
+
+- 10–15 concurrent launch users; capacity at 30; realistic mixed read/write stress at 50.
+- Growth up to 50,000 SKUs/month and five years of transactions. Historical row distribution, transaction amplification and retention require measurement; SKU count alone is not a database sizing model.
+- p95 standard reads ≤1 s, writes ≤2 s, normal page loads ≤3 s.
+- Availability 99.5%; disaster RTO ≤4 h, RPO ≤24 h subject to actual backups; application rollback ≤30 min.
+- No corruption, unauthorized successes, unintended duplicates or loss of committed transactions during ordinary application failures.
+- Commercial MVP scope: proportionate common/moderately sophisticated threats, reuse existing tools, no new recurring costs without approval.
+
+## Architecture and release boundary
+
+React 18/Vite in `fabric-poc`, JavaScript plus selected TypeScript boundaries; shared ERP/Item QR Supabase Auth, MFA and employee/account checks; `garments_access` authorization and `garments_erp` business objects; private Storage and server-mediated files; reporting fixed read-only RPC catalogue. Cloudflare static Worker serves the portal; a separate mailer adapter exists. Live RPC workflows and browser-local prototypes coexist.
+
+`AGENTS.md`, `database/contracts/ownership.json`, `docs/design-system.md`, `formulas.md`, `supabase-edge-function.md` and `supabase/functions/deployments.json` remain authoritative for their contracts. `.github/workflows/verify.yml` gates releases on quality, dependencies/secrets, CodeQL and disposable database checks. Only main-push release applies migrations, deploys managed functions and publishes/verifies the Worker. Preserve applied migration history. Roll back application code through a reviewed revert retaining applied migrations; use forward database fixes. Never deploy from a local CLI.
+
+Read-only hosted baseline: project `kidvckaicclqvtlddeyz`, PostgreSQL 17.11.0.003, healthy. 111 migration ledger entries, latest `20261203190311` matches the repository's latest migration. This verifies version alignment, not full statement/schema equivalence. Managed `erp-accounts` v9 and `reporting` v2 active with gateway JWT verification disabled and application authentication required. Eight other deployed operational endpoints remain explicitly unmanaged; source presence does not establish deployed equivalence or disuse.
+
+Production release [ERP CI #355](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47263284797), main `f410c2b8371396c48cdc58b16c9a3a378f1b426d`, succeeded including the actual deployment job. Independent existing deployment verifier passed HTTPS entry points, nosniff and exact release marker. This audit did not deploy.
+
+## Findings and remediation queue
+
+| ID | Severity | Evidence and status | Remediation and acceptance |
+| --- | --- | --- | --- |
+| SEC-01 | High | Hosted `erp_sandbox`: 12 tables, RLS disabled; authenticated schema USAGE and SELECT/INSERT/UPDATE/DELETE. anon table grants exist but schema USAGE is denied, so anonymous access is not established. Owner confirms retired. | Separate reviewed migration to remove browser access, retaining objects/data and documenting dependency/rollback. Test actual role denial in isolation. Never apply hosted during audit. |
+| SEC-02 | Medium | Advisor: mutable search paths on `supasheet.set_updated_at` and `set_updated_by`. supasheet ownership/consumers not established. | Inspect definitions/dependencies and usage before narrowly fixing; do not drop schema. |
+| SEC-03 | Medium | Three anon-executable definers flagged: two fixed PO-source ID lookups and event-trigger `public.rls_auto_enable`. The latter returns event_trigger, not an ordinary callable RPC. | Review intentional exposure and actual invocation semantics; no claim of authentication bypass from advisory alone. |
+| SEC-04 | Medium | Leaked-password protection disabled according to hosted advisor. | Confirm plan support/cost with owner; no global Auth setting change or paid service enabled. |
+| SEC-05 | Medium | Static `_headers` sets nosniff/referrer/cache controls but no explicit CSP or frame policy. | Establish compatible policy against real ERP components; regression-test before enforcement. Avoid speculative blanket CSP. |
+| OPS-01 | High | No current restore-verified production backup evidence. Existing restore test covers synthetic application schemas, not Storage object bytes or complete hosted infrastructure. | Establish existing backup coverage/retention and isolated end-to-end recovery drill; prove RTO/RPO including attachments. |
+| OPS-02 | Medium | Branch protection read returns integration 403; ruleset list empty. No proof of absent classic protection. | Owner verify required Release gate, main protections and production reviewers. |
+| DOC-01 | Medium | README/architecture say no live backend/deployment; historical CI audit claims schedules/Pages not present in current workflow. | Establish active documentation index, archive explicit historical reports, preserve original paths and superseding links. |
+| TEST-01 | High | Current Playwright config Chromium only; no measured 30/50-user capacity, five-year data distribution or full physical-device acceptance. | Add practical opt-in/scheduled local load, cross-engine and recovery checks with measured percentiles and explicit limits. |
+| OPS-03 | Medium | File-upload cleanup is operator initiated; no cron catalogue exists in hosted database. | Document runbook/visibility; evaluate existing native scheduling only after ownership and failure semantics verified. |
+| PERF-01 | Medium | Advisor reports 156 unindexed foreign keys, 94 unused indexes and 3 multiple-permissive-policy findings. Statistics reset 2 October 2026. | Measure critical query plans/workload before indexing or dropping. Unused statistics are not proof an index is redundant. |
+
+Security advisor also reports 151 RLS-enabled/no-policy tables and 92 authenticated-executable definers. Default-deny tables and guarded RPCs are intentional architecture patterns, not automatically 243 vulnerabilities. Review guards, grants, search_path and call chains at the actual server boundary.
+
+## Test coverage and actual results
+
+Baseline local runtime is Node 26.9.0; authoritative CI uses pinned Node 22. Local runtime difference is disclosed, not a replacement for CI.
+
+| Area | Evidence | Limit |
+| --- | --- | --- |
+| Unit/domain | 191 passed | Selected business rules, not exhaustive workflow proof |
+| Coherence | 20 passed plus schema/ownership checker | Snapshot cannot detect all live drift |
+| CI/release helper | 24 passed | External settings/actual rollback not proven |
+| Quality | typecheck, lint, format, Knip, duplication and build passed | Legacy JS not fully typechecked; static reachability excludes external consumers |
+| Dependencies | locked frontend install audited 437 packages, zero advisories | Point-in-time; other lockfiles covered by CI #355 |
+| Browser | 180 passed, 2 conditional fixture skips (Challan/Billing local integration runners) | Chromium fixture tests distinguish mocked from persisted workflows |
+| Database/Auth/Storage | CI #355 database job passed schema replay, role/security, constraints, atomicity/concurrency, migration failure recovery, Auth/TOTP, private Storage, attachment UI, Administration and Transferable Materials | CI results observed, not a new local replay; no hosted intrusive testing |
+| Reporting | CI #355 real local HTTP/service-role RPC and catalogue checks passed | External Google Sheets consumer acceptance remains manual |
+| Secrets/SAST | CI #355 history secret scan and extended CodeQL passed | No proof of absence of every secret/vulnerability |
+| Recovery | CI #355 synthetic database backup/restore passed | RTO not measured; no production backup or attachment-byte recovery proof |
+| Performance | Not yet measured | No capacity claim |
+| Physical devices / WCAG 2.2 AA | Not yet accepted | Browser-engine emulation is not OS/device certification |
+
+Baseline hosted capacity snapshot: max_connections 60, shared_buffers 28,672 8-KiB blocks (224 MiB), work_mem 2,184 KiB; 13 connections, one active; database ~27.4 MB. These are a momentary snapshot, not measured sustainable capacity. Direct browser users do not correspond one-to-one to database connections. A schema without cron does not prove there are no external scheduled jobs.
+
+## Dead-code and redundancy disposition
+
+| Surface | Classification | Evidence / removal decision |
+| --- | --- | --- |
+| Main React/RPC workflow modules | Actively used | Vite entrypoints, imports, tests; retain |
+| Fortune/Tabulator/Univer demo entrypoints | Actively referenced prototypes | Explicit Vite build inputs and test/library exploration; retain pending product decision |
+| production-prototype | Actively referenced local prototype | Excluded by DEPLOY_BUILD, still tested locally; retain |
+| Seven admin compatibility endpoints | Legacy, externally callable | Source tombstones return 410; hosted older endpoints unmanaged; absence of current UI references cannot authorize deletion |
+| erp-files | Actively used, unmanaged hosted lifecycle | Attachments depend on endpoint; retain, assess adoption separately |
+| erp_sandbox | Retired per owner; access cleanup proposed | Retain data/objects; separate access-removal migration with rollback |
+| supasheet | Uncertain usage | 38 routines, 6 tables, 5 materialized views, 58 routine dependency edges; retain until consumers known |
+| Hosted indexes | Uncertain redundancy | Advisor statistics only; retain pending plans/observation window |
+| Historical Markdown | Historical/redundant instructions | Archive only after link inventory and superseding document verified |
+
+No application functions or hosted objects removed in baseline phase. PostgreSQL dependency edges do not capture all dynamic SQL or external RPC callers. Knip passing means no unused code under its declared entrypoints, not that every entrypoint is needed.
+
+## Operational acceptance and launch checklist
+
+- [ ] Resolve SEC-01 through reviewed Git/CI and a separately authorized release; verify read-only hosted denial after release.
+- [ ] Verify production backup retention and restore including attachment bytes; measure RTO/RPO against 4 h/24 h.
+- [ ] Measure 15/30/50-user mixed workloads, p50/p95/p99, throughput/errors, resource saturation and growth assumptions.
+- [ ] Prove no corruption/duplicates/unauthorized successes during conflict, retry, timeout and interruption cases.
+- [ ] Cross-engine critical workflow results; manual Windows/macOS/Android/iOS QR/camera, downloads/printing/PDF, touch/keyboard and WCAG 2.2 AA acceptance.
+- [ ] Confirm API/resource limits, error redaction, public-bundle controls and private cache isolation; review OWASP ASVS 5.0, Top 10 and API Top 10 applicability with explicit evidence/status.
+- [ ] Verify production environment reviewers/branch protections and successful release gates; rehearse code rollback ≤30 min without reverting migration history.
+- [ ] Assign alert/incident ownership; native Supabase/Cloudflare logs and availability checks; validate alerts without logging credentials/records.
+- [ ] Confirm all attachment slot operations/new-existing states using exact saved bytes and allowed/denied users; registry coverage alone is insufficient.
+
+## Phased review plan
+
+1. Baseline PR: this assessment, inventory/evidence and actionable queue; no runtime or hosted changes.
+2. Repository/documentation PR: searchable archive manifest/index, canonical navigation and verified reference updates; avoid aesthetic module moves.
+3. Security PR: retired sandbox access removal in migration/tests, separately review any other confirmed compatible fix. No hosted apply.
+4. Testing/operations PR: extend existing Node/Playwright/GitHub Actions for practical workload, resilience, cross-engine and recovery evidence. Preserve existing gates; scheduled isolated extended checks, release critical checks and non-destructive post-deploy smoke.
+
+Every measurement must identify commit, environment, dataset, workload, duration and actual outcome. Pending manual acceptance or inaccessible configuration stays pending; passing CI alone never changes this verdict to GO.
+
+References: [ASVS 5.0](https://asvs.owasp.org/), [OWASP API Top 10 2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), [RLS advisor](https://supabase.com/docs/guides/database/database-linter?lint=0013_rls_disabled_in_public), [password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
