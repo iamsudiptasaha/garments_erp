@@ -1,0 +1,204 @@
+{
+  "auditedAt": "2026-12-04",
+  "repositoryBase": "30a2a71fc693cefa029a7bbf7001eea5a6ad8ba4",
+  "method": "Read-only hosted function source retrieval; byte comparison against repository paths. Source bodies and credentials excluded.",
+  "functions": [
+    {
+      "slug": "erp-accounts",
+      "version": 9,
+      "files": [
+        {
+          "file": "supabase/functions/erp-accounts/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/erp-accounts/service.mjs",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/erp-accounts/deno.json",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "reporting",
+      "version": 2,
+      "files": [
+        {
+          "file": "supabase/functions/reporting/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/reporting/reports.json",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/reporting/gateway.js",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/reporting/deno.json",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "admin-create-user",
+      "version": 4,
+      "files": [
+        {
+          "file": "supabase/functions/admin-create-user/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/_shared/retired-admin.mjs",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "admin-get-user",
+      "version": 4,
+      "files": [
+        {
+          "file": "supabase/functions/admin-get-user/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/_shared/retired-admin.mjs",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "admin-invite-user",
+      "version": 4,
+      "files": [
+        {
+          "file": "supabase/functions/admin-invite-user/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/_shared/retired-admin.mjs",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "admin-update-user",
+      "version": 4,
+      "files": [
+        {
+          "file": "supabase/functions/admin-update-user/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/_shared/retired-admin.mjs",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "admin-delete-user",
+      "version": 4,
+      "files": [
+        {
+          "file": "supabase/functions/admin-delete-user/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/_shared/retired-admin.mjs",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "admin-generate-link",
+      "version": 4,
+      "files": [
+        {
+          "file": "supabase/functions/admin-generate-link/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/_shared/retired-admin.mjs",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "admin-list-users",
+      "version": 4,
+      "files": [
+        {
+          "file": "supabase/functions/admin-list-users/index.ts",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        },
+        {
+          "file": "supabase/functions/_shared/retired-admin.mjs",
+          "exists": true,
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    },
+    {
+      "slug": "erp-files",
+      "version": 4,
+      "files": [
+        {
+          "file": "supabase/functions/erp-files/index.ts",
+          "exact": false,
+          "trimmedEqual": false
+        },
+        {
+          "file": "supabase/functions/erp-files/content.mjs",
+          "exact": true,
+          "trimmedEqual": true
+        }
+      ]
+    }
+  ],
+  "finding": "erp-files v4 handler differs: hosted lacks requestId/stage_file_upload and read_linked_file branch; content helper matches. No unauthorized hosted operation attempted."
+}

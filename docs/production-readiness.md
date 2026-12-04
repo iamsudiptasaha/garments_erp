@@ -17,7 +17,7 @@ React 18/Vite in `fabric-poc`, JavaScript plus selected TypeScript boundaries; s
 
 `AGENTS.md`, `database/contracts/ownership.json`, `docs/design-system.md`, `formulas.md`, `supabase-edge-function.md` and `supabase/functions/deployments.json` remain authoritative for their contracts. `.github/workflows/verify.yml` gates releases on quality, dependencies/secrets, CodeQL and disposable database checks. Only main-push release applies migrations, deploys managed functions and publishes/verifies the Worker. Preserve applied migration history. Roll back application code through a reviewed revert retaining applied migrations; use forward database fixes. Never deploy from a local CLI.
 
-Read-only hosted baseline: project `kidvckaicclqvtlddeyz`, PostgreSQL 17.11.0.003, healthy. 111 migration ledger entries, latest `20261203190311` matches the repository's latest migration. This verifies version alignment, not full statement/schema equivalence. Managed `erp-accounts` v9 and `reporting` v2 active with gateway JWT verification disabled and application authentication required. Eight other deployed operational endpoints remain explicitly unmanaged; source presence does not establish deployed equivalence or disuse.
+Read-only hosted baseline: project `kidvckaicclqvtlddeyz`, PostgreSQL 17.11.0.003, healthy. 111 migration ledger entries, latest `20261203190311` matches the repository's latest migration. This verifies version alignment, not full statement/schema equivalence. Managed `erp-accounts` v9 and `reporting` v2 active with gateway JWT verification disabled and application authentication required. Eight other deployed operational endpoints are unmanaged at the hosted baseline. Read-only source comparison confirms accounts/reporting source parity and all seven admin v4 endpoints match the repository’s 410 tombstones. The active `erp-files` v4 handler differs: it lacks the repository’s staged/idempotent upload and record-linked read branches, although its content-signature helper matches. See [source comparison metadata](audits/2026-12-04/function-source-comparison.json); no raw handler or credentials are stored.
 
 Production release [ERP CI #355](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47263284797), main `f410c2b8371396c48cdc58b16c9a3a378f1b426d`, succeeded including the actual deployment job. Independent existing deployment verifier passed HTTPS entry points, nosniff and exact release marker. This audit did not deploy.
 
@@ -32,6 +32,7 @@ Production release [ERP CI #355](https://github.com/iamsudiptasaha/garments_erp/
 | SEC-07 | Low | Final locked reporting audit identifies [GHSA-8r88-6cj9-9fh5](https://github.com/advisories/GHSA-8r88-6cj9-9fh5), malformed-input path routing in `@supabase/auth-js <=2.69.1`, present through reporting SDK 2.49.4. The existing moderate-threshold CI gate remains green and does not suppress this low finding. | Review reachability: reporting exposes only registered service-role RPC reads, not caller-selected Auth user operations. A compatible reporting SDK update needs its own tests/catalogue maintenance; no dependency change or claim of remediation in this audit. |
 | SEC-04 | Medium | Leaked-password protection disabled according to hosted advisor. | Confirm plan support/cost with owner; no global Auth setting change or paid service enabled. |
 | SEC-05 | Medium | Static `_headers` sets nosniff/referrer/cache controls but no explicit CSP or frame policy. | Establish compatible policy against real ERP components; regression-test before enforcement. Avoid speculative blanket CSP. |
+| OPS-04 | High | Confirmed hosted `erp-files` v4 source drift: missing reviewed `requestId`/`stage_file_upload` and `read_linked_file` branches. JWT verification remains enabled; no unauthorized hosted operation was attempted. | [PR #121](https://github.com/iamsudiptasaha/garments_erp/pull/121) adopts unchanged current source into guarded managed release, adds frozen lock/type/audit and attachment-runner checks. Pending review/release; local acceptance cannot establish hosted parity. |
 | OPS-01 | High | No current restore-verified production backup evidence. Existing restore test covers synthetic application schemas, not Storage object bytes or complete hosted infrastructure. | Establish existing backup coverage/retention and isolated end-to-end recovery drill; prove RTO/RPO including attachments. |
 | OPS-02 | Medium | Branch protection read returns integration 403; ruleset list empty. No proof of absent classic protection. | Owner verify required Release gate, main protections and production reviewers. |
 | DOC-01 | Medium | README/architecture say no live backend/deployment; historical CI audit claims schedules/Pages not present in current workflow. | Establish active documentation index, archive explicit historical reports, preserve original paths and superseding links. |
@@ -70,8 +71,8 @@ Baseline hosted capacity snapshot: max_connections 60, shared_buffers 28,672 8-K
 | Main React/RPC workflow modules | Actively used | Vite entrypoints, imports, tests; retain |
 | Fortune/Tabulator/Univer demo entrypoints | Actively referenced prototypes | Explicit Vite build inputs and test/library exploration; retain pending product decision |
 | production-prototype | Actively referenced local prototype | Excluded by DEPLOY_BUILD, still tested locally; retain |
-| Seven admin compatibility endpoints | Legacy, externally callable | Source tombstones return 410; hosted older endpoints unmanaged; absence of current UI references cannot authorize deletion |
-| erp-files | Actively used, unmanaged hosted lifecycle | Attachments depend on endpoint; retain, assess adoption separately |
+| Seven admin compatibility endpoints | Legacy, externally callable | Read-only source comparison confirms hosted v4 wrappers/shared handler match the 410 tombstones; no Auth admin calls. External compatibility consumers remain uncertain; retain |
+| erp-files | Actively used, unmanaged hosted lifecycle | Attachments depend on endpoint; source drift confirmed. Retain; PR #121 proposes reviewed managed adoption with existing JWT/release guards |
 | erp_sandbox | Retired per owner; access cleanup proposed | Retain data/objects; separate access-removal migration with rollback |
 | supasheet | Uncertain usage | 38 routines, 6 tables, 5 materialized views, 58 routine dependency edges; retain until consumers known |
 | Hosted indexes | Uncertain redundancy | Advisor statistics only; retain pending plans/observation window |
@@ -81,6 +82,7 @@ No application functions or hosted objects removed in baseline phase. PostgreSQL
 
 ## Operational acceptance and launch checklist
 
+- [ ] Resolve OPS-04 through reviewed managed-function release and read-only source/config parity plus separately authorized attachment acceptance.
 - [ ] Resolve SEC-01 through reviewed Git/CI and a separately authorized release; verify read-only hosted denial after release.
 - [ ] Verify production backup retention and restore including attachment bytes; measure RTO/RPO against 4 h/24 h.
 - [ ] Measure 15/30/50-user mixed workloads, p50/p95/p99, throughput/errors, resource saturation and growth assumptions.
@@ -103,6 +105,7 @@ Before: current instructions and historical checkpoints mixed directly in `docs/
 2. Repository/documentation PR: searchable archive manifest/index, canonical navigation and verified reference updates; avoid aesthetic module moves.
 3. Security PR: retired sandbox access removal in migration/tests, separately review any other confirmed compatible fix. No hosted apply.
 4. Testing/operations PR: extend existing Node/Playwright/GitHub Actions for practical workload, resilience, cross-engine and recovery evidence. Preserve existing gates; scheduled isolated extended checks, release critical checks and non-destructive post-deploy smoke.
+5. File-release coverage PR: adopt unchanged existing private-file source into the established guarded lifecycle, preserve JWT policy and pin its tested Deno dependencies. No hosted release in this audit.
 
 Every measurement must identify commit, environment, dataset, workload, duration and actual outcome. Pending manual acceptance or inaccessible configuration stays pending; passing CI alone never changes this verdict to GO.
 
@@ -113,10 +116,11 @@ References: [ASVS 5.0](https://asvs.owasp.org/), [OWASP API Top 10 2023](https:/
 
 | Phase | PR | Commit / verification |
 | --- | --- | --- |
-| Baseline catalogue/readiness | [#117](https://github.com/iamsudiptasaha/garments_erp/pull/117) | Initial `2dec5246adb742706a1c3101c78909e0c9edfe5d`; [CI #361 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47265311066) |
+| Baseline catalogue/readiness | [#117](https://github.com/iamsudiptasaha/garments_erp/pull/117) | Assessment/evidence branch; prior evidence commit `e0b9cf25e83a5fa6fecc71814d6f62759fc3442e` [CI #368 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47280657424). Final docs commit and exact-head CI are recorded in the PR |
 | Documentation/archive | [#118](https://github.com/iamsudiptasaha/garments_erp/pull/118) | `a2bb1c49e94a20c766b4b5e56c5aabad0a006004`; [CI #362 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47265664685) |
 | Retired sandbox browser boundary | [#119](https://github.com/iamsudiptasaha/garments_erp/pull/119) | `90f79b7ef4799f728b23b04da5109c78dd098229`; [CI #363 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47266248155); local actual-role regression passed |
 | Test/operations framework | [#120](https://github.com/iamsudiptasaha/garments_erp/pull/120) | `e1c58c2f72339bc2905b7d9f9b49db7d565d93d4`; [exact-source CI #366 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47278905940); measured results below |
+| Private-file managed release coverage | [#121](https://github.com/iamsudiptasaha/garments_erp/pull/121) | `f3f7f81a14242c35246b996f629f73fdebd0a255`; local quality/coherence, 191 unit and 26 helper tests pass; exact-head CI tracked in PR |
 
 These are independent branches from dev, not a combined runtime/database/reorganization changeset. Source updates are not deployed remediation. The owner-retired sandbox migration remains unapplied to hosted Supabase. No PR merged, no deployment triggered and no hosted database mutation performed by this audit.
 
