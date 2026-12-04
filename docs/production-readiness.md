@@ -41,6 +41,22 @@ The separately labelled one-second control profile in run `47316913265` complete
 
 Combined runtime/security/database [CI #392 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47317175794) at `2ac80ffd22db28127133abfb64a4cf3f4dbaae9d`, including complete JSON parity, both contact-permission scopes and real attachment workflows. Later harness-only reconciliation diagnostics require their own exact-head checks; they change no production RPC or UI.
 
+### Final verified runtime results
+
+Combined runtime head `653ab9e5b60ba222e40354a08fbc34ab03e27aa2`: [ERP CI #394 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47318908515), including critical browser engines, real Auth/Storage/attachments/reporting, exact JSON parity, contact-permission scopes, transaction/concurrency tests, dependency/secret checks and CodeQL. Production deployment was skipped. [Controlled HTTP #13 failed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47318908743) with all four phases retained in each matrix job; no threshold changed.
+
+| Dataset / pause | 15-user Production read/write p95 | 30-user read/write p95 | 50-user read/write p95 | Sustained 15 read/write p95 |
+| --- | --- | --- | --- | --- |
+| 1,000 SKUs / 100 ms | 702 / 353 ms | 1,272 / 1,246 ms | 2,332 / 3,026 ms | 718 / 340 ms |
+| 1,000 SKUs / 1,000 ms | 437 / 290 ms | 653 / 412 ms | 1,634 / 1,285 ms | 325 / 168 ms |
+| 50,000 SKUs / either profile | No successful Production workspace read; SQL/client timeouts | Timeouts/pool acquisition failures | Timeouts/pool acquisition failures | Timeouts persist |
+
+Both small-control profiles have zero unexpected operation errors, no unacknowledged observed commands, no unexplained persisted state and no requests left in flight. All six operations meet targets at 15/sustained 15; the one-second control also passes at 30. The 50-user Production read still fails. Compare within the same pacing profile and recognize runner variability; these figures do not certify hosted compute or the five-year volume target.
+
+Both growth profiles fail at 15 users and beyond, with `57014`, `HTTP_TIMEOUT` and `PGRST003`; these are genuine application-boundary failures. The aggressive growth run observes 9/11 attempted-but-unacknowledged command states after the 30/50-user phases, respectively (phase observations, not a distinct-transaction total). It records zero unexplained states, reload failures or remaining in-flight requests; the user-paced growth run records zero in each reconciliation category but still fails requests/latency. This establishes lost-response ambiguity, not proven loss of acknowledged transactions. Neither ambiguity nor any timeout is waived.
+
+Final aggressive growth statistics: 16–17 database connections out of 100, 0–2 sampled lock waiters, zero deadlocks, cumulative temporary bytes 11.06 GB. Size/cut-ratio JSON averages about 1,117/1,010 ms after bulk projection, while full Production snapshot construction averages 6,160 ms over 261 completed calls and nested document construction runs 1.31 million times. Cancellation means completed-query totals do not include every timed-out outer statement. These measurements support bounded workspace reads and record-scoped mutation responses as the next focused remediation; increasing pool sizes or buying compute is not established as the fix. This batch preserves the current complete-response API and does not claim that pagination is implemented.
+
 ### Recovery, rollback and practical launch decision
 
 PR #124 provides a streaming authenticated encrypted-file envelope and a provider contract, with no production execution path enabled. Disposable CI restores 189 tables, 303 routines and 700 constraints in two seconds and restores the exact encrypted synthetic private attachment bytes to the same path in 44 ms, preserving its database reference. Wrong-key/tamper tests fail closed. These component timings exclude production retrieval, infrastructure, operator response and database/object snapshot consistency. CI #380 took 5 min 49 s; that is a gate duration, **not** a measured application rollback.
