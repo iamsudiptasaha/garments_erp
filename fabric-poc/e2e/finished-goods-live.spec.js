@@ -265,9 +265,36 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
   await Promise.all([colours, page].map((tab) => tab.evaluate(() => document.fonts.ready)));
   await page.mouse.move(0, 0);
   const screenshot = { animations: 'disabled', caret: 'hide' };
-  expect(await pricesToggle.screenshot(screenshot)).toEqual(
-    await referenceToggle.screenshot(screenshot),
+  // Fractional page positions make Firefox crop one extra raster row even
+  // when geometry/styles are identical. Compare the actual computed controls,
+  // retaining both captures for visual inspection instead of PNG byte equality.
+  const presentation = (element) =>
+    [element, ...element.querySelectorAll('button')].map((node) => {
+      const style = getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      return {
+        text: node.textContent,
+        pressed: node.getAttribute('aria-pressed'),
+        width: Math.round(rect.width * 1000) / 1000,
+        height: Math.round(rect.height * 1000) / 1000,
+        style: Object.fromEntries(
+          [...style]
+            .filter((key) => !key.startsWith('--'))
+            .map((key) => [key, style.getPropertyValue(key)]),
+        ),
+      };
+    });
+  expect(await pricesToggle.evaluate(presentation)).toEqual(
+    await referenceToggle.evaluate(presentation),
   );
+  await pricesToggle.screenshot({
+    ...screenshot,
+    path: test.info().outputPath('prices-toggle.png'),
+  });
+  await referenceToggle.screenshot({
+    ...screenshot,
+    path: test.info().outputPath('reference-toggle.png'),
+  });
   await colours.close();
   await page.getByRole('button', { name: '+ Add price version', exact: true }).click();
   await page.getByRole('combobox', { name: 'Sellable product', exact: true }).fill('SHIRT');

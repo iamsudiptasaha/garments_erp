@@ -14,6 +14,9 @@ const localURL = `http://127.0.0.1:${localPort}`;
 
 export default defineConfig({
   testDir: './e2e',
+  // Full multi-context workflows need more total time in additional engines;
+  // action/expect deadlines and separate performance thresholds are unchanged.
+  timeout: extended ? 60000 : 30000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

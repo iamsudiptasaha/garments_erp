@@ -55,7 +55,9 @@ try {
         'colours',
         { table: 'color_map', id, before: null },
         'create',
-        [{ table: 'color_map', id, before: null, values: { name, pantone_code: null } }],
+        JSON.stringify([
+          { table: 'color_map', id, before: null, values: { name, pantone_code: null } },
+        ]),
       ],
     );
     colours.push(response.rows[0].result.color_map.find((row) => row.name === name));
@@ -109,14 +111,14 @@ try {
                       'colours',
                       { table: 'color_map', id: row.id, before: row },
                       'edit',
-                      [
+                      JSON.stringify([
                         {
                           table: 'color_map',
                           id: row.id,
                           before: row,
                           values: { name: nextName, pantone_code: null },
                         },
-                      ],
+                      ]),
                     ]
                   : [],
               );

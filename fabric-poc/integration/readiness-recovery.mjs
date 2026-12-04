@@ -10,8 +10,9 @@ const db = new pg.Client({ connectionString: url.href });
 await db.connect();
 const quote = (name) => '"' + name.replaceAll('"', '""') + '"';
 try {
+  await db.query('begin isolation level repeatable read read only');
   const tables = (
-    await db.query(`select n.nspname schema,c.relname name from pg_class c
+    await db.query(`select n.nspname schema,c.relname name,c.relrowsecurity rls,c.relforcerowsecurity force_rls,has_table_privilege('anon',c.oid,'SELECT') anon_select,has_table_privilege('authenticated',c.oid,'SELECT') authenticated_select from pg_class c
     join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('auth','storage','garments_erp','garments_access','public') and c.relkind='r'
     order by 1,2`)
@@ -27,15 +28,16 @@ try {
     evidence.push({ ...table, ...result });
   }
   const routines = (
-    await db.query(`select n.nspname schema,p.proname name,pg_get_function_identity_arguments(p.oid) arguments
+    await db.query(`select n.nspname schema,p.proname name,pg_get_function_identity_arguments(p.oid) arguments,md5(pg_get_functiondef(p.oid)) definition_digest,p.prosecdef definer,p.proconfig config,has_function_privilege('anon',p.oid,'EXECUTE') anon_execute,has_function_privilege('authenticated',p.oid,'EXECUTE') authenticated_execute
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-    where n.nspname in ('garments_erp','garments_access','public') order by 1,2,3`)
+    where n.nspname in ('garments_erp','garments_access','public') and p.prokind in ('f','p','w') order by 1,2,3`)
   ).rows;
   const constraints = (
-    await db.query(`select n.nspname schema,c.relname name,k.conname constraint_name,k.contype type
+    await db.query(`select n.nspname schema,c.relname name,k.conname constraint_name,k.contype type,pg_get_constraintdef(k.oid) definition
     from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('garments_erp','garments_access','public') order by 1,2,3`)
   ).rows;
+  await db.query('commit');
   const snapshot = { evidence, routines, constraints };
   if (verify) {
     assert.deepEqual(

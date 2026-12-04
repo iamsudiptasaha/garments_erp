@@ -97,9 +97,11 @@ test('colour comments preserve rich formatting across review, save and reopen', 
     );
     element.focus();
     document.getSelection().selectAllChildren(element);
-    element.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
+    // Firefox clears constructor-provided ClipboardEvent data. Supply the
+    // same synthetic clipboard payload explicitly without relying on OS paste.
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: data });
+    element.dispatchEvent(event);
   });
   await expect(comment.locator('img, script, [onclick], [onerror]')).toHaveCount(0);
   await expect(comment.locator('b')).toHaveText('Safe note');
