@@ -34,7 +34,7 @@ const evidence = {
   commit: process.env.GITHUB_SHA || 'local',
   measuredAt: new Date().toISOString(),
   runtime: { node: process.version, platform: process.platform },
-  assumptions: `Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, 100ms human pacing. ${styles * 10} linked synthetic size SKUs, ${styles} single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.`,
+  assumptions: `Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, 100ms aggressive closed-loop diagnostic pacing. ${styles * 10} linked synthetic size SKUs, ${styles} single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.`,
   results,
 };
 const ok = (result) => {

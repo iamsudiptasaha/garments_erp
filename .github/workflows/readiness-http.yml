@@ -40,7 +40,25 @@ jobs:
       - run: npm --prefix fabric-poc ci --ignore-scripts
       - run: bash scripts/ci/prepare-database-project.sh
       - name: Start dedicated disposable services
-        run: npx --yes supabase@2.122.0 start --workdir database/ci/project -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /tmp/erp-ci-http-start.log 2>&1
+        run: |
+          if ! npx --yes supabase@2.122.0 start --workdir database/ci/project -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /tmp/erp-ci-http-start.log 2>&1; then
+            # Emit known failure categories, never CLI output (which may contain keys).
+            node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const log = readFileSync('/tmp/erp-ci-http-start.log', 'utf8');
+          const categories = {
+            imageDownload: /failed to pull|error pulling|failed to resolve reference/i,
+            registryLimit: /toomanyrequests|too many requests|rate limit/i,
+            network: /connection refused|tls handshake|network.*unreachable|i\/o timeout/i,
+            unhealthyService: /unhealthy|health check.*fail/i,
+            portConflict: /port.*allocated|address already in use/i,
+            diskSpace: /no space left/i,
+          };
+          console.error(JSON.stringify({ stage: 'disposable-startup', categories: Object.keys(categories).filter(key => categories[key].test(log)) }));
+          JS
+            docker ps -a --filter name=garments-erp-ci --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
       - name: Replay and verify the canonical schema before workload setup
         run: bash scripts/ci/test-database.sh
       - name: Enable nested query diagnostics only in this disposable container

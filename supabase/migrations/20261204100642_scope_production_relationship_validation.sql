@@ -110,4 +110,52 @@ begin
    join garments_access.app_user u on u.employee_id=e.id join auth.users a on a.id=u.user_id
    where garments_access.production_user_allowed(u.user_id,'edit')));
 end $function$;
+
+-- Stable caller permission is constant throughout this statement, not per Contact.
+CREATE OR REPLACE FUNCTION garments_erp.production_workspace()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare result jsonb:='{}';t text;rows jsonb;keys text[]:=array(select jsonb_object_keys(garments_erp.production_setup_contract())); jobs boolean:=garments_access.has_screen_permission('productionJobs','view'); workers boolean:=garments_access.has_screen_permission('productionWorkers','view');
+begin
+ if not jobs and not exists(select 1 from unnest(keys) k where garments_access.has_screen_permission(k,'view')) then raise exception 'Production access required' using errcode='42501';end if;
+ -- Closed table allowlist plus current per-screen permission. No HR/contact documents or storage paths.
+ for t in select distinct d.table_name from garments_access.app_db_table d
+ join garments_access.app_resource_table m on m.app_db_table_id=d.id
+ join garments_access.app_resource r on r.id=m.app_resource_id
+ where d.schema_name='garments_erp' and r.key=any(keys) and m.can_view and garments_access.has_screen_permission(r.key,'view')
+ and d.table_name=any(array['item','item_part','item_size_list','item_cut_ratio','variant','variant_item','production_checklist','part_list','size_list','stage','stage_type','product_type_list','gender','flags_list','job_worker','item_status_list','brand_list','contact_purpose','lab_dip','lab_dip_version','lab_dip_version_status','color_map','color_map_by_brand'])
+ union select unnest(case when jobs then array['item','item_part','item_size_list','item_cut_ratio','variant','variant_item','production_checklist','part_list','size_list','stage','stage_type','item_status_list','flags_list','brand_list','job_worker','job','job_item_status_list','variant_item_per_job','stage_pieces','production','task_board_data','job_assignees','task_board_data_flag','job_transition_log'] else array[]::text[] end)
+ loop
+  execute format('select coalesce(jsonb_agg(garments_erp.fabric_json(%L,to_jsonb(x)) order by x.id),''[]''::jsonb) from garments_erp.%I x',t,t) into rows;
+  result:=result||jsonb_build_object(t,rows);
+ end loop;
+ -- Contacts only supply linked labels, never contact children or financial details.
+ if jobs or workers then
+ result:=result||jsonb_build_object('contacts',(select coalesce(jsonb_agg(jsonb_build_object('id',c.id::text,'company_name',c.company_name)),'[]') from garments_erp.contacts c where workers or exists(select 1 from garments_erp.job_worker w where w.contacts_id=c.id)));
+ end if;
+ if jobs then
+ result:=result||jsonb_build_object('employee',(select coalesce(jsonb_agg(jsonb_build_object('id',e.id::text,'name',c.company_name,'employee_code',e.employee_code,'is_active',true) order by e.id),'[]') from garments_erp.employee_with_status e join garments_erp.contacts c on c.id=e.contacts_id where e.is_active),
+ 'production_records',(garments_erp.production_snapshot()->'records'));
+ end if;
+ if jobs or garments_access.has_screen_permission('productionItems','view') then
+ result:=result||jsonb_build_object('production_job_counts',(select coalesce(jsonb_agg(to_jsonb(x)),'[]') from (select p.item_part_id::text,item_count.jobs from garments_erp.production p cross join lateral (select count(*)::integer jobs from garments_erp.job j where j.production_id=p.id) item_count) x));
+ end if;
+ if jobs or workers then
+ result:=result||jsonb_build_object('production_worker_counts',(select coalesce(jsonb_agg(to_jsonb(x)),'[]') from (select job_worker_id::text,count(*)::integer jobs from garments_erp.job where job_worker_id is not null group by job_worker_id) x));
+ end if;
+ result:=result||jsonb_build_object('attachments',(select coalesce(jsonb_agg(jsonb_build_object('id',a.id::text,'filename',a.filename,'mime_type',a.mime_type)),'[]') from garments_erp.attachments a where a.id::text in(select x->>'image_attachment' from jsonb_array_elements(coalesce(result->'item','[]')) x)),'_live',true);
+
+ if garments_access.has_screen_permission('productionItems','view') then
+  result:=result||jsonb_build_object(
+   'item_part_fabric',(select coalesce(jsonb_agg(garments_erp.fabric_json('item_part_fabric',to_jsonb(f)) order by f.id),'[]') from garments_erp.item_part_fabric f),
+   'fabric_type',(select coalesce(jsonb_agg(garments_erp.fabric_json('fabric_type',to_jsonb(f)) order by f.id),'[]') from garments_erp.fabric_type f),
+   'sub_part_list',(select coalesce(jsonb_agg(garments_erp.fabric_json('sub_part_list',to_jsonb(f)) order by f.id),'[]') from garments_erp.sub_part_list f),
+   'item_part_fabric_status',(select jsonb_agg(garments_erp.fabric_json('item_part_fabric_status',to_jsonb(f)) order by f.id) from garments_erp.item_part_fabric_status f),
+   'fabric_requirement_statuses',(select coalesce(jsonb_agg(jsonb_build_object('id',f.id::text,'status_id',f.item_part_fabric_status_id::text)),'[]') from garments_erp.fabric_plan_estimates f));
+ end if;
+ return result;
+end $function$;
 commit;
