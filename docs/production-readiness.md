@@ -2,6 +2,49 @@
 
 Status: **NO-GO for public launch pending the acceptance gaps below.** This is an evidence ledger, not a security certification. Audit started 4 December 2026 from `dev` commit `38f097e66928cb511e69b74d3fbe6c84538f8115` in an isolated checkout. The shared working tree was preserved.
 
+## Targeted remediation update — 4 December 2026
+
+This section supersedes the original queue and delivery status below; original measurements remain historical evidence. PRs [#117–#121](https://github.com/iamsudiptasaha/garments_erp/pull/117) were reviewed for overlapping workflow/docs changes and merged into `dev`, ending at `6dd2fca4fd95b17011f4263a34d69c0e6392765f`. [Combined dev CI #375 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47301897667). No production deployment, main merge or hosted migration was performed.
+
+| Finding | Measured remediation | Current classification |
+| --- | --- | --- |
+| SEC-01 retired sandbox / OPS-04 files drift | Access-removal migration and managed `erp-files` adoption are merged into dev. Actual role-denial and existing file acceptance run in disposable CI. No retired objects/data dropped; no handler redesign. | Release prerequisites: hosted restrictions/source parity remain unverified until an authorized GitHub Actions release and read-only verification. |
+| SEC-02 mutable paths | PR #122 pins only the two inspected legacy trigger routines to an empty search path; preserves invoker mode, bodies and ACLs. Before/after actor/timestamp tests and repeated application pass. | Compatible source fix; hosted release pending. Uncertain supasheet consumers retained. |
+| SEC-05 CSP/frame policy | PR #122 enforces the documented policy, blocks external framing/script injection and tests allowed ERP operations/same-origin previews across Chromium, Firefox and WebKit (six tests passed). Inline styles remain necessary for existing components. | Compatible source fix with CI acceptance; native hosted header verification runs on release. See [browser policy](runbooks/browser-security-policy.md). |
+| SEC-07 reporting dependency | Reporting SDK/lock/local runner updated together to 2.118.0; frozen types, real HTTP reporting contract and low-threshold Deno audit pass. | Low advisory remediated in source; no catalogue/authentication change. |
+| SEC-06 reporting URL token | Preserve Google Sheets six-column CSV and existing URL token. Fixed approved read-only lab-dip projection only; no arbitrary relation or RPC selection. [Rotation procedure](runbooks/reporting-token-rotation.md) inventories consumers, coordinates maintenance and verifies old-token denial/new-token CSV. No real token read, logged or rotated here. | Non-blocking documented compatibility exposure: histories/upstream logs can retain URLs. Rotation needs the reporting operator; no breaking authentication change introduced. |
+| TEST-01 three original browser failures | Standards-mode fixture and visible-control targeting resolve worksheet Firefox/WebKit and local prototype Firefox gestures. All affected scenarios: 87 cross-engine passes. The prototype is excluded from DEPLOY_BUILD. | Resolved test portability defects; prototype limitations alone do not block launch. |
+| Shared-session logout | Combined testing found an additional Firefox logout redirect delay. Existing SIGNED_OUT event now clears the gate and redirects immediately, without another session read. Unchanged cross-tab ERP/QR logout passed 15 repetitions; PR #125 full CI #385 passed. | Confirmed product fix; Auth settings, employee checks, refresh and server permission boundaries preserved. |
+| PERF-02 capacity | Dedicated distinct-user HTTP baseline replaces exploratory shared-identity results. Actual failures and targeted optimization/repeat are recorded below. | Genuine measured capacity gap until unchanged targets pass; no architectural rewrite or threshold relaxation. |
+| OPS-01 recovery | Owner confirms no backup destination is available: backup module is **undeveloped and disabled**, prepared for a future provider. Supabase organization is Free, with no automatic daily backups. Encrypted synthetic database/object recovery drills pass. | Genuine operational launch gap: no production backup, 24-hour RPO or complete 4-hour RTO claim. No destination, scheduler, escrow key, operator or paid service invented. |
+
+Security PR [#122](https://github.com/iamsudiptasaha/garments_erp/pull/122) CI #376, recovery preparation [#124](https://github.com/iamsudiptasaha/garments_erp/pull/124) CI #380 and browser/Auth corrections [#125](https://github.com/iamsudiptasaha/garments_erp/pull/125) CI #385 passed. [#123](https://github.com/iamsudiptasaha/garments_erp/pull/123) contains isolated HTTP diagnosis and targeted SQL changes. [#126](https://github.com/iamsudiptasaha/garments_erp/pull/126) is the combined review branch; its workflow conflict retains both security-policy and worksheet cross-engine tests. Earlier combined CI #383 failed the real logout test and remains failed evidence; the corrective test is unchanged, with no timeout increase. Combined runtime/security/database [CI #388 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47314489461) at integration head `5d93a8b1934d8d0551712276c93ba087f456277f`; deployment was skipped. Subsequent candidate changes still require their exact-head checks.
+
+### Capacity evidence and limits
+
+The dedicated runner performs no simultaneous browser/build work. Fifty distinct real Auth/password/TOTP users map to separate active verified Employees. Workload reads/writes cross PostgREST HTTP/RPC, with 75% Fabric/Production/Billing/paginated-stock reads and 25% Colour/production-assignee edits. Last acknowledged writes reconcile after every phase. A separate intentional shared-record stale review produces one success and one `40001`; worker errors are never excused as expected conflicts. The repeat matrix retains the original aggressive 100 ms pause and adds a separately labelled one-second user-paced approximation at both sizes; identical counts, mix, durations and latency targets apply, and comparisons must use the same profile. Sanitized evidence includes codes, percentiles, throughput, connection/lock/deadlock samples, query execution totals and selected actual plans.
+
+Pre-optimization controlled run [#5](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47311309444), 1,000 linked synthetic SKUs, had **zero unexpected operation errors** and reconciled all acknowledged writes, but failed latency:
+
+| Users / duration | Production read p95 | Production write p95 | Outcome |
+| --- | --- | --- | --- |
+| 15 / 30 s | 1,499 ms | 631 ms | Read target failed |
+| 30 / 30 s | 2,441 ms | 2,106 ms | Read/write targets failed; other reads also over 1 s |
+| 50 / 30 s | 3,690 ms | 3,860 ms | All operation latency targets failed |
+| 15 / 5 min | 1,385 ms | 587 ms | Production read target failed |
+
+The fixed 100 ms inter-operation pause is an aggressive closed-loop diagnostic profile, not a validated estimate of human think time. Preserve it for before/after comparisons; it does not independently certify a realistic launch workload. Dataset controls are 100/5,000 styles, 1,000/50,000 linked size SKUs, two jobs/style and 60-month date distribution, with constraints enabled. Draft SKU state and limited billing/inventory amplification do not represent five years at 50,000 new SKUs/month. Do not infer hosted Free-tier capacity from GitHub runner hardware.
+
+Confirmed cause: a deferred relationship trigger repeated four global graph checks for each changed row. Local full-graph diagnostics measured 732 calls of two predicates costing 248,557/138,393 ms total. These are diagnostic totals, not capacity percentiles. The forward migration prevalidates the old graph under a write-excluding lock, scopes the same invariants to both OLD/NEW affected Jobs and adds three reverse relationship indexes. Production snapshots also compute each document once for payload and revision. Signature, authorization, trigger bindings, exceptions, business rules and audit attribution remain intact. Targeted invalid-relationship/snapshot-parity and existing concurrency tests remain mandatory. The full local 50,000-SKU fixture now commits with constraints enabled; The first repeat still failed Production reads at p95 1,631/2,400/4,012/1,636 ms with zero unexpected operation errors. Connections stayed at 16–17 of 100, deadlocks zero, with 0–4 sampled lock waiters; this does not support connection exhaustion as the main control-run cause. Query totals additionally identify a per-contact stable permission call; evaluating that same permission once per request is the next narrow candidate, preserving contact visibility. Durable sanitized [baseline](audits/2026-12-04/http-control-before.json) and [initial repeat](audits/2026-12-04/http-control-initial-repeat.json) retain metrics/plans. The 50,000-SKU [growth repeat](audits/2026-12-04/http-growth-initial-repeat.json) confirms real `57014` statement timeouts, `HTTP_TIMEOUT` and `PGRST003` pool-acquisition failures. Connections stay 16–17/100, lock waiters 0–1, deadlocks zero; temporary bytes reach 4.86 GB. Whole item-cut-ratio/size JSON queries average 5,757/6,079 ms, versus 0.054/0.033 ms indexed Job/size probes. The candidate resolves bigint projection metadata once per table, with full reference-JSON parity tests, instead of per row. Large all-record responses remain an unresolved scaling boundary; no pagination or hosted capacity claim. HTTP repeats remain the acceptance criterion. See [controlled workload](runbooks/controlled-http-capacity.md).
+
+### Recovery, rollback and practical launch decision
+
+PR #124 provides a streaming authenticated encrypted-file envelope and a provider contract, with no production execution path enabled. Disposable CI restores 189 tables, 303 routines and 700 constraints in two seconds and restores the exact encrypted synthetic private attachment bytes to the same path in 44 ms, preserving its database reference. Wrong-key/tamper tests fail closed. These component timings exclude production retrieval, infrastructure, operator response and database/object snapshot consistency. CI #380 took 5 min 49 s; that is a gate duration, **not** a measured application rollback.
+
+The [future backup provider contract](runbooks/backup-provider-contract.md) defines destination/retention, recovery owner, key custody, database-plus-object manifest, independent read-back and a full isolated rehearsal before enabling. Application rollback remains a reviewed Git revert/release retaining migration history; the 30-minute operator/release target is not yet demonstrated. No backup schedule or recurring cost is introduced.
+
+**Revised assessment: NO-GO for production deployment.** Genuine outstanding gates are measured capacity, absent production backup/recovery coverage, authorized sandbox/file-handler release verification and the actual rollback rehearsal. Source fixes and green CI do not waive these. Branch/environment protection visibility and alert ownership remain operator confirmations. Physical-device spot checks should cover actual launch devices and QR/files; blanket enterprise-scale certification, perfect coverage, prototype polish, uncertain index/dead-code removal and optional paid password protection are not independently MVP launch blockers. No uncertain endpoint, historical migration or externally consumed schema was removed.
+
 ## Acceptance targets approved by the owner
 
 - 10–15 concurrent launch users; capacity at 30; realistic mixed read/write stress at 50.
@@ -21,7 +64,7 @@ Read-only hosted baseline: project `kidvckaicclqvtlddeyz`, PostgreSQL 17.11.0.00
 
 Production release [ERP CI #355](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47263284797), main `f410c2b8371396c48cdc58b16c9a3a378f1b426d`, succeeded including the actual deployment job. Independent existing deployment verifier passed HTTPS entry points, nosniff and exact release marker. This audit did not deploy.
 
-## Findings and remediation queue
+## Original findings and remediation queue (historical baseline)
 
 | ID | Severity | Evidence and status | Remediation and acceptance |
 | --- | --- | --- | --- |
@@ -43,7 +86,7 @@ Production release [ERP CI #355](https://github.com/iamsudiptasaha/garments_erp/
 
 Security advisor also reports 151 RLS-enabled/no-policy tables and 92 authenticated-executable definers. Default-deny tables and guarded RPCs are intentional architecture patterns, not automatically 243 vulnerabilities. Review guards, grants, search_path and call chains at the actual server boundary.
 
-## Test coverage and actual results
+## Original test coverage and actual results (historical baseline)
 
 Baseline local runtime is Node 26.9.0; authoritative CI uses pinned Node 22. Local runtime difference is disclosed, not a replacement for CI.
 
@@ -112,7 +155,7 @@ Every measurement must identify commit, environment, dataset, workload, duration
 References: [ASVS 5.0](https://asvs.owasp.org/), [OWASP API Top 10 2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), [RLS advisor](https://supabase.com/docs/guides/database/database-linter?lint=0013_rls_disabled_in_public), [password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 
 
-## Review delivery record
+## Original review delivery record (superseded above)
 
 | Phase | PR | Commit / verification |
 | --- | --- | --- |

@@ -31,4 +31,4 @@ Use current code, contracts and verified release evidence to interpret status. O
 - [Reviews](reviews/) preserve implementation/incident evidence at their stated dates.
 - [Searchable archive index](archive/README.md) and [move/retention manifest](archive/manifest.json)
 
-The separate baseline audit PR adds `docs/production-readiness.md` and catalogue inventories. Until that PR is merged, inspect its review explicitly rather than treating missing local audit evidence as a pass.
+The baseline audit and catalogue inventories are merged into `dev`. Read [production readiness](production-readiness.md) for measured remediation status and remaining launch blockers; source changes in `dev` do not establish hosted remediation.
