@@ -4,8 +4,6 @@ export const employeeFields = [
   ['gender_id', 'Gender', 'gender'],
   ['blood_group_id', 'Blood group', 'blood_group'],
   ['type_of_employment_id', 'Employment type', 'type_of_employment'],
-  ['supporting_document_1_title', 'Document 1 title', 'text'],
-  ['supporting_document_2_title', 'Document 2 title', 'text'],
   ['supporting_document_type_id_1', 'Document 1 type', 'supporting_document_type'],
   ['supporting_document_type_id_2', 'Document 2 type', 'supporting_document_type'],
 ];
@@ -46,10 +44,10 @@ export const employeeRelations = {
 export function employeeDraft(record) {
   return {
     employee: Object.fromEntries(
-      [
-        ...employeeFields.filter(([key]) => record || !key.endsWith('_title')).map(([key]) => key),
-        ...employeeLinks.map((x) => x.key),
-      ].map((key) => [key, record?.employee[key] ?? '']),
+      [...employeeFields.map(([key]) => key), ...employeeLinks.map((x) => x.key)].map((key) => [
+        key,
+        record?.employee[key] ?? '',
+      ]),
     ),
   };
 }
