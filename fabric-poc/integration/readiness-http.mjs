@@ -18,6 +18,8 @@ const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(runtime.API_URL, runtime.SERVICE_ROLE_KEY, options);
 const actors = [];
 const styles = Number(process.env.READINESS_STYLES || 5000);
+const thinkMs = Number(process.env.READINESS_THINK_MS || 100);
+assert.ok([100, 1000].includes(thinkMs), 'Use the recorded diagnostic or user-paced profile');
 assert.ok(
   Number.isInteger(styles) && styles >= 50 && styles <= 5000,
   'Synthetic style count must be 50–5000',
@@ -34,7 +36,8 @@ const evidence = {
   commit: process.env.GITHUB_SHA || 'local',
   measuredAt: new Date().toISOString(),
   runtime: { node: process.version, platform: process.platform },
-  assumptions: `Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, 100ms aggressive closed-loop diagnostic pacing. ${styles * 10} linked synthetic size SKUs, ${styles} single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.`,
+  thinkMs,
+  assumptions: `Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, ${thinkMs}ms inter-operation pause (${thinkMs === 100 ? 'aggressive diagnostic' : 'user-paced approximation'}). ${styles * 10} linked synthetic size SKUs, ${styles} single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.`,
   results,
 };
 const ok = (result) => {
@@ -285,7 +288,7 @@ try {
               const key = code(error);
               m.codes[key] = (m.codes[key] || 0) + 1;
             }
-            await new Promise((resolve) => setTimeout(resolve, 100));
+            await new Promise((resolve) => setTimeout(resolve, thinkMs));
           }
         }),
       );
