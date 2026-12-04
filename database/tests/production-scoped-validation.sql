@@ -68,6 +68,19 @@ do $$ declare record jsonb; expected jsonb;begin
   then raise exception 'TEST: Production snapshot document/revision changed';end if;
  end loop;
 end $$;
+-- Bulk workspace casts preserve exact reference JSON (including nulls and
+-- non-ID bigint values), while the special lab-dip projection stays intact.
+do $$ declare snapshot jsonb; table_name text; expected jsonb;begin
+ snapshot:=public.erp_production_workspace();
+ for table_name in select key from jsonb_each(snapshot) entry
+  where jsonb_typeof(value)='array' and key not in ('contacts','employee','attachments')
+   and exists(select 1 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='garments_erp' and c.relname=entry.key and c.relkind='r') loop
+  execute format('select coalesce(jsonb_agg(garments_erp.fabric_json(%L,to_jsonb(x)) order by x.id),''[]''::jsonb) from garments_erp.%I x',table_name,table_name) into expected;
+  if snapshot->table_name is distinct from expected
+  then raise exception 'TEST: Workspace JSON changed for %',table_name;end if;
+ end loop;
+end $$;
 delete from garments_erp.stage_pieces where variant_item_per_job_id=8877001;
 set constraints all immediate;
 rollback;
