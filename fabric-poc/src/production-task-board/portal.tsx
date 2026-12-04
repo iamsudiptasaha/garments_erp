@@ -47,7 +47,6 @@ type Props = {
   actor: string;
   mode: 'board' | 'update' | 'floor';
   canEdit: boolean;
-  authenticatedEmployee?: string;
   itemScoped?: boolean;
   canCreate?: boolean;
   onCreate?: (data: Parameters<typeof portalTasks>[0]) => void;
@@ -67,7 +66,6 @@ export function PortalTaskBoard({
   actor,
   mode,
   canEdit,
-  authenticatedEmployee,
   itemScoped,
   canCreate = false,
   onCreate,
@@ -106,7 +104,6 @@ export function PortalTaskBoard({
     actor,
     mode,
     canEdit,
-    authenticatedEmployee,
     itemScoped,
     onSave: (tasks) => onSave(savePortalTasks(data, tasks)),
   };

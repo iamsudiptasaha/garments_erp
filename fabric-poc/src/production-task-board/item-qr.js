@@ -1,84 +1,48 @@
 import React, { useEffect, useState } from 'react';
-import { getAccessClient } from '../access/client.js';
 import { ProductionItemEditor } from './item-editor.js';
 import { PortalTaskBoard } from './portal';
 import { productionTasks } from './live.js';
 import './item-qr.css';
 const h = React.createElement;
 
-// This gate runs before App starts loading any business records.
-export function ItemQRSessionGate({ children }) {
-  const [status, setStatus] = useState(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let active = true;
-    let timer;
-    if (!/^[1-9][0-9]*$/.test(new URLSearchParams(location.search).get('qrItem') || '')) {
-      setError('Invalid Item URL. Check the scanned link.');
-      return;
-    }
-    const client = getAccessClient();
-    async function check() {
-      try {
-        const { data, error } = await client.rpc('erp_bind_qr_session');
-        if (!active) return;
-        if (error) throw error;
-        if (!data?.ready) {
-          const returnTo = location.pathname + location.search + location.hash;
-          location.replace('/access.html?fresh=1&returnTo=' + encodeURIComponent(returnTo));
-          return;
-        }
-        setStatus(data);
-        clearTimeout(timer);
-        timer = setTimeout(
-          () => void check(),
-          Math.max(1, Math.min(60000, Date.parse(data.expiresAt) - Date.now())),
-        );
-      } catch (cause) {
-        if (active) {
-          setStatus(null);
-          setError(cause.message);
-        }
-      }
-    }
-    void check();
-    const focus = () => void check();
-    window.addEventListener('focus', focus);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      window.removeEventListener('focus', focus);
-    };
-  }, []);
-  if (error)
-    return h(
-      'main',
-      { className: 'fabric-main' },
-      h('h1', null, 'QR access unavailable'),
-      h('p', { role: 'alert' }, error),
-      h('a', { href: location.href }, 'Retry'),
-    );
-  return status
-    ? children
-    : h('main', { className: 'fabric-main', role: 'status' }, 'Checking daily QR access…');
+// Authentication is handled exclusively by the shared WorkspaceGate.
+export function ItemQRRouteGate({ children }) {
+  if (/^[1-9][0-9]*$/.test(new URLSearchParams(location.search).get('qrItem') || ''))
+    return children;
+  return h(
+    'main',
+    { className: 'fabric-main' },
+    h('h1', null, 'Item unavailable'),
+    h('p', { role: 'alert' }, 'Invalid Item URL. Check the scanned link.'),
+  );
 }
 
-export function ItemQRLanding({ itemId, data, can, error, ready, onRetry, onCommit, production }) {
+export function ItemQRLanding({
+  itemId,
+  actor,
+  data,
+  can,
+  error,
+  ready,
+  onRetry,
+  onCommit,
+  production,
+}) {
   const [screen, setScreen] = useState(() =>
     location.hash === '#productionUpdateTaskStatus'
       ? 'tasks'
-      : location.hash === '#itemView'
-        ? 'view'
-        : 'landing',
+      : location.hash === '#itemActions'
+        ? 'landing'
+        : 'view',
   );
   useEffect(() => {
     const sync = () =>
       setScreen(
         location.hash === '#productionUpdateTaskStatus'
           ? 'tasks'
-          : location.hash === '#itemView'
-            ? 'view'
-            : 'landing',
+          : location.hash === '#itemActions'
+            ? 'landing'
+            : 'view',
       );
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
@@ -89,7 +53,11 @@ export function ItemQRLanding({ itemId, data, can, error, ready, onRetry, onComm
   }, []);
   const open = (screen) => {
     location.hash =
-      screen === 'tasks' ? 'productionUpdateTaskStatus' : screen === 'view' ? 'itemView' : '';
+      screen === 'tasks'
+        ? 'productionUpdateTaskStatus'
+        : screen === 'view'
+          ? 'itemView'
+          : 'itemActions';
     setScreen(screen);
   };
   if (error || !ready)
@@ -148,7 +116,7 @@ export function ItemQRLanding({ itemId, data, can, error, ready, onRetry, onComm
       can('view', 'productionJobs') &&
       h(PortalTaskBoard, {
         data,
-        actor: data._qr?.employeeId,
+        actor,
         mode: 'update',
         live: true,
         canEdit: can('edit', 'productionJobs'),
@@ -156,7 +124,6 @@ export function ItemQRLanding({ itemId, data, can, error, ready, onRetry, onComm
         onCommit,
         onImage: production.image,
         onOpenItem: can('view', 'productionItems') ? () => open('view') : undefined,
-        authenticatedEmployee: data._qr?.employeeLabel,
         itemScoped: true,
       }),
   );

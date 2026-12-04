@@ -18,7 +18,7 @@ begin
     end if;
   end loop;
 
-  foreach table_name in array array['qr_session', 'employee_invitation', 'cancelled_employee_invitation'] loop
+  foreach table_name in array array['employee_invitation', 'cancelled_employee_invitation'] loop
     relation := to_regclass(format('garments_access.%I', table_name));
     if relation is null or not (select relrowsecurity from pg_class where oid = relation)
       or has_table_privilege('anon', relation, 'select,insert,update,delete')
@@ -49,7 +49,7 @@ begin
         'archive_role', 'authorize_employee_email_change', 'bind_employee_invitation', 'change_account_lifecycle', 'complete_native_password_setup', 'dyed_bill_user_allowed', 'employee_invitation_command',
         'flag_invited_password_setup', 'profile_employee_id', 'guard_archived_employee_link', 'guard_employee_invitation_link', 'has_eligible_administrator', 'has_screen_permission', 'production_user_allowed',
         'require_administrator', 'resource_available', 'retire_auth_identity', 'save_account_access',
-        'qr_session_valid', 'qr_session_status', 'bind_qr_session', 'save_role', 'session_ready', 'sync_verified_employee_email'
+        'save_role', 'session_ready', 'sync_verified_employee_email'
       )
   ) then
     raise exception 'Unexpected routine in garments_access. Review whether it belongs in garments_erp.';
@@ -60,7 +60,7 @@ begin
     where relnamespace = 'garments_access'::regnamespace
       and relkind not in ('i', 'I', 'S')
       and relname not in (
-        'qr_session', 'account_recovery', 'app_activity_log', 'app_db_table', 'app_resource',
+        'account_recovery', 'app_activity_log', 'app_db_table', 'app_resource',
         'app_resource_table', 'app_role', 'app_role_resource_permission',
         'app_user', 'app_user_role', 'cancelled_employee_invitation', 'employee_invitation', 'pending_employee_email'
       )

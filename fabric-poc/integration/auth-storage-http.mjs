@@ -16,7 +16,7 @@ const user = createClient(settings.API_URL, settings.ANON_KEY, options);
 const anon = createClient(settings.API_URL, settings.ANON_KEY, options);
 const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
 await db.connect();
-let uid, attachment, path, bucket, createdEmployeeAuth, createdEmployeeId, createdRole;
+let uid, attachment, path, bucket, createdEmployeeAuth, createdEmployeeId, createdRole, qrItem;
 const retiredInvitations = [];
 let retiredAuthId;
 let employeePhoto, employeePhotoTicket;
@@ -72,6 +72,11 @@ try {
     'Password sign in',
   );
   assert.equal(ok(await user.rpc('erp_account_security'), 'AAL1 security').ready, false);
+  assert.equal(
+    (await user.rpc('erp_item_qr_workspace', { p_item: '900001' })).error?.code,
+    '42501',
+  );
+  assert.ok((await anon.rpc('erp_item_qr_workspace', { p_item: '900001' })).error);
   assert.ok(
     (await user.rpc('erp_admin_snapshot')).error,
     'Password alone must not expose Administration',
@@ -86,20 +91,13 @@ try {
   );
   assert.equal(ok(await user.rpc('erp_account_security'), 'AAL2 security').ready, true);
   ok(await user.rpc('erp_admin_snapshot'), 'MFA administrator read');
-  const qr = ok(await user.rpc('erp_bind_qr_session'), 'Bind real password/TOTP session');
-  assert.equal(qr.ready, true);
-  assert.equal(qr.employeeId, '900003');
-  assert.equal(ok(await user.rpc('erp_bind_qr_session'), 'Repeated same-day scan').ready, true);
-  const qrSession = ok(await user.auth.getSession(), 'Original QR session').session;
+  // QR entry uses the exact ERP session, including refresh across IST midnight.
+  const qrSession = ok(await user.auth.getSession(), 'ERP session').session;
   const qrSessionId = JSON.parse(
     Buffer.from(qrSession.access_token.split('.')[1], 'base64url'),
   ).session_id;
-  const originalSignIn = (
-    await db.query('select created_at from auth.sessions where id=$1', [qrSessionId])
-  ).rows[0].created_at;
-  // Simulate crossing midnight by aging only the trusted original sign-in date.
   await db.query(
-    "update auth.sessions set created_at=((clock_timestamp() at time zone 'Asia/Kolkata')::date-1)::timestamp at time zone 'Asia/Kolkata' where id=$1 and user_id=$2",
+    "update auth.sessions set created_at=now()-interval '2 days' where id=$1 and user_id=$2",
     [qrSessionId, uid],
   );
   const refreshedQR = ok(await user.auth.refreshSession(), 'Actual GoTrue token refresh').session;
@@ -107,32 +105,18 @@ try {
     JSON.parse(Buffer.from(refreshedQR.access_token.split('.')[1], 'base64url')).session_id,
     qrSessionId,
   );
-  assert.equal(
-    ok(await user.rpc('erp_bind_qr_session'), 'Expired refreshed QR session').ready,
-    false,
+  qrItem = (
+    await db.query('insert into garments_erp.item(style_code) values($1) returning id::text', [
+      'QR-AUTH-' + randomBytes(8).toString('hex'),
+    ])
+  ).rows[0].id;
+  ok(
+    await user.rpc('erp_item_qr_workspace', { p_item: qrItem }),
+    'QR read with restored ERP session',
   );
-  assert.equal(
-    ok(await user.rpc('erp_account_security'), 'Ordinary session policy unchanged').ready,
-    true,
-  );
-  assert.equal((await user.rpc('erp_production_workspace')).error?.code, '42501');
-  assert.equal(
-    (
-      await user.rpc('erp_move_production', {
-        p_payload: { action: 'advance', production_id: '-1' },
-        p_proof: null,
-      })
-    ).error?.code,
-    '42501',
-  );
-  // Restore fixture time so the remaining independent Auth/Storage checks retain their setup.
-  await db.query('update auth.sessions set created_at=$1 where id=$2', [
-    originalSignIn,
-    qrSessionId,
-  ]);
-  console.log(
-    'PASS real password/TOTP session binding, repeated scans, actual token refresh preserving session identity, IST expiry and direct shared production RPC denial',
-  );
+  ok(await user.rpc('erp_production_workspace'), 'ERP read after QR entry');
+  assert.equal(ok(await user.rpc('erp_account_security'), 'Shared session policy').ready, true);
+  console.log('PASS shared ERP/QR password, TOTP and actual token refresh across IST midnight');
   const bytes = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jB9kAAAAASUVORK5CYII=',
     'base64',
@@ -796,6 +780,7 @@ try {
   }
   await db.query('delete from auth.sessions where user_id=$1', [uid]);
   assert.equal(ok(await user.rpc('erp_account_security'), 'Revoked session check').ready, false);
+  assert.equal((await user.rpc('erp_item_qr_workspace', { p_item: qrItem })).error?.code, '42501');
   assert.ok(
     (await user.rpc('erp_file_read', { p_id: attachment })).error,
     'Revoked session cannot obtain new file URLs',
@@ -804,6 +789,7 @@ try {
     'PASS real local Auth password/TOTP/AAL2, private Storage upload/finalisation/signed download, anonymous denial and revoked-session denial',
   );
 } finally {
+  if (qrItem) await db.query('delete from garments_erp.item where id=$1', [qrItem]);
   if (retiredAuthId) await admin.auth.admin.deleteUser(retiredAuthId);
   for (const nonce of retiredInvitations)
     await db.query('delete from garments_access.cancelled_employee_invitation where nonce=$1', [
