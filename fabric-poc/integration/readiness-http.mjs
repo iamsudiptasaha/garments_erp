@@ -17,6 +17,11 @@ await db.connect();
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(runtime.API_URL, runtime.SERVICE_ROLE_KEY, options);
 const actors = [];
+const styles = Number(process.env.READINESS_STYLES || 5000);
+assert.ok(
+  Number.isInteger(styles) && styles >= 50 && styles <= 5000,
+  'Synthetic style count must be 50–5000',
+);
 const phases = [
   [15, 30000],
   [30, 30000],
@@ -29,8 +34,7 @@ const evidence = {
   commit: process.env.GITHUB_SHA || 'local',
   measuredAt: new Date().toISOString(),
   runtime: { node: process.version, platform: process.platform },
-  assumptions:
-    'Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, 100ms human pacing. 50,000 linked synthetic size SKUs, 5,000 single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.',
+  assumptions: `Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, 100ms human pacing. ${styles * 10} linked synthetic size SKUs, ${styles} single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.`,
   results,
 };
 const ok = (result) => {
@@ -76,6 +80,7 @@ async function resources() {
 }
 try {
   evidence.stage = 'diagnostic-setup';
+  report();
   // Local-only diagnostics. Never execute this against hosted PostgreSQL.
   await db.query('create extension if not exists pg_stat_statements with schema extensions');
   // Nested tracking is configured by the disposable container owner in CI.
@@ -85,7 +90,9 @@ try {
     readFileSync(
       new URL('../../database/tests/readiness-http-fixture.sql', import.meta.url),
       'utf8',
-    ),
+    )
+      .replaceAll('generate_series(1,5000)', `generate_series(1,${styles})`)
+      .replaceAll('generate_series(1,50000)', `generate_series(1,${styles * 10})`),
   );
   console.log('Synthetic relational fixture validated with all constraints');
   evidence.dataset = (
@@ -97,6 +104,7 @@ try {
     (select count(*)::int from garments_erp.stage_pieces) stage_quantities`)
   ).rows[0];
   evidence.stage = 'distinct-authentication';
+  report();
   for (let i = 0; i < 50; i++) {
     const password = randomBytes(24).toString('hex');
     const email = `load-${randomBytes(12).toString('hex')}@example.invalid`;
@@ -196,6 +204,7 @@ try {
     'stockRead',
   ];
   evidence.stage = 'http-workload';
+  report();
   for (const [users, duration] of phases) {
     const metrics = Object.fromEntries(
       [...new Set(mix)].map((key) => [key, { samples: [], failures: 0, codes: {} }]),

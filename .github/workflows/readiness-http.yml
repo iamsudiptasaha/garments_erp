@@ -20,12 +20,16 @@ permissions:
   contents: read
 concurrency:
   group: readiness-http-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   capacity:
     name: Distinct-user HTTP, relational data and contention diagnostics
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        styles: [100, 5000]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -47,12 +51,12 @@ jobs:
         run: |
           umask 077
           npx --yes supabase@2.122.0 status --workdir database/ci/project -o json > /tmp/erp-test-runtime.json 2>/tmp/erp-ci-http-status.log
-          TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55422/postgres node fabric-poc/integration/readiness-http.mjs
+          TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55422/postgres READINESS_STYLES=${{ matrix.styles }} node fabric-poc/integration/readiness-http.mjs
       - name: Preserve sanitized evidence including unsuccessful phases
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: controlled-http-${{ github.run_id }}
+          name: controlled-http-${{ github.run_id }}-${{ matrix.styles }}-styles
           path: /tmp/erp-readiness-http.json
           retention-days: 7
           if-no-files-found: warn
