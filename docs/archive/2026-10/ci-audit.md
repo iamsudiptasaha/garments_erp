@@ -1,6 +1,8 @@
+> Historical evidence only. Not current instructions or release authorization. Superseded by [current documentation](../../secure-ci-setup.md). Original path: `docs/ci-audit.md`. Archived 4 December 2026.
+
 # Historical CI implementation and verification report
 
-For the active release process, see [CI and production release](secure-ci-setup.md).
+For the active release process, see [CI and production release](../../secure-ci-setup.md).
 
 ## Repository audit
 
@@ -34,4 +36,4 @@ The existing application is predominantly React **JavaScript**, with Vite and Fo
 - Protection checks inspect GitHub settings; database manifest matching is human attestation. Actual production database drift, backups/PITR, offsite retention, recovery objectives and recovery drills require operator setup.
 - Scanners block known sensitive patterns but cannot prove arbitrary business data never leaks. No production data is included in CI fixtures or artifacts.
 
-See [setup guide](secure-ci-setup.md). Production configuration and release require explicit approval.
+See [setup guide](../../secure-ci-setup.md). Production configuration and release require explicit approval.

@@ -1,43 +1,29 @@
-# Portal foundation
+# ERP architecture
 
-## Current implementation
+## Runtime and entrypoints
 
-The pilot uses React 18 and Vite with JavaScript modules. The Fabric workspace is implemented in `fabric-poc/src/fabric/`; its schema-shaped local model and shared document form preserve parent/child identities. See `fabric-data-map.md` for its live-database mapping and deferred integration. `fabric-poc/src/model.js` owns sample records and validations; each library comparison adapts those records to its renderer. FortuneSheet is the active candidate, not an irreversible platform choice. Moving to TypeScript is a planned implementation decision; this repository does not claim the existing prototype is TypeScript.
+`fabric-poc/` contains React 18/Vite, predominantly JavaScript with selected TypeScript/TSX boundaries. `vite.config.js` declares actual HTML inputs. `/access.html` and `/fabric.html` share Supabase Auth identity/session, employee mapping and MFA. Item QR URLs identify an Item, never a user; they reuse the Item Viewer and Update Tasks. Normal permissions, active employee/account checks, session revocation and server validation apply to both entries. See [QR contract](item-qr-access.md).
 
-## Application structure
+Supabase Postgres is authoritative for business data. `garments_erp` owns business records; `garments_access` owns permission/account internals. Public wrappers and guarded internal commands provide the RPC boundary; browser-hidden controls are not authorization. Server operations retain audit actor identity, optimistic revision checks, transaction atomicity and explicit Review → Confirm. Private Storage attachments use the registered owner/slot and server-mediated file operations, not arbitrary bucket/path inputs.
 
-Keep the expandable Fabric section and its pages beneath it. The other module headings follow Fabric: Raw Material Inventory, Production, Billing, After Sales, Miscellaneous and Employee. The comparison pages currently use static navigation. Introduce a shared navigation registry when the production shell consumes it; do not retain unused scaffolding.
+Cloudflare Workers serves static production assets. Supabase Edge Functions provide account operations, private file handling and fixed read-only reporting. [Function lifecycle registry](../supabase/functions/deployments.json) distinguishes managed and unmanaged hosted endpoints; source deletion does not imply retirement. The [reporting catalogue](../supabase-edge-function.md) excludes operational endpoints.
 
-Business data is edited through explicit Add/Edit forms with validation and confirmation. The sheet is a projection of records: formatting can change, values cannot be changed by typing, paste, delete, autofill or structural spreadsheet actions. Sorting must reorder complete records, never independent cells.
+## Module boundaries
 
-Separate these responsibilities as production code grows:
+Fabric purchasing/knitting/dyeing/receipts and Planner, Colours/Lab Dip, Contacts, Employees, Administration/Files, Items/Production, Challans/Worker Bills, raw-material stock/movements, Finished Goods/costing and Billing each keep domain rules, adapters and presentation in their established source directories. Do not rename working modules for visual consistency.
 
-| Layer | Responsibility |
-| --- | --- |
-| Domain | Record identities, calculations and business validation |
-| Data access | Reads and validated commands against the existing database |
-| Presentation | Record-based colours/styles and user-specific view preferences |
-| Grid adapter | Map records and presentation to a replaceable spreadsheet library |
-| Forms | Add/Edit workflow with explicit Save/Cancel |
+Contacts owns contact people, bank accounts and their documents; Employee links primary/emergency Contacts through foreign keys. Item owns Variants; Variant owns its flat Parts. Production belongs to Part, Jobs to Production/stage; shared completion eligibility, manufacturing locks and historical evidence must remain consistent. Detailed save/ownership boundaries are in [ownership.json](../database/contracts/ownership.json). Read [formulas.md](../formulas.md) before changing calculations.
 
-Formatting belongs to stable record ID + field key, not a visible row number. Saved column widths, freezing, filters and sort order can be per user. Shared formatting and personal view settings must not overwrite business records.
+Overview tables and protected worksheets project records. Business writes use reviewed forms, not direct Sheet cell editing. Persist presentation by stable record and account identity; sorting moves complete records. The [design system](design-system.md) governs UI, density, navigation and selection behavior.
 
-## Planned backend
+## Local prototypes and test boundaries
 
-Supabase Postgres, Auth and Storage are the intended backend. No live client, credentials, login flow or new schema is installed by this foundation. The `.env.example` and environment parser describe the future browser configuration only.
+FortuneSheet, Univer and Tabulator comparison inputs remain explicitly built/referenced. `production-prototype.html` is excluded from DEPLOY_BUILD but remains a local test/demo input. Browser storage in a preview is not production persistence. Static reachability cannot establish that externally callable RPCs/functions are unused.
 
-Before exposing existing tables, review grants and RLS against actual employee permissions. Frontend protection is usability, not authorization. Enforce writes and stock checks at the server/database boundary, include audit attribution, and reject stale updates rather than silently overwriting another user's changes.
+Quality/Chromium tests include synthetic/mocked browser fixtures. Disposable Supabase CI separately validates actual Auth/TOTP, Storage bytes/access, browser persistence in selected workflows, schema constraints, role denial, transactions, concurrent updates and synthetic restore. Neither fixture tests nor schema coherence alone establish all-module acceptance or hosted backup recovery.
 
-The team has approximately 10–15 users with infrequent overlap. Start with safe saves; shared cursors and presence can follow. Phone-based individual authentication is proposed because employees do not have their own emails. Employee IDs remain stable when phone numbers change. SMS setup and shared-phone handling remain undecided.
+## Release and recovery
 
-## Fabric rules already agreed
+[ERP CI](secure-ci-setup.md) is the current release authority. A main-push release after successful gates applies pending immutable migration files, deploys managed functions, publishes the Worker and verifies its public release commit. Failed or partial deployment must preserve database compatibility. Use reviewed forward database fixes and application reverts retaining applied migration history. No local production CLI deployment, direct hosted SQL mutation or history rewrite is allowed.
 
-- Yarn count + fabric type derives the knitted fabric name, such as `30S Sinker`.
-- `gross_quantity` means greige knitted fabric consumed.
-- Trace yarn → knitted fabric → dyed fabric by linked source records and batches.
-- Balance reports group by knitting bill + fabric name; multiple names use comma-separated values inside a cell.
-- Build Fabric first and validate it before expanding the same UI pattern to the other modules; TNA comes last.
-
-## Open implementation decisions
-
-Production data mapping and transaction boundaries must be confirmed against the actual schema; do not infer writes from the sample model. Still to complete: live authentication, role policies, server validation, persistent formatting tables, hosting and backups/recovery checks. No deployment is configured yet.
+Production backup, attachment-byte recovery, capacity, physical devices and manual business acceptance require explicit evidence. Historical checkpoints are preserved under [archive](archive/README.md) and do not describe current runtime capabilities.
