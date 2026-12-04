@@ -149,7 +149,15 @@ try {
       }),
     );
     const token = ok(await client.auth.getSession()).session.access_token;
-    const actor = { token, employee, production: String(100000001 + i), user: user.id };
+    const actor = {
+      token,
+      employee,
+      production: String(100000001 + i),
+      user: user.id,
+      assigned: [],
+      uncertainColours: new Set(),
+      uncertainAssignees: new Set(),
+    };
     assert.equal((await request(actor, 'erp_account_security')).ready, true);
     // Root creation uses the same reviewed RPC as the ERP. No direct write shortcut.
     const name = `Load colour ${i}`;
@@ -248,6 +256,7 @@ try {
                 });
               else if (operation === 'colourWrite') {
                 const name = `Load ${index}-${users}-${sequence}`;
+                actor.uncertainColours.add(name);
                 const data = await request(actor, 'erp_save_fabric_document', {
                   p_resource: 'colours',
                   p_action: 'edit',
@@ -264,6 +273,7 @@ try {
                 const saved = data.color_map.find((row) => row.id === actor.colour.id);
                 assert.equal(saved?.name, name);
                 actor.colour = saved;
+                actor.uncertainColours.clear();
               } else {
                 // Obtain the reviewed revision through the existing record-scoped
                 // HTTP boundary; include that read and response decoding in latency.
@@ -273,6 +283,7 @@ try {
                 const revision = detail.production_records[0].revision;
                 actor.toggle = !actor.toggle;
                 const assigned = actor.toggle ? [actor.employee] : [];
+                actor.uncertainAssignees.add(JSON.stringify(assigned.map(String)));
                 await request(actor, 'erp_save_production_board', {
                   p_id: actor.production,
                   p_expected: revision,
@@ -280,6 +291,7 @@ try {
                   p_flags: [],
                 });
                 actor.assigned = assigned;
+                actor.uncertainAssignees.clear();
               }
               metrics[operation].samples.push(performance.now() - before);
             } catch (error) {
@@ -295,23 +307,54 @@ try {
     } finally {
       clearInterval(timer);
     }
-    // Verify committed business values, including writes acknowledged by HTTP.
+    // A client timeout can lose a response after a commit. Wait for this isolated
+    // PostgREST to quiesce, then distinguish known attempted values from unexplained
+    // state. Neither uncertainty nor mismatches pass acceptance; retain all phases.
+    const reconciliation = {
+      unacknowledgedCommandsObserved: 0,
+      unexpectedStates: 0,
+      reloadFailures: 0,
+      inFlightRequests: 0,
+    };
+    const quietDeadline = performance.now() + 15000;
+    do {
+      reconciliation.inFlightRequests = (
+        await db.query(
+          "select count(*)::int count from pg_stat_activity where usename='authenticator' and state='active' and datname=current_database()",
+        )
+      ).rows[0].count;
+      if (!reconciliation.inFlightRequests) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    } while (performance.now() < quietDeadline);
     for (const actor of actors.slice(0, users)) {
-      assert.equal(
-        (await db.query('select name from garments_erp.color_map where id=$1', [actor.colour.id]))
-          .rows[0].name,
-        actor.colour.name,
-      );
-      if (actor.assigned)
-        assert.deepEqual(
-          (
-            await db.query(
-              'select assigned_employees_id::text id from garments_erp.job_assignees where production_id=$1 order by id',
-              [actor.production],
-            )
-          ).rows.map((r) => r.id),
-          actor.assigned.map(String),
-        );
+      const name = (
+        await db.query('select name from garments_erp.color_map where id=$1', [actor.colour.id])
+      ).rows[0].name;
+      if (name !== actor.colour.name) {
+        if (actor.uncertainColours.has(name)) reconciliation.unacknowledgedCommandsObserved++;
+        else reconciliation.unexpectedStates++;
+        // Restore the reviewed client row through HTTP, not diagnostic SQL.
+        try {
+          const snapshot = await request(actor, 'erp_fabric_snapshot');
+          const row = snapshot.color_map.find((row) => row.id === actor.colour.id);
+          assert.ok(row);
+          actor.colour = row;
+          actor.uncertainColours.clear();
+        } catch {
+          reconciliation.reloadFailures++;
+        }
+      }
+      const assigned = (
+        await db.query(
+          'select assigned_employees_id::text id from garments_erp.job_assignees where production_id=$1 order by id',
+          [actor.production],
+        )
+      ).rows.map((row) => row.id);
+      const actual = JSON.stringify(assigned);
+      if (actual !== JSON.stringify(actor.assigned.map(String))) {
+        if (actor.uncertainAssignees.has(actual)) reconciliation.unacknowledgedCommandsObserved++;
+        else reconciliation.unexpectedStates++;
+      }
     }
     const elapsed = performance.now() - start;
     const measured = Object.fromEntries(
@@ -336,11 +379,12 @@ try {
       requestedDurationMs: duration,
       elapsedMs: elapsed,
       metrics: measured,
+      reconciliation,
       resourceSamples: samples,
       runnerRssBytes: process.memoryUsage().rss,
     });
     report();
-    console.log(JSON.stringify({ users, metrics: measured }));
+    console.log(JSON.stringify({ users, metrics: measured, reconciliation }));
   }
   evidence.expensiveQueries = (
     await db.query(`select query,queryid::text,calls,total_exec_time,mean_exec_time,max_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,
@@ -377,7 +421,11 @@ try {
   report();
   assert.ok(
     !evidence.resourceSamplingErrors &&
-      results.every((phase) => Object.values(phase.metrics).every((m) => m.pass)),
+      results.every(
+        (phase) =>
+          Object.values(phase.metrics).every((m) => m.pass) &&
+          Object.values(phase.reconciliation).every((value) => value === 0),
+      ),
     'HTTP workload thresholds/errors failed; sanitized evidence retained',
   );
 } catch (error) {
