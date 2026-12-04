@@ -912,6 +912,10 @@ test('Item image previews are local before review and viewer closes independentl
   await expect(viewer).not.toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Edit Item', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Expand item image' })).toBeFocused();
+  await page.getByRole('button', { name: 'Expand item image' }).click();
+  await viewer.getByRole('button', { name: 'Close viewer', exact: true }).click();
+  await expect(viewer).not.toBeVisible();
+  await expect(page.getByRole('button', { name: 'Expand item image' })).toBeFocused();
   await page.setViewportSize({ width: 390, height: 844 });
   expect((await preview.boundingBox()).width).toBeLessThan(390);
   await page.getByRole('button', { name: 'Undo attachment change' }).click();
