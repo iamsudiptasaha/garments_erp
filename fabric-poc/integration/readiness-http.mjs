@@ -78,8 +78,8 @@ try {
   evidence.stage = 'diagnostic-setup';
   // Local-only diagnostics. Never execute this against hosted PostgreSQL.
   await db.query('create extension if not exists pg_stat_statements with schema extensions');
-  await db.query("alter system set pg_stat_statements.track='all'");
-  await db.query('select pg_reload_conf()');
+  // Nested tracking is configured by the disposable container owner in CI.
+  // The normal observer connection does not acquire platform-superuser rights.
   evidence.stage = 'relational-fixture';
   await db.query(
     readFileSync(

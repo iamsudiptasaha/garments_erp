@@ -39,6 +39,10 @@ jobs:
         run: npx --yes supabase@2.122.0 start --workdir database/ci/project -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /tmp/erp-ci-http-start.log 2>&1
       - name: Replay and verify the canonical schema before workload setup
         run: bash scripts/ci/test-database.sh
+      - name: Enable nested query diagnostics only in this disposable container
+        run: |
+          docker exec supabase_db_garments-erp-ci psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "alter system set pg_stat_statements.track='all';"
+          docker exec supabase_db_garments-erp-ci psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c 'select pg_reload_conf();'
       - name: Real HTTP workload; no browser or build runs on this runner
         run: |
           umask 077
