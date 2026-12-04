@@ -340,9 +340,17 @@ try {
     console.log(JSON.stringify({ users, metrics: measured }));
   }
   evidence.expensiveQueries = (
-    await db.query(`select queryid::text,calls,total_exec_time,mean_exec_time,max_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,
+    await db.query(`select query,queryid::text,calls,total_exec_time,mean_exec_time,max_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,
     md5(query) query_digest from extensions.pg_stat_statements where dbid=(select oid from pg_database where datname=current_database()) order by total_exec_time desc limit 20`)
-  ).rows;
+  ).rows.map(({ query, ...metrics }) => ({
+    ...metrics,
+    relations: [
+      ...new Set([...query.matchAll(/garments_erp[.]([a-z_]+)/g)].map((match) => match[1])),
+    ],
+    operation:
+      /^(select|insert|update|delete|exists)\b/i.exec(query.trim())?.[1]?.toLowerCase() ||
+      'routine',
+  }));
   // Only known synthetic SQL; no arbitrary execution of statistics/log contents.
   evidence.plans = [];
   for (const [name, sql, args] of [
