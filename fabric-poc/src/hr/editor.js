@@ -38,9 +38,7 @@ export function EmployeeEditor({
     ),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
-  const fields = employeeFields.filter(([key]) =>
-    record ? !key.startsWith('supporting_document_type_id_') : !key.endsWith('_title'),
-  );
+  const fields = employeeFields;
   const documentTypes = snapshot.supporting_document_type;
   const fileClient = live ? getAccessClient() : null;
   const attachments = useRecordAttachments(fileClient);
@@ -376,15 +374,13 @@ export function EmployeeEditor({
             h(
               React.Fragment,
               null,
-              !record &&
-                !documentTypes &&
+              !documentTypes &&
                 h(
                   'p',
                   { role: 'alert', className: 'form-error' },
                   'Document types could not be loaded. Close this form and reload employees.',
                 ),
-              !record &&
-                documentTypes?.length === 0 &&
+              documentTypes?.length === 0 &&
                 h(
                   'p',
                   { role: 'status' },
@@ -518,7 +514,7 @@ export function EmployeeEditor({
                   try {
                     attachmentPlan.current = null;
                     if (tab !== 'status') {
-                      validateEmployeeDraft(draft, record ? undefined : (documentTypes ?? null));
+                      validateEmployeeDraft(draft, documentTypes ?? null);
                       attachmentPlan.current = attachments.prepare();
                     }
                     setError('');

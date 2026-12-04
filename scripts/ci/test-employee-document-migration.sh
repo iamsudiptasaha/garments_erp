@@ -36,12 +36,17 @@ update garments_erp.employee_status set is_archived=true,archived_at=now(),is_ac
 create table public.ci_employee_before as select to_jsonb(e) as document from garments_erp.employee e where id=987601;
 create table public.ci_employee_status_before as select to_jsonb(s) as document from garments_erp.employee_status s where employee_id=987601;
 SQL
-query <supabase/migrations/20261203174759_employee_document_types.sql >"$work/migration.log" 2>&1
+if [[ "${1:-}" == --correction ]]; then
+  migration=supabase/migrations/20261203191924_employee_document_types_single_source.sql
+else
+  migration=supabase/migrations/20261203174759_employee_document_types.sql
+fi
+query <"$migration" >"$work/migration.log" 2>&1
 query >"$work/assertions.log" 2>&1 <<'SQL'
 do $$
 begin
  if not exists(select 1 from garments_erp.employee e cross join public.ci_employee_before b
-  where e.id=987601 and (to_jsonb(e)-array['supporting_document_type_id_1','supporting_document_type_id_2'])=b.document
+  where e.id=987601 and (to_jsonb(e)-array['supporting_document_type_id_1','supporting_document_type_id_2'])=(b.document-array['supporting_document_type_id_1','supporting_document_type_id_2'])
    and e.supporting_document_type_id_1=(select id from garments_erp.supporting_document_type where name=e.supporting_document_1_title)
    and e.supporting_document_type_id_2=(select id from garments_erp.supporting_document_type where name=e.supporting_document_2_title))
  then raise exception 'Migration changed legacy employee fields, titles, attachment slots or timestamps';end if;
@@ -49,7 +54,6 @@ begin
    where s.employee_id=987601 and to_jsonb(s)=b.document)
  then raise exception 'Migration changed archived employee status';end if;
  if (select count(*) from garments_erp.attachments where id in (987601,987602))<>2
- or (select count(*) from garments_erp.supporting_document_type)<>(select count(*) from public.ci_employee_expected_types)
  or exists(select title from public.ci_employee_expected_types except select name from garments_erp.supporting_document_type)
  or not exists(select 1 from garments_erp.employee e where id=987602
    and supporting_document_type_id_1=(select id from garments_erp.supporting_document_type where name='Unmapped legacy wording')

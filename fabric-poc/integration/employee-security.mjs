@@ -1,5 +1,4 @@
 import pg from 'pg';
-import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { employeeDraft } from '../src/hr/model.js';
 import '../../scripts/ci/assert-test-db.mjs';
@@ -174,6 +173,9 @@ try {
   await c.query('rollback to savepoint upload_change');
   const edit = { id: record.employee.id, expected: record.revision, draft: employeeDraft(record) };
   edit.draft.employee.supporting_document_1_title = 'changed';
+  await deny(() => save(edit), 'edit rejects arbitrary legacy titles');
+  delete edit.draft.employee.supporting_document_1_title;
+  edit.draft.employee.supporting_document_type_id_1 = '900007';
   await save(edit);
   await deny(() => save(edit), 'stale edit blocked');
   const fresh = (await snapshot()).records.find((r) => r.employee.id === record.employee.id);
@@ -212,7 +214,8 @@ try {
       expected: original.revision,
       draft: employeeDraft(original),
     };
-    update.draft.employee.supporting_document_1_title = 'Synthetic concurrent edit ' + randomUUID();
+    update.draft.employee.date_of_joining =
+      original.employee.date_of_joining === '2000-01-01' ? '2000-01-02' : '2000-01-01';
     await save(update, null, a);
     const second = save(update, null, b).then(
       () => null,
