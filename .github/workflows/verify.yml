@@ -55,10 +55,10 @@ jobs:
       - run: node scripts/ci/config-policy.mjs
       - run: node scripts/ci/portability-check.mjs
       - run: node scripts/ci/bundle-guard.mjs
-      - run: npm --prefix fabric-poc exec playwright install --with-deps chromium
+      - run: npm --prefix fabric-poc exec -- playwright install --with-deps chromium
       - run: npm --prefix fabric-poc run e2e
       - name: Install Firefox and WebKit for critical cross-engine acceptance
-        run: npm --prefix fabric-poc exec playwright install --with-deps firefox webkit
+        run: npm --prefix fabric-poc exec -- playwright install --with-deps firefox webkit
       - name: Critical cross-engine ERP and QR regression
         run: E2E_EXTENDED=1 npm --prefix fabric-poc run e2e -- --workers=2 --project=firefox --project=webkit e2e/item-qr.spec.js e2e/portal.spec.js
       - name: Scheduled full cross-engine regression
@@ -169,7 +169,7 @@ jobs:
           done
           node scripts/ci/test-reporting-http.mjs
       - name: Install Chromium for local Supabase acceptance
-        run: npm --prefix fabric-poc exec playwright install --with-deps chromium
+        run: npm --prefix fabric-poc exec -- playwright install --with-deps chromium
       - name: Verify attachment lifecycles in Chromium against local Supabase
         run: bash scripts/ci/test-attachments-browser.sh
       - name: Verify Administration in Chromium against local Supabase

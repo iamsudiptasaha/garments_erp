@@ -38,7 +38,14 @@ test('Yarn types keeps its record editor and Sheet while saving Overview prefere
   await page.reload();
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table.getByRole('columnheader', { name: /Purchase order lines/ })).toHaveCount(0);
-  await expect(table.locator('col').nth(1)).toHaveCSS('width', '220px');
+  // WebKit reports zero computed width for <col>; verify the visible column.
+  await expect
+    .poll(async () =>
+      Math.round(
+        (await table.getByRole('columnheader', { name: /Yarn count/ }).boundingBox()).width,
+      ),
+    )
+    .toBe(220);
 
   await page.getByRole('button', { name: 'Sheet', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Sheet zoom' })).toBeVisible();

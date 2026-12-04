@@ -23,3 +23,5 @@ The reporting gateway accepts its existing shared access token as a URL query pa
 ## Safe testing boundary
 
 Run adversarial writes, malformed payloads, connection termination and load only against the guarded disposable localhost database/services with synthetic accounts. Hosted audit is catalogue/settings/runtime metadata read-only. Successful unauthorized operations, corruption, unexpected duplicates or lost acknowledged commits fail acceptance. Do not suppress failures, log sensitive response bodies or weaken constraints to make fixtures pass. Preserve uncertain or externally depended-upon hosted objects; owner approval and a reviewed migration/rollback are required for breaking/destructive changes.
+
+The cross-engine audit also found Safari mouse activation does not automatically focus the image button. Explicitly focusing that existing button before opening the native image dialog fixes focus return without adding a focus trap or changing the viewer design. Existing regression assertions now exercise Escape and the Close button.

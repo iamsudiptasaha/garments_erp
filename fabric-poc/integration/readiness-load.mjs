@@ -72,7 +72,7 @@ try {
   ).rows[0];
   for (let phase = 0; phase < users.length; phase++) {
     const metrics = Object.fromEntries(
-      commands.map(([name]) => [name, { samples: [], failures: 0 }]),
+      commands.map(([name]) => [name, { samples: [], failures: 0, errorCodes: {} }]),
     );
     const beforeResources = await resources();
     const started = performance.now();
@@ -123,7 +123,7 @@ try {
                   : [],
               );
               await db.query('commit');
-              metrics[name].samples.push(performance.now() - before);
+              const elapsed = performance.now() - before;
               if (write) {
                 const updated = response.rows[0].result.color_map.find(
                   (value) => value.id === row.id,
@@ -136,8 +136,15 @@ try {
                 assert.equal(saved.rows[0]?.name, nextName);
                 colours[worker] = updated;
               }
-            } catch {
+              metrics[name].samples.push(elapsed);
+            } catch (error) {
               metrics[name].failures++;
+              const code = /^[A-Z0-9]{5}$/.test(error.code || '')
+                ? error.code
+                : error.name === 'AssertionError'
+                  ? 'ASSERTION'
+                  : 'CLIENT_ERROR';
+              metrics[name].errorCodes[code] = (metrics[name].errorCodes[code] || 0) + 1;
               await db.query('rollback').catch(() => {});
             }
             sequence++;
@@ -162,6 +169,7 @@ try {
           name,
           {
             ...value,
+            errorCodes: metrics[name].errorCodes,
             thresholdMs: threshold,
             pass: samples.length > 0 && failures === 0 && value.p95Ms <= threshold,
           },
@@ -184,6 +192,8 @@ try {
   }
   const report = {
     kind: 'synthetic-direct-database-RPC',
+    measuredAt: new Date().toISOString(),
+    runtime: { node: process.version, platform: process.platform, architecture: process.arch },
     commit: process.env.GITHUB_SHA || 'local',
     extended,
     dataset,

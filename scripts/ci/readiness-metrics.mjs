@@ -3,7 +3,7 @@ export function summarize(samples, failures, elapsedMs) {
     throw Error('Latency samples must be finite nonnegative durations');
   if (!Number.isInteger(failures) || failures < 0 || !Number.isFinite(elapsedMs) || elapsedMs <= 0)
     throw Error('Invalid benchmark counts or duration');
-  const sorted = [...samples].sort((a, b) => a - b);
+  const sorted = samples.toSorted((a, b) => a - b);
   const percentile = (p) => sorted[Math.ceil(sorted.length * p) - 1];
   return {
     successes: samples.length,

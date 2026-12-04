@@ -301,7 +301,10 @@ function AttachmentImage({ url, label, expandable }) {
             type: 'button',
             className: 'attachment-image-trigger',
             'aria-label': 'Expand ' + label.toLowerCase(),
-            onClick: () => {
+            onClick: (event) => {
+              // Safari pointer activation does not focus buttons automatically.
+              // Give the native dialog a consistent focus-return target.
+              event.currentTarget.focus({ preventScroll: true });
               setZoom(1);
               dialog.current.showModal();
             },

@@ -1,5 +1,5 @@
 import pg from 'pg';
-import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import { readFileSync, writeFileSync } from 'node:fs';
 import '../../scripts/ci/assert-test-db.mjs';
 const verify = process.argv[2] === 'verify';
@@ -33,18 +33,24 @@ try {
     where n.nspname in ('garments_erp','garments_access','public') and p.prokind in ('f','p','w') order by 1,2,3`)
   ).rows;
   const constraints = (
-    await db.query(`select n.nspname schema,c.relname name,k.conname constraint_name,k.contype type,pg_get_constraintdef(k.oid) definition
+    await db.query(`select n.nspname schema,c.relname name,k.conname constraint_name,k.contype type,pg_get_constraintdef(k.oid,true) definition
     from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('garments_erp','garments_access','public') order by 1,2,3`)
   ).rows;
   await db.query('commit');
   const snapshot = { evidence, routines, constraints };
   if (verify) {
-    assert.deepEqual(
-      snapshot,
-      JSON.parse(readFileSync('/tmp/erp-readiness-recovery.json', 'utf8')),
-      'Synthetic restore differs in row counts/digests, constraints or RPC inventory',
-    );
+    const expected = JSON.parse(readFileSync('/tmp/erp-readiness-recovery.json', 'utf8'));
+    if (!isDeepStrictEqual(snapshot, expected)) {
+      writeFileSync(
+        '/tmp/erp-readiness-recovery-mismatch.json',
+        JSON.stringify({ expected, observed: snapshot }),
+        { mode: 0o600 },
+      );
+      throw Error(
+        'Synthetic restore metadata/data fingerprints differ; inspect the local metadata-only /tmp/erp-readiness-recovery-mismatch.json. No record values are printed.',
+      );
+    }
     console.log(
       `PASS synthetic restore reconciled ${tables.length} tables, ${routines.length} routines and ${constraints.length} constraints`,
     );

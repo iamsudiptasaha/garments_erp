@@ -447,7 +447,7 @@ test('navigation disclosures survive refresh, sign-out and separate sessions per
       });
       const [direct] = await Promise.all([
         desktop.context().waitForEvent('page'),
-        link.click({ button: 'middle' }),
+        link.click({ modifiers: ['ControlOrMeta'] }),
       ]);
       try {
         await expect(direct).toHaveURL(new URL(path, desktop.url()).href);
