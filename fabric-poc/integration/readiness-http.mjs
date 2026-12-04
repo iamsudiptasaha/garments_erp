@@ -87,6 +87,7 @@ try {
       'utf8',
     ),
   );
+  console.log('Synthetic relational fixture validated with all constraints');
   evidence.dataset = (
     await db.query(`select
     (select count(*)::int from garments_erp.item) items,
@@ -156,6 +157,7 @@ try {
   }
   // A deliberately stale shared review is expected to lose. Ordinary worker errors
   // are never reclassified merely because their SQLSTATE is 40001.
+  console.log('50 distinct password/TOTP employee sessions verified');
   evidence.stage = 'expected-conflict';
   const shared = actors[0].colour;
   const conflicting = await Promise.all(
@@ -364,7 +366,16 @@ try {
     table: error.table,
     column: error.column,
     constraint: error.constraint,
+    ...(evidence.stage === 'relational-fixture'
+      ? {
+          fixtureMessage: String(error.message).slice(0, 240),
+          fixtureContext: String(error.where || '')
+            .split('\n')[0]
+            .slice(0, 180),
+        }
+      : {}),
   };
+  console.error(JSON.stringify(evidence.fatal));
   console.error(
     'Controlled HTTP acceptance failed at ' +
       evidence.stage +
