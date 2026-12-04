@@ -356,7 +356,7 @@ export function productionCommands(client, { itemId } = {}) {
             ...(rectify
               ? { to_job_id: targetJob?.id, reason: after.rectifyReason || '' }
               : { to_stage_id: target.id }),
-            verified_by: data._qr?.bound ? data._qr.employeeId : employee?.id,
+            verified_by: employee?.id,
             expected_transition_id: before.visitId,
             ...(handover.confirmStructureLock
               ? {

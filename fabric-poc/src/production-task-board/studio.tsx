@@ -331,7 +331,6 @@ export type PortalBoardOptions = {
   actor: string;
   mode: 'board' | 'update' | 'floor';
   canEdit: boolean;
-  authenticatedEmployee?: string;
   itemScoped?: boolean;
   onSave: (tasks: Task[]) => void;
   live?: boolean;
@@ -1361,7 +1360,6 @@ function Studio({
           <TaskHandover
             key={operatorCurrent.id}
             task={operatorCurrent}
-            authenticatedEmployee={portal?.authenticatedEmployee}
             tasks={standalone || portal?.itemScoped ? undefined : tasks}
             onTask={setOperatorTask}
             onSubmit={saveHandover}
@@ -3025,7 +3023,6 @@ function Studio({
           <TaskHandover
             key={`${current.id}:${target}`}
             task={current}
-            authenticatedEmployee={portal?.authenticatedEmployee}
             destination={target}
             onSubmit={saveHandover}
             readOnly={!!portal && (!portal.canEdit || (!!portal.live && !current.currentJobId))}
