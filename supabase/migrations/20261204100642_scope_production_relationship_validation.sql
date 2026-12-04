@@ -118,7 +118,7 @@ CREATE OR REPLACE FUNCTION garments_erp.production_workspace()
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare result jsonb:='{}';t text;rows jsonb;keys text[]:=array(select jsonb_object_keys(garments_erp.production_setup_contract())); jobs boolean:=garments_access.has_screen_permission('productionJobs','view'); workers boolean:=garments_access.has_screen_permission('productionWorkers','view');
+declare result jsonb:='{}';t text;rows jsonb;casts text;keys text[]:=array(select jsonb_object_keys(garments_erp.production_setup_contract())); jobs boolean:=garments_access.has_screen_permission('productionJobs','view'); workers boolean:=garments_access.has_screen_permission('productionWorkers','view');
 begin
  if not jobs and not exists(select 1 from unnest(keys) k where garments_access.has_screen_permission(k,'view')) then raise exception 'Production access required' using errcode='42501';end if;
  -- Closed table allowlist plus current per-screen permission. No HR/contact documents or storage paths.
@@ -129,7 +129,17 @@ begin
  and d.table_name=any(array['item','item_part','item_size_list','item_cut_ratio','variant','variant_item','production_checklist','part_list','size_list','stage','stage_type','product_type_list','gender','flags_list','job_worker','item_status_list','brand_list','contact_purpose','lab_dip','lab_dip_version','lab_dip_version_status','color_map','color_map_by_brand'])
  union select unnest(case when jobs then array['item','item_part','item_size_list','item_cut_ratio','variant','variant_item','production_checklist','part_list','size_list','stage','stage_type','item_status_list','flags_list','brand_list','job_worker','job','job_item_status_list','variant_item_per_job','stage_pieces','production','task_board_data','job_assignees','task_board_data_flag','job_transition_log'] else array[]::text[] end)
  loop
-  execute format('select coalesce(jsonb_agg(garments_erp.fabric_json(%L,to_jsonb(x)) order by x.id),''[]''::jsonb) from garments_erp.%I x',t,t) into rows;
+  if t='lab_dip_version' then
+   -- This table has additional current-version fields; preserve its reviewed helper.
+   execute format('select coalesce(jsonb_agg(garments_erp.fabric_json(%L,to_jsonb(x)) order by x.id),''[]''::jsonb) from garments_erp.%I x',t,t) into rows;
+  else
+   -- Other allowlisted workspace tables only stringify bigint columns. Resolve
+   -- their metadata once per table, not once for every row/column.
+   select string_agg(format('%L,x.%I::text',a.attname,a.attname),',' order by a.attnum) into casts
+   from pg_catalog.pg_attribute a where a.attrelid=pg_catalog.to_regclass('garments_erp.'||t)
+    and a.atttypid='pg_catalog.int8'::pg_catalog.regtype and a.attnum>0 and not a.attisdropped;
+   execute format('select coalesce(jsonb_agg(to_jsonb(x)||jsonb_build_object(%s) order by x.id),''[]''::jsonb) from garments_erp.%I x',coalesce(casts,''),t) into rows;
+  end if;
   result:=result||jsonb_build_object(t,rows);
  end loop;
  -- Contacts only supply linked labels, never contact children or financial details.
