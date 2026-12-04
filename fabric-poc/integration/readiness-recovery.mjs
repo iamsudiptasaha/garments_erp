@@ -1,0 +1,55 @@
+import pg from 'pg';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import '../../scripts/ci/assert-test-db.mjs';
+const verify = process.argv[2] === 'verify';
+if (!verify && process.argv[2] !== 'capture') throw Error('Use capture or verify');
+const url = new URL(process.env.TEST_DATABASE_URL);
+if (verify) url.pathname = '/erp_ci_restore';
+const db = new pg.Client({ connectionString: url.href });
+await db.connect();
+const quote = (name) => '"' + name.replaceAll('"', '""') + '"';
+try {
+  const tables = (
+    await db.query(`select n.nspname schema,c.relname name from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname in ('auth','storage','garments_erp','garments_access','public') and c.relkind='r'
+    order by 1,2`)
+  ).rows;
+  const evidence = [];
+  for (const table of tables) {
+    // Hash only synthetic local fixture rows; never emit values or upload a data dump.
+    const result = (
+      await db.query(`select count(*)::text rows,
+      md5(coalesce(string_agg(hash,'' order by hash),'')) digest
+      from (select md5(row_to_json(t)::text) hash from ${quote(table.schema)}.${quote(table.name)} t) rows`)
+    ).rows[0];
+    evidence.push({ ...table, ...result });
+  }
+  const routines = (
+    await db.query(`select n.nspname schema,p.proname name,pg_get_function_identity_arguments(p.oid) arguments
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname in ('garments_erp','garments_access','public') order by 1,2,3`)
+  ).rows;
+  const constraints = (
+    await db.query(`select n.nspname schema,c.relname name,k.conname constraint_name,k.contype type
+    from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname in ('garments_erp','garments_access','public') order by 1,2,3`)
+  ).rows;
+  const snapshot = { evidence, routines, constraints };
+  if (verify) {
+    assert.deepEqual(
+      snapshot,
+      JSON.parse(readFileSync('/tmp/erp-readiness-recovery.json', 'utf8')),
+      'Synthetic restore differs in row counts/digests, constraints or RPC inventory',
+    );
+    console.log(
+      `PASS synthetic restore reconciled ${tables.length} tables, ${routines.length} routines and ${constraints.length} constraints`,
+    );
+  } else {
+    writeFileSync('/tmp/erp-readiness-recovery.json', JSON.stringify(snapshot), { mode: 0o600 });
+    console.log(`Captured synthetic recovery fingerprints for ${tables.length} tables`);
+  }
+} finally {
+  await db.end();
+}

@@ -81,11 +81,19 @@ node fabric-poc/integration/transferable-materials.mjs
   docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 >/tmp/erp-ci-attachment-prerequisites.log
 node fabric-poc/integration/production-security.mjs
 node fabric-poc/integration/item-hierarchy.mjs
+node fabric-poc/integration/readiness-resilience.mjs
+node fabric-poc/integration/readiness-load.mjs
 bash scripts/ci/test-production-migration.sh
 # Restore rehearsal for a synthetic application backup; never downloads production backups.
-docker exec "$container" pg_dump -U postgres -d "$database" -Fc -n auth -n storage -n garments_erp -n garments_access > /tmp/erp-ci-backup.dump
+node fabric-poc/integration/readiness-recovery.mjs capture
+recovery_started=$(date +%s)
+docker exec "$container" pg_dump -U postgres -d "$database" -Fc -n auth -n storage -n garments_erp -n garments_access -n public > /tmp/erp-ci-backup.dump
 docker exec "$container" createdb -U postgres --template=template0 erp_ci_restore
 docker exec "$container" psql -U postgres -d erp_ci_restore -v ON_ERROR_STOP=1 -c 'create schema extensions; create extension if not exists pgcrypto with schema extensions; create extension if not exists "uuid-ossp" with schema extensions;' >/tmp/erp-ci-restore-reset.log 2>&1
 docker exec -i "$container" pg_restore -U supabase_admin -d erp_ci_restore --no-owner --exit-on-error < /tmp/erp-ci-backup.dump >/tmp/erp-ci-restore.log 2>&1
 docker exec "$container" psql -U postgres -d erp_ci_restore -v ON_ERROR_STOP=1 -c "do \$\$ begin if (select count(*) from garments_access.app_user)<>2 then raise exception 'Synthetic restore count mismatch';end if;end \$\$;" >/tmp/erp-ci-restore-check.log
+node fabric-poc/integration/readiness-recovery.mjs verify
+recovery_seconds=$(( $(date +%s) - recovery_started ))
+printf 'Synthetic schema backup/restore rehearsal: %s seconds (excludes hosted backup retrieval and Storage bytes)\n' "$recovery_seconds"
+if (( recovery_seconds > 14400 )); then echo 'Synthetic recovery exceeded the 4-hour RTO' >&2; exit 1; fi
 echo 'PASS isolated schema replay, security/transactions/concurrency, and synthetic backup restore'
