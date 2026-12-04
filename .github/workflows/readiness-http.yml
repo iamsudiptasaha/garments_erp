@@ -1,0 +1,65 @@
+name: Controlled HTTP capacity
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/readiness-http.yml'
+      - 'fabric-poc/integration/readiness-http.mjs'
+      - 'database/tests/readiness-http-fixture.sql'
+      - 'supabase/migrations/**'
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/readiness-http.yml'
+      - 'fabric-poc/integration/readiness-http.mjs'
+      - 'database/tests/readiness-http-fixture.sql'
+      - 'supabase/migrations/**'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * 2'
+permissions:
+  contents: read
+concurrency:
+  group: readiness-http-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  capacity:
+    name: Distinct-user HTTP, relational data and contention diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        styles: [100, 5000]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npm --prefix fabric-poc ci --ignore-scripts
+      - run: bash scripts/ci/prepare-database-project.sh
+      - name: Start dedicated disposable services
+        run: npx --yes supabase@2.122.0 start --workdir database/ci/project -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /tmp/erp-ci-http-start.log 2>&1
+      - name: Replay and verify the canonical schema before workload setup
+        run: bash scripts/ci/test-database.sh
+      - name: Enable nested query diagnostics only in this disposable container
+        run: |
+          docker exec supabase_db_garments-erp-ci psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "alter system set pg_stat_statements.track='all';"
+          docker exec supabase_db_garments-erp-ci psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c 'select pg_reload_conf();'
+      - name: Real HTTP workload; no browser or build runs on this runner
+        run: |
+          umask 077
+          npx --yes supabase@2.122.0 status --workdir database/ci/project -o json > /tmp/erp-test-runtime.json 2>/tmp/erp-ci-http-status.log
+          TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55422/postgres READINESS_STYLES=${{ matrix.styles }} node fabric-poc/integration/readiness-http.mjs
+      - name: Preserve sanitized evidence including unsuccessful phases
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: controlled-http-${{ github.run_id }}-${{ matrix.styles }}-styles
+          path: /tmp/erp-readiness-http.json
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Discard this runner's synthetic services
+        if: always()
+        run: npx --yes supabase@2.122.0 stop --workdir database/ci/project --no-backup > /tmp/erp-ci-http-stop.log 2>&1
