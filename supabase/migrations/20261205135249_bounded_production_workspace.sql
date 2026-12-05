@@ -96,8 +96,8 @@ declare selected bigint[]; total bigint; result jsonb; stats jsonb; ordering tex
 begin
  if not garments_access.has_screen_permission('productionJobs','view') then raise exception 'Production access required' using errcode='42501';end if;
  if p_limit is null or p_offset is null or p_search is null or p_filters is null or p_sort is null or p_limit not between 1 and 100 or p_offset<0 or length(p_search)>200 or jsonb_typeof(p_filters)<>'array' or jsonb_array_length(p_filters)>20 or jsonb_typeof(p_sort)<>'array' or jsonb_array_length(p_sort)>10
- or exists(select 1 from jsonb_array_elements(p_filters) f where (f->>'field' is null or not(f->>'field'=any(array['stage','stageType','status','brand','assignee','part','due']))) or f->>'operator' is null or not(f->>'operator'=any(array['is','is not','contains'])) or f->>'value' is null)
- or exists(select 1 from jsonb_array_elements(p_sort) s where s->>'id' is null or not(s->>'id'=any(array['name','style','brand','part','stage','stageType','status','assignee','due','pieces','worker','progress','flags'])))
+ or exists(select 1 from jsonb_array_elements(p_filters) f where (f->>'field' is null or not(f->>'field'=any(array['stage','stageType','status','brand','assignee','part','due','priority']))) or f->>'operator' is null or not(f->>'operator'=any(array['is','is not','contains'])) or f->>'value' is null)
+ or exists(select 1 from jsonb_array_elements(p_sort) s where s->>'id' is null or not(s->>'id'=any(array['name','style','brand','part','stage','stageType','status','assignee','due','pieces','worker','progress','flags','image','priority'])))
  then raise exception 'Invalid Production query';end if;
  for rule in select value from jsonb_array_elements(p_sort) loop
   ordering:=ordering||case when ordering='' then '' else ',' end||
@@ -113,7 +113,7 @@ begin
  coalesce(st.name,'Unassigned') "stageType",coalesce(status.status,'Yet to start') status,
  coalesce(assignees.lead,'Unassigned') assignee,coalesce(assignees.labels,'') search_assignees,coalesce(j.due_date::text,'') due,
  coalesce(c.company_name,case when p.id is null then 'Not assigned' else 'In-house' end) worker,
- coalesce(flags.labels,'') flags,
+ coalesce(flags.labels,'') flags,'Normal'::text priority,''::text image,
  coalesce(plans.pieces,0) pieces,
  case when (select count(*) from garments_erp.stage)>1 then round(100.0*((select count(*) from garments_erp.stage so where so.sort_order<s.sort_order))/((select count(*) from garments_erp.stage)-1)) else 0 end progress
  from garments_erp.item_part ip join garments_erp.item i on i.id=ip.item_id left join plans on plans.item_id=i.id

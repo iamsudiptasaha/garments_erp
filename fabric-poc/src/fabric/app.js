@@ -693,6 +693,7 @@ function App({ live, refreshWorkspaceAccess }) {
   useEffect(() => {
     productionRead.current++;
     referenceRead.current++;
+    referenceQuery.current = {};
     setProductionPaging(false);
     setReferenceBusy(false);
     if (commands && workspaceDataStarted) void refreshLive();
@@ -968,6 +969,28 @@ function App({ live, refreshWorkspaceAccess }) {
     ) {
       if (data.contacts.some(({ id }) => id === contactRecord))
         setEditor({ page: 'materialContacts', id: contactRecord });
+      else if (live) {
+        let active = true;
+        void contacts.load().then(
+          (snapshot) => {
+            if (!snapshot.contacts?.some(({ id }) => id === contactRecord)) {
+              if (active) setNotice('This Contact is no longer available.');
+              return;
+            }
+            if (active)
+              setState((previous) => ({
+                ...previous,
+                data: { ...previous.data, ...snapshot },
+              }));
+          },
+          (error) => {
+            if (active) setNotice(error.message);
+          },
+        );
+        return () => {
+          active = false;
+        };
+      }
     }
   }, [page, contactPurpose, contactRecord, liveReady, data.contacts]);
   async function reloadContacts() {

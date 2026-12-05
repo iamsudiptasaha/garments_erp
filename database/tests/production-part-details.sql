@@ -93,6 +93,7 @@ begin
  or page_one->'_page'->>'hasNext'<>'true' or page_two->'_page'->>'hasNext'<>'false'
  or jsonb_array_length(page_one->'item_part')<>1 or page_one->'item_part'->0->>'id'=page_two->'item_part'->0->>'id'
  then raise exception 'TEST: bounded pages lost identity, total or complete-scope planned quantities';end if;
+ if public.erp_production_page('DETAIL-TEST','[]','[{"id":"image"},{"id":"priority"}]')->'_page'->>'total'<>'2' then raise exception 'TEST: display-only column sorting rejected';end if;
  if public.erp_production_page('DETAIL-TEST','[{"field":"part","operator":"is","value":"Sleeve"}]')->'_page'->>'total'<>'1'
  then raise exception 'TEST: server label filtering failed';end if;
  begin perform public.erp_production_page(p_limit=>101);raise exception 'TEST: oversized page accepted';exception when raise_exception then if sqlerrm='TEST: oversized page accepted' then raise;end if;end;

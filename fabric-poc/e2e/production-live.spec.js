@@ -14,6 +14,7 @@ async function liveWorkspace(
     productionPermissions = { view: true, edit: true, create: true },
     actor = '00000000-0000-4000-8000-000000000003',
     overviewPreferences = new Map(),
+    extraPermissions = {},
   } = {},
 ) {
   const snapshot = productionFixture(),
@@ -71,24 +72,27 @@ async function liveWorkspace(
         actor,
         enabled: true,
         administrator: false,
-        permissions: Object.fromEntries(
-          [
-            'productionJobs',
-            'productionItems',
-            'productionDesigns',
-            'productionStages',
-            'productionFlags',
-            'productionGenders',
-            'productionStatuses',
-          ].map((k) => [
-            k,
-            k === 'productionItems'
-              ? itemPermissions
-              : k === 'productionJobs'
-                ? productionPermissions
-                : { view: true, edit: true, create: true },
-          ]),
-        ),
+        permissions: {
+          ...Object.fromEntries(
+            [
+              'productionJobs',
+              'productionItems',
+              'productionDesigns',
+              'productionStages',
+              'productionFlags',
+              'productionGenders',
+              'productionStatuses',
+            ].map((k) => [
+              k,
+              k === 'productionItems'
+                ? itemPermissions
+                : k === 'productionJobs'
+                  ? productionPermissions
+                  : { view: true, edit: true, create: true },
+            ]),
+          ),
+          ...extraPermissions,
+        },
       };
     else if (name === 'erp_production_setup_page') {
       const table = Object.keys(productionContract[args.p_screen])[0];
@@ -484,6 +488,53 @@ test('a late bounded Item list cannot replace the complete editor save baseline'
   const changes = calls.find((call) => call.name === 'erp_save_production_setup').args.p_changes;
   expect(changes.every((change) => change.before !== null || !/^\d+$/.test(change.id))).toBe(true);
   expect(changes.filter((change) => change.table !== 'item')).toEqual([]);
+});
+
+test('opening a linked Contact fetches its data without eagerly loading Production', async ({
+  page,
+}) => {
+  const { calls } = await liveWorkspace(page, {
+    extraPermissions: {
+      materialContacts: { view: true },
+      contactCategories: { view: true },
+    },
+  });
+  let contactReads = 0;
+  await page.route('**/rest/v1/rpc/erp_grid_preferences', (route) => route.fulfill({ json: {} }));
+  await page.route('**/rest/v1/rpc/erp_contact_purpose_workspace', (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.route('**/rest/v1/rpc/erp_contact_purpose_contacts', (route) =>
+    route.fulfill({
+      json: {
+        rows: [],
+        role_records: 0,
+        relationships: 0,
+        contacts: 0,
+        total: 0,
+      },
+    }),
+  );
+  await page.route('**/rest/v1/rpc/erp_contacts_workspace', (route) => {
+    contactReads++;
+    return route.fulfill({
+      json: { contacts: [{ id: '123', company_name: 'On demand Contact' }] },
+    });
+  });
+  await page.goto('/fabric.html?live=1#contactCategories');
+  await expect(page.getByRole('heading', { name: 'Contact Purpose', exact: true })).toBeVisible();
+  expect(contactReads).toBe(0);
+  await page.evaluate(() => {
+    history.pushState(
+      null,
+      '',
+      '/fabric.html?live=1&contactPurpose=1&contactRecord=123#contactCategories',
+    );
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByRole('dialog', { name: 'On demand Contact', exact: true })).toBeVisible();
+  expect(contactReads).toBe(1);
+  expect(calls.filter((call) => call.name.startsWith('erp_production_'))).toEqual([]);
 });
 
 test('live floor QR enters directly and shares the authenticated Update Tasks form', async ({

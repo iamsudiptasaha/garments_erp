@@ -5,7 +5,7 @@ export async function reviewedRequest(client, method, args) {
   if (!pending) pendingByClient.set(client, (pending = new Map()));
   const session = client.auth ? await client.auth.getSession() : null;
   const actor = session?.data?.session?.user?.id;
-  const signature = JSON.stringify([method, args]);
+  const signature = JSON.stringify([actor || null, method, args]);
   const digest = [
     ...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(signature))),
   ]
