@@ -37,7 +37,7 @@ async function open(page, query = '') {
       });
     return route.fulfill({
       contentType: 'text/html',
-      body: '<html lang="en"><head><link rel="stylesheet" href="/__program-acceptance.css"></head><body><div id="root"></div><script type="module" src="/__program-acceptance.js"></script></body></html>',
+      body: '<!doctype html><html lang="en"><head><link rel="stylesheet" href="/__program-acceptance.css"></head><body><div id="root"></div><script type="module" src="/__program-acceptance.js"></script></body></html>',
     });
   });
   await page.goto('/__program-acceptance' + query);
@@ -182,9 +182,15 @@ test('only the ordered-kg cell edits the staged document; summaries and identiti
   await page.getByRole('button', { name: 'Sheet View', exact: true }).click();
   const overlay = page.locator('.fortune-sheet-overlay');
   await expect(overlay).toBeVisible();
+  // The native dialog clips a 600px grid. Put the actual data cell in view
+  // before a coordinate gesture; engine auto-centering can leave it clipped.
+  await overlay.evaluate((element) =>
+    element.scrollIntoView({ block: 'start', inline: 'nearest' }),
+  );
   await overlay.dblclick({ position: { x: 440, y: 82 } });
   const input = page.locator('#luckysheet-rich-text-editor');
   await expect(input).toBeVisible();
+  await expect(input).toBeInViewport();
   await input.fill('25');
   await input.press('Enter');
   await page.getByRole('button', { name: 'Manage Rows', exact: true }).click();

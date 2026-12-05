@@ -27,7 +27,7 @@ No report-specific parameters. Extra query parameters are ignored and never forw
 
 ### Authentication
 
-Mandatory custom `token` authentication against the existing server-only `REPORTING_ACCESS_TOKEN`. Gateway JWT verification is disabled for this endpoint. No Authorization header is needed. The RPC runs using the server-only service-role credential; anonymous/authenticated RPC execution is revoked. Do not rotate the token during this rollout.
+Mandatory custom `token` authentication against the existing server-only `REPORTING_ACCESS_TOKEN`. Gateway JWT verification is disabled for this endpoint. No Authorization header is needed. The RPC runs using the server-only service-role credential; anonymous/authenticated RPC execution is revoked. The existing Google Sheets URL-token contract remains unchanged. See [reporting credential rotation](docs/runbooks/reporting-token-rotation.md) for coordinated rotation; no token is rotated by this change.
 
 ### Sample request
 
@@ -72,7 +72,7 @@ Cell usage: `=ERP_REPORT("lab_dip")`. The token is stored in the Named Function 
 
 ### PostgreSQL function
 
-`public.get_lab_dip_report()` returns JSONB; SQL STABLE, SECURITY INVOKER, empty search_path. Execution is limited to owner and service_role. Source: `supabase/migrations/20261203184107_reporting_gateway.sql`. The existing query, joins, aggregate ordering and null handling are captured unchanged. The migration also supplies the existing service-role SELECT access on its eight source relations for fresh installations; browser roles gain no access.
+`public.get_lab_dip_report()` returns JSONB; SQL STABLE, SECURITY INVOKER, empty search_path. Execution is limited to owner and service_role. Source: `supabase/migrations/20261203184107_reporting_gateway.sql`. The gateway now pins SDK 2.118.0, matching the account/file services and removing the old auth-js advisory dependency. The existing query, joins, aggregate ordering and null handling are captured unchanged. The migration also supplies the existing service-role SELECT access on its eight source relations for fresh installations; browser roles gain no access.
 
 ### Errors
 

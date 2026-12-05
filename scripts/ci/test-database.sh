@@ -60,6 +60,7 @@ for migration in supabase/migrations/*.sql; do
 done
 docker exec -i "$container" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 < /tmp/erp-ci-seed.sql >/tmp/erp-ci-seed.log
 bash scripts/ci/test-sandbox-boundary.sh
+bash scripts/ci/test-legacy-search-paths.sh
 bash scripts/ci/test-edition-backfill.sh
 node fabric-poc/integration/database-check.mjs
 node fabric-poc/integration/dyeing-edition-concurrency.mjs

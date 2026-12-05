@@ -86,6 +86,15 @@ export function WorkspaceGate({ render }) {
     void load();
     const { data } = client.auth.onAuthStateChange((_event, session) => {
       if (active) {
+        if (_event === 'SIGNED_OUT') {
+          // The provider already removed this shared session. Invalidate pending
+          // access reads and redirect without reacquiring its Auth lock.
+          revision++;
+          sessionUserId = undefined;
+          setState(null);
+          openSignIn();
+          return;
+        }
         const nextUserId = session?.user.id;
         // Refocusing another tab can emit SIGNED_IN again for the same account.
         if (nextUserId !== sessionUserId) setState(null);
