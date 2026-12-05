@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import pg from 'pg';
 import { createServer } from 'node:http';
+import { cpus, availableParallelism, totalmem } from 'node:os';
 import { createClient } from '@supabase/supabase-js';
 import { totp } from './billing-totp.mjs';
 import { summarize } from '../../scripts/ci/readiness-metrics.mjs';
@@ -36,7 +37,14 @@ const evidence = {
   kind: 'isolated-real-auth-http-rpc',
   commit: process.env.GITHUB_SHA || 'local',
   measuredAt: new Date().toISOString(),
-  runtime: { node: process.version, platform: process.platform },
+  runtime: {
+    node: process.version,
+    platform: process.platform,
+    cpuModel: cpus()[0]?.model,
+    vcpus: cpus().length,
+    parallelism: availableParallelism(),
+    memoryBytes: totalmem(),
+  },
   thinkMs,
   assumptions: `Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, ${thinkMs}ms inter-operation pause (${thinkMs === 100 ? 'aggressive diagnostic' : 'user-paced approximation'}). ${styles * 10} linked synthetic size SKUs, ${styles} single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.`,
   results,
@@ -83,6 +91,24 @@ async function resources() {
     deadlocks::text,temp_bytes::text,blks_read::text,blks_hit::text
     from pg_stat_database where datname=current_database()`)
   ).rows[0];
+}
+function runnerCpu() {
+  try {
+    const ticks = readFileSync('/proc/stat', 'utf8')
+      .split('\n')[0]
+      .trim()
+      .split(/\s+/)
+      .slice(1, 9)
+      .map(Number);
+    return Object.fromEntries(
+      ['user', 'nice', 'system', 'idle', 'iowait', 'irq', 'softirq', 'steal'].map((key, index) => [
+        key,
+        ticks[index],
+      ]),
+    );
+  } catch {
+    return null;
+  }
 }
 try {
   evidence.stage = 'diagnostic-setup';
@@ -307,6 +333,7 @@ try {
         sampling = false;
       }
     }, 500);
+    const cpuBefore = runnerCpu();
     const start = performance.now();
     try {
       await Promise.all(
@@ -406,6 +433,7 @@ try {
     } finally {
       clearInterval(timer);
     }
+    const cpuAfter = runnerCpu();
     // A client timeout can lose a response after a commit. Wait for this isolated
     // PostgREST to quiesce, then distinguish known attempted values from unexplained
     // state. Neither uncertainty nor mismatches pass acceptance; retain all phases.
@@ -489,6 +517,8 @@ try {
       metrics: measured,
       reconciliation,
       resourceSamples: samples,
+      // Host-wide Linux counters, not per-database CPU or a capacity gate.
+      runnerCpu: { before: cpuBefore, after: cpuAfter },
       runnerRssBytes: process.memoryUsage().rss,
     });
     report();

@@ -107,6 +107,7 @@ begin
  execute format($query$ with plans as materialized(select sz.item_id,sum(cr.pieces) pieces from garments_erp.item_size_list sz join garments_erp.item_cut_ratio cr on cr.item_size_list_id=sz.id group by sz.item_id),
  assigned as materialized(select a.production_id,string_agg(ec.company_name||' ('||e.employee_code||')',' ' order by a.assigned_employees_id) labels,(array_agg(ec.company_name||' ('||e.employee_code||')' order by a.assigned_employees_id))[1] lead from garments_erp.job_assignees a join garments_erp.employee e on e.id=a.assigned_employees_id join garments_erp.contacts ec on ec.id=e.contacts_id group by a.production_id),
  flagged as materialized(select td.production_id,string_agg(f.name,' ' order by f.id) labels from garments_erp.task_board_data td join garments_erp.task_board_data_flag tf on tf.task_board_data_id=td.id join garments_erp.flags_list f on f.id=tf.task_board_data_flag_id group by td.production_id),
+ stage_progress as materialized(select st.id,case when count(*) over()>1 then round(100.0*(select count(*) from garments_erp.stage so where so.sort_order<st.sort_order)/(count(*) over()-1)) else 0 end progress from garments_erp.stage st),
  candidates as materialized (
  select ip.id, i.style_code style,coalesce(i.product_description,i.style_code)||' · '||pl.part name,
  coalesce(b.brand,'Unassigned') brand,pl.part,coalesce(s.name,'Not started') stage,
@@ -115,13 +116,13 @@ begin
  coalesce(c.company_name,case when p.id is null then 'Not assigned' else 'In-house' end) worker,
  coalesce(flags.labels,'') flags,'Normal'::text priority,''::text image,
  coalesce(plans.pieces,0) pieces,
- case when (select count(*) from garments_erp.stage)>1 then round(100.0*((select count(*) from garments_erp.stage so where so.sort_order<s.sort_order))/((select count(*) from garments_erp.stage)-1)) else 0 end progress
+ coalesce(stage_progress.progress,0) progress
  from garments_erp.item_part ip join garments_erp.item i on i.id=ip.item_id left join plans on plans.item_id=i.id
  join garments_erp.part_list pl on pl.id=ip.part_list_id left join garments_erp.brand_list b on b.id=i.brand_id
  left join garments_erp.production p on p.item_part_id=ip.id
  left join garments_erp.job j on j.production_id=p.id and j.latest
- left join garments_erp.stage s on s.id=j.stage_id left join garments_erp.stage_type st on st.id=s.stage_type_id
- left join lateral(select sl.status from garments_erp.job_item_status_list js join garments_erp.item_status_list sl on sl.id=js.item_status_list_id where js.job_id=j.id order by js.id limit 1) status on true
+ left join garments_erp.stage s on s.id=j.stage_id left join stage_progress on stage_progress.id=s.id left join garments_erp.stage_type st on st.id=s.stage_type_id
+ left join garments_erp.job_item_status_list js on js.job_id=j.id left join garments_erp.item_status_list status on status.id=js.item_status_list_id
  left join garments_erp.job_worker w on w.id=j.job_worker_id left join garments_erp.contacts c on c.id=w.contacts_id
  left join assigned assignees on assignees.production_id=p.id
  left join flagged flags on flags.production_id=p.id
