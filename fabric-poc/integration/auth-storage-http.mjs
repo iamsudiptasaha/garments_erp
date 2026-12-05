@@ -5,6 +5,7 @@ import pg from 'pg';
 import { employeeDraft } from '../src/hr/model.js';
 import assert from 'node:assert/strict';
 import '../../scripts/ci/assert-test-db.mjs';
+import { rehearseAttachmentRecovery } from './attachment-recovery.mjs';
 const settings = JSON.parse(
   readFileSync(process.env.TEST_RUNTIME_FILE || '/tmp/erp-test-runtime.json', 'utf8'),
 );
@@ -153,6 +154,7 @@ try {
   const response = await fetch(signed.signedUrl);
   assert.equal(response.status, 200);
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  await rehearseAttachmentRecovery({ admin, settings, db, bucket, path, attachment, bytes });
   assert.ok(
     (await anon.storage.from(bucket).download(path)).error,
     'Anonymous object access denied',
