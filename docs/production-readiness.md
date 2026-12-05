@@ -2,6 +2,14 @@
 
 Status: **NO-GO for public launch pending the acceptance gaps below.** This is an evidence ledger, not a security certification. Audit started 4 December 2026 from `dev` commit `38f097e66928cb511e69b74d3fbe6c84538f8115` in an isolated checkout. The shared working tree was preserved.
 
+## Targeted performance remediation — 5 December 2026
+
+Candidate source replaces live Production full-workspace reads with bounded screen queries and saved-record write responses. Task Board search/filter/multi-sort, matched counts and planning aggregates run on the server; details load on demand. Setup lists avoid the transaction graph. Fabric reference pages are bounded; Fabric document/review writes return their aggregate. Billing keeps its existing server list/detail/stock/value contracts, avoids duplicate initial invoice-choice requests and retains request identities on retry. No business stock/cost/billing formula or global Auth setting changes.
+
+Production command receipts bind an actor, UUID, exact command digest and owning Part in the same existing business transaction. Receipt inspection/retry uses current permissions and fresh record data; it does not store duplicate graph payloads. Unresolved confirmed browser submissions retain exact retry identity and never execute automatically. Tests cover concurrent identical replay, rejected changed payloads and a deliberately lost HTTP response after confirmed commit. Legacy Production snapshot identities remain, with explicit safe transport refusal above 200 Parts or 5,000 Jobs; the excluded Job History prototype no longer starts an unused snapshot request.
+
+Verification is in progress. Earlier failed capacity evidence below remains authoritative until dedicated current-source 1,000/50,000-SKU, 15/30/50/sustained-15 HTTP results are recorded here. No threshold relaxation or deployment is implied. Production backup development remains explicitly disabled/deferred; production RTO/RPO and the complete application rollback target remain unproven. Complete Fabric balance/trace reports and transactional editor reference catalogues remain review limitations; bounded screen results must never be substituted into their complete business calculations.
+
 ## Targeted remediation update — 4 December 2026
 
 This section supersedes the original queue and delivery status below; original measurements remain historical evidence. PRs [#117–#121](https://github.com/iamsudiptasaha/garments_erp/pull/117) were reviewed for overlapping workflow/docs changes and merged into `dev`, ending at `6dd2fca4fd95b17011f4263a34d69c0e6392765f`. [Combined dev CI #375 passed](https://github.com/iamsudiptasaha/garments_erp/actions/runs/47301897667). No production deployment, main merge or hosted migration was performed.

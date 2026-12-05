@@ -428,6 +428,7 @@ export function selectors(data) {
   return { get, supplier, yarn, knit, dyed, color };
 }
 export function fabricRows(data, page) {
+  if (data._reference_page?.screen === page) return data._reference_page.rows;
   const s = selectors(data),
     { get, supplier, yarn, knit, dyed } = s;
   if (['productionFlags', 'productionGenders'].includes(page))

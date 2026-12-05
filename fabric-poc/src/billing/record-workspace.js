@@ -135,17 +135,18 @@ export function BillingPagination({ offset, onChange, hasNext }) {
   );
 }
 
-export function useBillingQuery(client, method, args, revision = 0) {
+export function useBillingQuery(client, method, args, revision = 0, enabled = true) {
   const [result, setResult] = useState({});
   useEffect(() => {
     let current = true;
     setResult({});
+    if (!enabled) return;
     client.rpc(method, args).then(({ data, error }) => {
       if (current) setResult({ data, error: error?.message });
     });
     return () => {
       current = false;
     };
-  }, [client, method, args, revision]);
+  }, [client, method, args, revision, enabled]);
   return result;
 }

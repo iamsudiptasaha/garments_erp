@@ -392,8 +392,14 @@ function App({ live, refreshWorkspaceAccess }) {
     [Boolean(live)],
   );
   const production = useMemo(
-    () => (live ? productionCommands(getAccessClient(), { itemId: itemQr }) : null),
-    [Boolean(live), itemQr],
+    () =>
+      live
+        ? productionCommands(getAccessClient(), {
+            itemId: itemQr,
+            productionId: floor ? task : null,
+          })
+        : null,
+    [Boolean(live), itemQr, floor, task],
   );
   const inventory = useMemo(
     () => (live ? inventoryCommands(getAccessClient()) : null),
@@ -414,6 +420,108 @@ function App({ live, refreshWorkspaceAccess }) {
     live &&
     (live.administrator ||
       Object.entries(live.permissions || {}).some(([key, p]) => check(key) && p.view));
+  const [productionPaging, setProductionPaging] = useState(false);
+  const [pendingProduction, setPendingProduction] = useState([]);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryNotice, setRecoveryNotice] = useState('');
+  async function recoverProduction(request, retry = false) {
+    setRecoveryBusy(true);
+    try {
+      const result = await production.reconcile(request, retry);
+      if (result.status === 'committed') {
+        await applyProduction(result.response, 'Submitted Production transaction was committed.');
+        setPendingProduction(await production.outstanding());
+        setRecoveryNotice(
+          'Transaction committed. Close the old review and inspect the saved record before making another change.',
+        );
+      } else
+        setRecoveryNotice(
+          'No committed receipt is visible yet. The original request may still be running. Retry submitted request reuses exactly the original identity and values.',
+        );
+    } catch (error) {
+      setRecoveryNotice(error.message);
+    } finally {
+      setRecoveryBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (production)
+      void (async () => {
+        const pending = await production.outstanding();
+        const unresolved = [];
+        for (const request of pending) {
+          try {
+            if ((await production.reconcile(request)).status !== 'committed')
+              unresolved.push(request);
+          } catch {
+            unresolved.push(request);
+          }
+        }
+        setPendingProduction(unresolved);
+      })();
+  }, [production]);
+  const productionQuery = useRef({});
+  const productionRead = useRef(0);
+  const loadedProductionRoute = useRef('');
+  async function loadProductionEntry() {
+    const route = `${page}:${floor ? task : ''}`;
+    if (loadedProductionRoute.current !== route) {
+      loadedProductionRoute.current = route;
+      productionQuery.current = {};
+    }
+    return production.page(productionQuery.current);
+  }
+  async function loadProductionPage(next) {
+    const generation = ++productionRead.current;
+    setProductionPaging(true);
+    productionQuery.current = next;
+    try {
+      const snapshot = await production.page(next);
+      if (generation === productionRead.current) {
+        await applyProduction(snapshot, 'Production page refreshed');
+        setProductionError('');
+        return snapshot;
+      }
+    } catch (error) {
+      if (generation === productionRead.current) setProductionError(error.message);
+    } finally {
+      if (generation === productionRead.current) setProductionPaging(false);
+    }
+  }
+  const remoteProduction = live && !itemQr && dataPage();
+  function dataPage() {
+    return ['productionTaskBoard', 'productionUpdateTaskStatus'].includes(page);
+  }
+  const fabricReferencePage = live && ['colours', 'yarnTypes', 'fabricTypes'].includes(page);
+  const setupPage = live && liveProductionPage(page) && !dataPage();
+  const referencePage = fabricReferencePage || setupPage;
+  const referenceMetadata = state.data[setupPage ? '_setup_page' : '_reference_page'];
+  const referenceQuery = useRef({});
+  const referenceRead = useRef(0);
+  const [referenceBusy, setReferenceBusy] = useState(false);
+  async function loadReferencePage(next) {
+    const generation = ++referenceRead.current;
+    referenceQuery.current = next;
+    setReferenceBusy(true);
+    setSelected(null);
+    try {
+      const snapshot = await (setupPage
+        ? production.setup({
+            p_screen: page,
+            p_search: next.p_search || '',
+            p_offset: next.p_offset || 0,
+          })
+        : commands.page({ p_screen: page, ...next }));
+      if (generation === referenceRead.current) {
+        setState((previous) => ({ ...previous, data: { ...previous.data, ...snapshot } }));
+        setLiveError('');
+      }
+    } catch (error) {
+      if (generation === referenceRead.current) setLiveError(error.message);
+    } finally {
+      if (generation === referenceRead.current) setReferenceBusy(false);
+    }
+  }
   async function loadLive() {
     if (itemQr) {
       try {
@@ -433,12 +541,26 @@ function App({ live, refreshWorkspaceAccess }) {
       purposeResult,
       accountTypesResult,
     ] = await Promise.allSettled([
-      allowedModule(liveFabricPage) ? commands.load() : {},
-      allowedModule(liveProductionPage) || can('view', 'productionJobs') ? production.load() : {},
-      allowedModule(liveInventoryPage) ? inventory.load() : {},
-      can('view', 'materialContacts') ? contacts.load() : {},
-      can('view', 'contactCategories') ? contacts.loadPurposes() : null,
-      can('view', 'bankAccountTypes') ? contacts.loadAccountTypes() : null,
+      allowedModule(liveFabricPage) &&
+      (liveFabricPage(page) || ['home', 'fabricOverview'].includes(page))
+        ? referencePage
+          ? commands.page({ p_screen: page })
+          : commands.load()
+        : {},
+      liveProductionPage(page) &&
+      (allowedModule(liveProductionPage) || can('view', 'productionJobs'))
+        ? setupPage
+          ? production.setup({ p_screen: page })
+          : loadProductionEntry()
+        : {},
+      allowedModule(liveInventoryPage) && liveInventoryPage(page) ? inventory.load() : {},
+      can('view', 'materialContacts') && page === 'materialContacts' ? contacts.load() : {},
+      can('view', 'contactCategories') && page === 'contactCategories'
+        ? contacts.loadPurposes()
+        : null,
+      can('view', 'bankAccountTypes') && page === 'bankAccountTypes'
+        ? contacts.loadAccountTypes()
+        : null,
     ]);
     setLiveError(fabricResult.status === 'rejected' ? fabricResult.reason.message : '');
     setContactsError(contactsResult.status === 'rejected' ? contactsResult.reason.message : '');
@@ -480,10 +602,22 @@ function App({ live, refreshWorkspaceAccess }) {
   }
   async function commitProduction(before, after) {
     let snapshot = state.data;
+    const currentQuery = productionQuery.current;
+    let refreshPage = !!(
+      currentQuery.p_search ||
+      currentQuery.p_filters?.length ||
+      currentQuery.p_sort?.length
+    );
     try {
       for (const task of after) {
         const old = before.find((r) => r.id === task.id);
         if (old && JSON.stringify(old) !== JSON.stringify(task)) {
+          if (
+            old.status !== task.status ||
+            old.stage !== task.stage ||
+            old.handovers?.length !== task.handovers?.length
+          )
+            refreshPage = true;
           const expected = state.data.production_records.find(
             (r) => r.production.id === task.productionId,
           )?.revision;
@@ -496,8 +630,14 @@ function App({ live, refreshWorkspaceAccess }) {
         }
       }
       await applyProduction(snapshot);
+      if (remoteProduction && refreshPage)
+        snapshot = (await loadProductionPage(productionQuery.current)) || snapshot;
       return productionTasks(snapshot);
     } catch (error) {
+      if (error.requestId) {
+        setPendingProduction(await production.outstanding());
+        throw error;
+      }
       // Reload canonical rows after a failed or partially completed bulk operation.
       try {
         await applyProduction(
@@ -510,7 +650,13 @@ function App({ live, refreshWorkspaceAccess }) {
       throw error;
     }
   }
+  const liveRead = useRef(0);
+  const liveRoute = useRef('');
   async function refreshLive() {
+    const generation = ++liveRead.current;
+    const currentRoute = `${page}:${itemQr || ''}:${floor ? task : ''}`;
+    if (liveRoute.current !== currentRoute) setLiveReady(false);
+    liveRoute.current = currentRoute;
     setLiveError('');
     if (
       live &&
@@ -526,6 +672,7 @@ function App({ live, refreshWorkspaceAccess }) {
     }
     try {
       const snapshot = assertLiveIdentifiers(await loadLive());
+      if (generation !== liveRead.current) return;
       setState((previous) => ({
         ...previous,
         data: {
@@ -538,13 +685,18 @@ function App({ live, refreshWorkspaceAccess }) {
       setLiveReady(true);
       setNotice(liveRecordNotice);
     } catch (e) {
+      if (generation !== liveRead.current) return;
       setLiveReady(false);
       setLiveError(e.message);
     }
   }
   useEffect(() => {
+    productionRead.current++;
+    referenceRead.current++;
+    setProductionPaging(false);
+    setReferenceBusy(false);
     if (commands && workspaceDataStarted) void refreshLive();
-  }, [commands, live, workspaceDataStarted]);
+  }, [commands, production, live, workspaceDataStarted, page]);
   const data = useMemo(
     () => ({
       ...state.data,
@@ -580,6 +732,31 @@ function App({ live, refreshWorkspaceAccess }) {
       setEditor((previous) => (previous?.fromBoard ? null : previous));
       return;
     }
+    if (
+      live &&
+      can('view', 'productionItems') &&
+      !data.item.some((row) => row.id === itemRouteId)
+    ) {
+      let active = true;
+      void production
+        .item(itemRouteId)
+        .then(async (snapshot) => {
+          if (!active) return;
+          await applyProduction({ ...snapshot, _record: true }, 'Item loaded');
+          setEditor({
+            page: 'productionItems',
+            id: itemRouteId,
+            fromBoard: true,
+            readOnly: !can('edit', 'productionItems'),
+          });
+        })
+        .catch((error) => {
+          if (active) setNotice(error.message);
+        });
+      return () => {
+        active = false;
+      };
+    }
     if (!can('view', 'productionItems') || !data.item.some((row) => row.id === itemRouteId)) {
       setNotice('Your role cannot view this Item, or it is no longer available.');
       setEditor(null);
@@ -592,8 +769,10 @@ function App({ live, refreshWorkspaceAccess }) {
       readOnly: !can('edit', 'productionItems'),
     });
   }, [itemRouteId, page, liveReady, access, actor]);
-  function openBoardItem(id) {
+  async function openBoardItem(id) {
     if (!can('view', 'productionItems')) return;
+    if (live)
+      await applyProduction({ ...(await production.item(id)), _record: true }, 'Item loaded');
     const url = new URL(location.href);
     url.searchParams.set('item', id);
     history.pushState({ boardItem: true }, '', url);
@@ -639,6 +818,23 @@ function App({ live, refreshWorkspaceAccess }) {
       : page === 'batches'
         ? 'Find a batch, fabric or bill…'
         : 'Search ' + spec?.title.toLowerCase() + '…';
+  useEffect(() => {
+    if (referencePage && view === 'sheet')
+      void loadReferencePage({ p_search: sheetQuery, p_offset: 0 });
+  }, [referencePage, view, sheetQuery, page]);
+  const referenceQueryHandler = React.useCallback(
+    (next) => {
+      const args = {
+        p_search: next.search,
+        p_filters: next.filters,
+        p_sort: next.sorting,
+        p_offset: 0,
+      };
+      if (JSON.stringify(args) !== JSON.stringify(referenceQuery.current))
+        void loadReferencePage(args);
+    },
+    [page, commands],
+  );
   const records = useMemo(
     () =>
       spec
@@ -694,7 +890,7 @@ function App({ live, refreshWorkspaceAccess }) {
     syncRoute();
     setNotice(live ? liveRecordNotice : 'Local workspace · sample data · no live database writes');
   }
-  function edit(id) {
+  async function edit(id) {
     if (live && (!liveReady || !connectedPage(page))) return;
     if (
       live &&
@@ -717,6 +913,28 @@ function App({ live, refreshWorkspaceAccess }) {
     ) {
       setNotice('Your role does not allow this action.');
       return;
+    }
+    if (fabricReferencePage && id) {
+      try {
+        const snapshot = await commands.record(page, id);
+        setState((previous) => ({
+          ...previous,
+          data: mergeProductionSnapshot(previous.data, snapshot),
+        }));
+      } catch (error) {
+        setNotice(error.message);
+        return;
+      }
+    }
+    if (live && page === 'productionItems') {
+      try {
+        const choices = await production.itemChoices();
+        const record = id ? await production.item(id) : {};
+        await applyProduction({ ...choices, ...record, _record: true }, 'Item editor loaded');
+      } catch (error) {
+        setNotice(error.message);
+        return;
+      }
     }
     setEditor({
       page,
@@ -838,6 +1056,8 @@ function App({ live, refreshWorkspaceAccess }) {
           id: editor.id,
         });
         await applyProduction(snapshot);
+        if (setupPage) await loadReferencePage(referenceQuery.current);
+        else if (remoteProduction) await loadProductionPage(productionQuery.current);
         setSelected(null);
         return _saved_id ?? editor.id;
       }
@@ -895,6 +1115,7 @@ function App({ live, refreshWorkspaceAccess }) {
           dyed_bill_verifiers: snapshot.dyed_bill_verifiers || state.data.dyed_bill_verifiers || [],
         },
       }));
+      if (referencePage) await loadReferencePage(referenceQuery.current);
       setNotice('Saved to Supabase · linked records refreshed');
       setSelected(null);
       if (resource === 'labDips') {
@@ -1074,6 +1295,15 @@ function App({ live, refreshWorkspaceAccess }) {
         client: live ? getAccessClient() : null,
         grid: page === 'productionStatuses' ? 'overview-production-statuses' : 'overview-' + page,
         title: spec.title,
+        manualFiltering: !!fabricReferencePage,
+        manualSorting: !!fabricReferencePage,
+        onQuery: fabricReferencePage ? referenceQueryHandler : undefined,
+        onSearch: setupPage
+          ? (value) => {
+              if (value !== (referenceQuery.current.p_search || ''))
+                void loadReferencePage({ p_search: value, p_offset: 0 });
+            }
+          : undefined,
         records: groups.map((group) => {
           if (page === 'materialOrders') return inventoryDocument(group);
           if (documentOverviewColumns) return fabricDocumentSummary(group, overviewColumns);
@@ -1404,9 +1634,19 @@ function App({ live, refreshWorkspaceAccess }) {
           key: task,
           mode: 'floor',
           live: !!live,
-          liveTasks: live ? productionTasks(data) : undefined,
+          liveTasks: live
+            ? productionTasks(data).filter(
+                (row) => !data._page || data._page.partIds.includes(row.id),
+              )
+            : undefined,
           onCommit: live ? commitProduction : undefined,
           onImage: live ? production.image : undefined,
+          onLoadPart: live
+            ? (id) =>
+                production.part(data, id, (snapshot) =>
+                  applyProduction({ ...snapshot, _record: true }, ''),
+                )
+            : undefined,
           canEdit: can('edit', 'productionUpdateTaskStatus'),
           onSave: (next) => {
             if (can('edit', 'productionUpdateTaskStatus')) save({ ...state, data: next });
@@ -1418,6 +1658,70 @@ function App({ live, refreshWorkspaceAccess }) {
   const administrationPage = live && Object.hasOwn(adminTabs, page);
   const filesPage = page === 'files' || page === 'files-admin';
   function renderWorkspace() {
+    if (pendingProduction.length)
+      return h(
+        'section',
+        { 'aria-label': 'Submitted Production transactions' },
+        h('h2', null, 'Check submitted Production transaction'),
+        h(
+          'p',
+          null,
+          'A previous response was lost. Check its committed receipt or retry the exact submitted request before starting another transaction.',
+        ),
+        pendingProduction.map((request) =>
+          h(
+            'div',
+            { key: request.id, className: 'fabric-line' },
+            h('p', null, `${request.command} · Request ${request.id}`),
+            h(
+              'p',
+              null,
+              `Production ${request.args.p_id || request.args.p_payload?.production_id || 'start'} · ${request.args.p_payload?.action || request.command}`,
+            ),
+            request.args.p_assignees &&
+              h(
+                'p',
+                null,
+                'Assigned employees: ' +
+                  request.args.p_assignees
+                    .map((id) => data.employee.find((row) => row.id === id)?.name || id)
+                    .join(', '),
+              ),
+            request.args.p_flags &&
+              h(
+                'p',
+                null,
+                'Flags: ' +
+                  request.args.p_flags
+                    .map((id) => data.flags_list.find((row) => row.id === id)?.name || id)
+                    .join(', '),
+              ),
+            request.args.p_payload?.pieces &&
+              h(
+                'p',
+                null,
+                'Submitted quantities: ' +
+                  request.args.p_payload.pieces
+                    .map(
+                      (cell) =>
+                        `${data.size_list.find((row) => row.id === data.item_size_list.find((size) => size.id === cell.item_size_list_id)?.size_list_id)?.size || cell.item_size_list_id}: ${cell.pieces_stock_out}`,
+                    )
+                    .join(' · '),
+              ),
+            h(
+              'button',
+              { disabled: recoveryBusy, onClick: () => recoverProduction(request) },
+              'Check transaction status',
+            ),
+            h(
+              'button',
+              { disabled: recoveryBusy, onClick: () => recoverProduction(request, true) },
+              'Retry submitted request',
+            ),
+          ),
+        ),
+        recoveryNotice && h('p', { role: 'status' }, recoveryNotice),
+      );
     if (itemQr)
       return h(ItemQRLanding, {
         itemId: itemQr,
@@ -1678,13 +1982,53 @@ function App({ live, refreshWorkspaceAccess }) {
                                   key: page,
                                   data,
                                   live: !!live,
-                                  liveTasks: live ? productionTasks(data) : undefined,
+                                  liveTasks: live
+                                    ? productionTasks(data).filter(
+                                        (row) => !data._page || data._page.partIds.includes(row.id),
+                                      )
+                                    : undefined,
+                                  remote:
+                                    remoteProduction && data._page
+                                      ? {
+                                          ...data._page,
+                                          busy: productionPaging,
+                                          onPage: (offset) =>
+                                            loadProductionPage({
+                                              ...productionQuery.current,
+                                              p_offset: offset,
+                                            }),
+                                          onQuery: ({ search, filters, sorting }) => {
+                                            const next = {
+                                              p_search: search,
+                                              p_filters: filters,
+                                              p_sort: sorting,
+                                              p_offset: 0,
+                                            };
+                                            const signature = (query) =>
+                                              JSON.stringify([
+                                                query.p_search || '',
+                                                query.p_filters || [],
+                                                query.p_sort || [],
+                                              ]);
+                                            if (
+                                              signature(next) !== signature(productionQuery.current)
+                                            )
+                                              void loadProductionPage(next);
+                                          },
+                                        }
+                                      : undefined,
                                   onCommit: live ? commitProduction : undefined,
                                   onImage: live ? production.image : undefined,
-                                  onLoadPart: live ? (id) => production.part(data, id) : undefined,
+                                  onLoadPart: live
+                                    ? (id) =>
+                                        production.part(data, id, (snapshot) =>
+                                          applyProduction({ ...snapshot, _record: true }, ''),
+                                        )
+                                    : undefined,
                                   onOpenItem: can('view', 'productionItems')
                                     ? openBoardItem
                                     : undefined,
+                                  onSearchParts: live ? production.searchStarts : undefined,
                                   onStart: live
                                     ? async (part, employee, lock) =>
                                         applyProduction(
@@ -1799,6 +2143,41 @@ function App({ live, refreshWorkspaceAccess }) {
                                       },
                                       'Reconcile selected stock',
                                     ),
+                                  referencePage &&
+                                    referenceMetadata &&
+                                    h(
+                                      'div',
+                                      { className: 'fabric-actions', 'aria-label': 'Record pages' },
+                                      h(
+                                        'span',
+                                        { role: 'status' },
+                                        `${referenceMetadata.total} matching records. ${setupPage ? 'Sort and column filters apply to this page.' : 'Grouping applies to this page.'}`,
+                                      ),
+                                      h(
+                                        'button',
+                                        {
+                                          disabled: referenceBusy || referenceMetadata.offset === 0,
+                                          onClick: () =>
+                                            loadReferencePage({
+                                              ...referenceQuery.current,
+                                              p_offset: Math.max(0, referenceMetadata.offset - 50),
+                                            }),
+                                        },
+                                        'Previous',
+                                      ),
+                                      h(
+                                        'button',
+                                        {
+                                          disabled: referenceBusy || !referenceMetadata.hasNext,
+                                          onClick: () =>
+                                            loadReferencePage({
+                                              ...referenceQuery.current,
+                                              p_offset: referenceMetadata.offset + 50,
+                                            }),
+                                        },
+                                        'Next',
+                                      ),
+                                    ),
                                   h(RecordPageStatus, {
                                     notice,
                                     onRefresh: live ? refreshLive : undefined,
@@ -1819,6 +2198,7 @@ function App({ live, refreshWorkspaceAccess }) {
                                         page,
                                         spec,
                                         records,
+                                        paged: !!referencePage,
                                         client: live ? getAccessClient() : null,
                                         preferences,
                                         onSelect: setSelected,

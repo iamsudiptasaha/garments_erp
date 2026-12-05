@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { GridSearch, useGridSearch } from '../fabric/grid-toolbar.js';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ProductionStudio, type PortalBoardOptions } from './studio';
 import { portalTasks, savePortalTasks } from './portal-data';
@@ -58,7 +59,9 @@ type Props = {
   onLoadPart?: (id: string) => Promise<Task>;
   onOpenItem?: (id: string) => void;
   onCommit?: (before: Task[], after: Task[]) => Promise<Task[]>;
+  remote?: PortalBoardOptions['remote'];
   onOpenFloor?: (url: string) => void;
+  onSearchParts?: (search: string) => Promise<Props['data']>;
   onStart?: (part: string, employee: string, lock?: ItemLockConfirmation) => Promise<void>;
 };
 export function PortalTaskBoard({
@@ -79,8 +82,17 @@ export function PortalTaskBoard({
   onImage,
   onLoadPart,
   onOpenItem,
+  remote,
+  onSearchParts,
 }: Props) {
   const [starting, setStarting] = useState(false);
+  const [taskSearch, setTaskSearch] = useState('');
+  const taskQuery = useGridSearch(taskSearch);
+  const queryHandler = useRef(remote?.onQuery);
+  queryHandler.current = remote?.onQuery;
+  useEffect(() => {
+    if (mode === 'update') queryHandler.current?.({ search: taskQuery, filters: [], sorting: [] });
+  }, [mode, taskQuery]);
   const [generation, setGeneration] = useState(0);
   const host = useRef<HTMLDivElement>(null);
   const [shadow, setShadow] = useState<ShadowRoot | null>(null);
@@ -101,6 +113,7 @@ export function PortalTaskBoard({
     onCommit,
     onLoadPart,
     onOpenItem,
+    remote,
     actor,
     mode,
     canEdit,
@@ -177,6 +190,7 @@ export function PortalTaskBoard({
             {starting && (
               <StartProduction
                 data={data}
+                onSearchParts={onSearchParts}
                 onStart={
                   onStart
                     ? async (part, employee, lock) => {
@@ -205,6 +219,34 @@ export function PortalTaskBoard({
                 >
                   Open standalone floor form ↗
                 </a>
+              </div>
+            )}
+            {remote && mode === 'update' && (
+              <GridSearch
+                label="Find production task"
+                value={taskSearch}
+                onChange={setTaskSearch}
+              />
+            )}
+            {remote && (
+              <div className="fabric-actions" aria-label="Production pages">
+                <span role="status">
+                  {remote.total} matching Item Parts ·{' '}
+                  {remote.offset + (portal.tasks.length ? 1 : 0)}–
+                  {remote.offset + portal.tasks.length}. Groups apply to this page.
+                </span>
+                <button
+                  disabled={remote.busy || remote.offset === 0}
+                  onClick={() => remote.onPage(Math.max(0, remote.offset - 50))}
+                >
+                  Previous
+                </button>
+                <button
+                  disabled={remote.busy || !remote.hasNext}
+                  onClick={() => remote.onPage(remote.offset + 50)}
+                >
+                  Next
+                </button>
               </div>
             )}
             <ProductionStudio key={`${actor}:${mode}:${generation}`} portal={portal} />

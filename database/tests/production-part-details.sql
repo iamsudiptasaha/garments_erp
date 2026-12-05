@@ -41,7 +41,7 @@ end $$;
 set constraints all immediate;
 set local role authenticated;
 do $$
-declare started jsonb; moved jsonb; detail jsonb; pid bigint; jid bigint; revision text; after_revision text;
+declare started jsonb; moved jsonb; detail jsonb; pid bigint; jid bigint; revision text; after_revision text; page_one jsonb;page_two jsonb;args jsonb;receipt jsonb;replayed jsonb;request_id uuid:=gen_random_uuid();
 begin
  if has_function_privilege('anon','public.erp_production_part_details(bigint)','execute')
  or has_table_privilege('authenticated','garments_erp.view_item_part_fabric_labdip_status','select')
@@ -63,6 +63,24 @@ begin
  detail:=public.erp_production_part_details(976100);
  after_revision:=detail->'production_records'->0->>'revision';
  if after_revision=revision then raise exception 'TEST: assignment did not change revision';end if;
+ page_one:=public.erp_production_page('DETAIL-TEST','[]','[{"id":"part","desc":false}]',0,1,null);
+ page_two:=public.erp_production_page('DETAIL-TEST','[]','[{"id":"part","desc":false}]',1,1,null);
+ if page_one->'_page'->>'total'<>'2' or page_one->'_page'->'stats'->>'pieces'<>'200'
+ or page_one->'_page'->>'hasNext'<>'true' or page_two->'_page'->>'hasNext'<>'false'
+ or jsonb_array_length(page_one->'item_part')<>1 or page_one->'item_part'->0->>'id'=page_two->'item_part'->0->>'id'
+ then raise exception 'TEST: bounded pages lost identity, total or complete-scope planned quantities';end if;
+ if public.erp_production_page('DETAIL-TEST','[{"field":"part","operator":"is","value":"Sleeve"}]')->'_page'->>'total'<>'1'
+ then raise exception 'TEST: server label filtering failed';end if;
+ begin perform public.erp_production_page(p_limit=>101);raise exception 'TEST: oversized page accepted';exception when raise_exception then if sqlerrm='TEST: oversized page accepted' then raise;end if;end;
+ args:=jsonb_build_object('p_id',pid::text,'p_expected',after_revision,'p_assignees',jsonb_build_array('900001'),'p_flags','[]'::jsonb);
+ receipt:=public.erp_production_command(request_id,'board',args);
+ if jsonb_array_length(receipt->'production_records')<>1 or jsonb_array_length(receipt->'item_part')<>1 then raise exception 'TEST: receipt response is not record-scoped';end if;
+ replayed:=public.erp_production_command(request_id,'board',args);
+ if replayed is distinct from receipt then raise exception 'TEST: receipt replay differs in keys %',(select array_agg(key) from jsonb_each(receipt)e where replayed->key is distinct from e.value);end if;
+ if public.erp_production_request_status(request_id)->>'status'<>'committed' then raise exception 'TEST: committed request status missing';end if;
+ if public.erp_production_request_status(gen_random_uuid())->>'status'<>'unknown' then raise exception 'TEST: absent request status is not unknown';end if;
+ begin perform public.erp_production_command(request_id,'board',args||'{"p_flags":["-1"]}');raise exception 'TEST: request identity reused for changed payload';exception when invalid_parameter_value then null;end;
+
  begin perform public.erp_save_production_board(pid,revision,array[]::bigint[],array[]::bigint[]);raise exception 'TEST: stale assignment accepted';exception when serialization_failure then null;end;
  begin perform public.erp_save_production_board(pid,after_revision,array[]::bigint[],array[-1::bigint]);raise exception 'TEST: invalid flag accepted';exception when foreign_key_violation then null;end;
  detail:=public.erp_production_part_details(976100);

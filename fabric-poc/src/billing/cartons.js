@@ -1,3 +1,4 @@
+import { reviewedRequest } from '../access/reviewed-request.js';
 import { BillingOverview, BillingRelatedRecord } from './overview.js';
 import { PackingDetail } from './packing-lists.js';
 import { createElement as h, useMemo, useState } from 'react';
@@ -87,8 +88,7 @@ function CartonForm({
     }
     setBusy(true);
     setError('');
-    const result = await client.rpc('erp_portal_save_carton', {
-      p_request_id: crypto.randomUUID(),
+    const result = await reviewedRequest(client, 'erp_portal_save_carton', {
       p_packing_list_id: list,
       p_carton_id: carton?.id ?? null,
       p_barcode: form.get('barcode') ?? carton?.barcode ?? null,

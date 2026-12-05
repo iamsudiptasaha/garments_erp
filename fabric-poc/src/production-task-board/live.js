@@ -55,6 +55,7 @@ export function productionTasks(data) {
         {
           id: part.id,
           productionId: production.id,
+          revision: record.revision,
           itemId: item.id,
           itemPartId: part.id,
           name: `${item.product_description || item.style_code} · ${find('part_list', part.part_list_id)?.part || 'Part'}`,
@@ -152,8 +153,13 @@ export function productionTasks(data) {
             visitId: '0',
             attempts: [],
             events: [],
-            stageOptions: [],
-            stageTypes: {},
+            stageOptions: stages.map((stage) => stage.name),
+            stageTypes: Object.fromEntries(
+              stages.map((stage) => [
+                stage.name,
+                find('stage_type', stage.stage_type_id)?.name || 'Unassigned',
+              ]),
+            ),
             untrackedStages: [],
             employeeNames: [],
             flagOptions: [],
@@ -233,7 +239,10 @@ export function productionTasks(data) {
             ].join(' · ');
           }),
       };
-    });
+    })
+    .sort((a, b) =>
+      data._page ? data._page.partIds.indexOf(a.id) - data._page.partIds.indexOf(b.id) : 0,
+    );
 }
 export function productionChanges(before, after, resource) {
   return Object.entries(productionContract[resource] || {}).flatMap(([table, fields]) => {
@@ -257,6 +266,27 @@ export function productionChanges(before, after, resource) {
 // Shared lookup projections must not erase labels already authorised by another module.
 export function mergeProductionSnapshot(base, snapshot) {
   const merged = { ...base, ...snapshot };
+  if (snapshot._record) {
+    for (const [table, rows] of Object.entries(snapshot)) {
+      if (!Array.isArray(rows) || table.startsWith('_')) continue;
+      const key = (row) =>
+        table === 'fabric_plan_dyeing_link'
+          ? `${row.item_part_fabric_id}:${row.dyeing_program_item_id}`
+          : table === 'production_records'
+            ? row.production.id
+            : row.id;
+      const removed = new Set(
+        (snapshot._removed || []).filter((entry) => entry.table === table).map((entry) => entry.id),
+      );
+      const records = new Map(
+        (base[table] || []).filter((row) => !removed.has(key(row))).map((row) => [key(row), row]),
+      );
+      for (const row of rows) records.set(key(row), row);
+      merged[table] = [...records.values()];
+    }
+    delete merged._record;
+    delete merged._removed;
+  }
   for (const table of ['contacts', 'attachments']) {
     const rows = new Map((base[table] || []).map((r) => [r.id, r]));
     for (const row of snapshot[table] || []) rows.set(row.id, { ...rows.get(row.id), ...row });
@@ -264,7 +294,13 @@ export function mergeProductionSnapshot(base, snapshot) {
   }
   return merged;
 }
-export function productionCommands(client, { itemId } = {}) {
+export function productionCommands(client, { itemId, productionId, partId } = {}) {
+  const scope = {
+    ...(productionId ? { p_production: productionId } : {}),
+    ...(partId ? { p_part: partId } : {}),
+  };
+  let query = { ...scope };
+  const pending = new Map();
   async function rpc(name, args = {}) {
     const { data, error } = await client.rpc(name, args);
     if (error) throw Object.assign(Error(error.message), { code: error.code });
@@ -283,12 +319,136 @@ export function productionCommands(client, { itemId } = {}) {
     return data;
   }
   const load = () =>
-    itemId ? rpc('erp_item_qr_workspace', { p_item: itemId }) : rpc('erp_production_workspace');
+    itemId ? rpc('erp_item_qr_workspace', { p_item: itemId }) : rpc('erp_production_page', query);
+  async function command(name, args) {
+    const key = JSON.stringify([name, args]);
+    const session = client.auth ? await client.auth.getSession() : null;
+    const actor = session?.data?.session?.user?.id;
+    const hash = [
+      ...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))),
+    ]
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('');
+    const storageKey = actor ? `erp.production.pending.${actor}.${hash}` : null;
+    let stored;
+    try {
+      stored = storageKey && JSON.parse(sessionStorage.getItem(storageKey) || 'null')?.id;
+    } catch {
+      /* In-memory retry remains available. */
+    }
+    const id = pending.get(key) || stored || crypto.randomUUID();
+    pending.set(key, id);
+    try {
+      if (storageKey)
+        sessionStorage.setItem(storageKey, JSON.stringify({ id, command: name, args }));
+    } catch {
+      /* Storage may be disabled. */
+    }
+    const clear = () => {
+      pending.delete(key);
+      try {
+        if (storageKey) sessionStorage.removeItem(storageKey);
+      } catch {
+        /* No storage. */
+      }
+    };
+    try {
+      const result = await rpc('erp_production_command', {
+        p_request: id,
+        p_command: name,
+        p_args: args,
+      });
+      clear();
+      return result;
+    } catch (error) {
+      if (/^[0-9A-Z]{5}$/.test(error.code || '') && !['PGRST', '57014'].includes(error.code)) {
+        clear();
+        throw error;
+      }
+      try {
+        const status = await rpc('erp_production_request_status', { p_request: id });
+        if (status.status === 'committed') {
+          clear();
+          return status.response;
+        }
+      } catch {
+        /* Retain the request identity for safe retry. */
+      }
+      error.requestId = id;
+      error.message += ` Submission outcome is uncertain (request ${id}). Retry the same reviewed values to check or complete this request safely.`;
+      throw error;
+    }
+  }
+  const mergeRecord = (base, snapshot) => {
+    const merged = { ...base };
+    for (const [table, rows] of Object.entries(snapshot)) {
+      if (!Array.isArray(rows)) continue;
+      const map = new Map(
+        (base[table] || []).map((row) => [
+          table === 'production_records' ? row.production.id : row.id,
+          row,
+        ]),
+      );
+      for (const row of rows)
+        map.set(table === 'production_records' ? row.production.id : row.id, row);
+      merged[table] = [...map.values()];
+    }
+    return merged;
+  };
   return {
     load,
-    async part(data, id) {
+    async outstanding() {
+      const session = await client.auth.getSession();
+      const prefix = `erp.production.pending.${session.data.session?.user?.id}.`;
+      try {
+        return Object.keys(sessionStorage)
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => ({ ...JSON.parse(sessionStorage.getItem(key)), key }));
+      } catch {
+        return [];
+      }
+    },
+    async reconcile(request, retry = false) {
+      const status = await rpc('erp_production_request_status', { p_request: request.id });
+      if (status.status === 'committed') {
+        try {
+          sessionStorage.removeItem(request.key);
+        } catch {
+          /* No storage. */
+        }
+        return status;
+      }
+      if (!retry) return status;
+      const response = await rpc('erp_production_command', {
+        p_request: request.id,
+        p_command: request.command,
+        p_args: request.args,
+      });
+      try {
+        sessionStorage.removeItem(request.key);
+      } catch {
+        /* No storage. */
+      }
+      return { status: 'committed', response };
+    },
+    setup: (args) => rpc('erp_production_setup_page', args),
+    itemChoices: () => rpc('erp_production_item_choices'),
+    searchStarts: (search) =>
+      rpc('erp_production_page', {
+        p_search: search,
+        p_filters: [{ field: 'stage', operator: 'is', value: 'Not started' }],
+      }),
+    item: (id) => rpc('erp_item_qr_workspace', { p_item: id }),
+    page: (next) => {
+      query = { ...next, ...scope };
+      return load();
+    },
+    async part(data, id, onSnapshot) {
       const snapshot = await rpc('erp_production_part_details', { p_part: id });
-      const task = productionTasks({ ...data, ...snapshot }).find((row) => row.id === id);
+      await onSnapshot?.(snapshot);
+      const task = productionTasks({ ...data, ...snapshot, _page: null }).find(
+        (row) => row.id === id,
+      );
       if (!task) throw Error('Item Part is no longer available.');
       return { ...task, details: snapshot.details };
     },
@@ -311,11 +471,11 @@ export function productionCommands(client, { itemId } = {}) {
             p_action: previous ? 'edit' : 'create',
             p_changes: changes,
           })
-        : load();
+        : Promise.resolve(before);
     },
     async start(data, part, employee, lock) {
       const stage = [...data.stage].sort((a, b) => a.sort_order - b.sort_order)[0];
-      await rpc('erp_move_production', {
+      const snapshot = await command('move', {
         p_payload: {
           action: 'start',
           item_part_id: part,
@@ -331,7 +491,7 @@ export function productionCommands(client, { itemId } = {}) {
         },
         p_proof: null,
       });
-      return load();
+      return mergeRecord(data, snapshot);
     },
     async saveTask(data, before, after) {
       const record = data.production_records.find((r) => r.production.id === before.productionId);
@@ -348,7 +508,7 @@ export function productionCommands(client, { itemId } = {}) {
         const targetJob = record.jobs.find(
           (j) => j.stage_id === target.id && before.path.includes(j.id),
         );
-        await rpc('erp_move_production', {
+        const snapshot = await command('move', {
           p_payload: {
             action: rectify ? 'rectify' : 'advance',
             production_id: before.productionId,
@@ -372,7 +532,7 @@ export function productionCommands(client, { itemId } = {}) {
           },
           p_proof: null,
         });
-        return load();
+        return mergeRecord(data, snapshot);
       }
       if (after.priority !== before.priority)
         throw Error('Priority is unavailable in the live database.');
@@ -384,7 +544,7 @@ export function productionCommands(client, { itemId } = {}) {
           JSON.stringify(after[key]) === JSON.stringify(before[key]),
       );
       if (boardOnly) {
-        await rpc('erp_save_production_board', {
+        const snapshot = await command('board', {
           p_id: before.productionId,
           p_expected: record.revision,
           p_assignees: after.assignees.map((label) => {
@@ -398,9 +558,9 @@ export function productionCommands(client, { itemId } = {}) {
             return flag.id;
           }),
         });
-        return load();
+        return mergeRecord(data, snapshot);
       }
-      return rpc('erp_edit_production_task', {
+      const snapshot = await command('task', {
         p_id: before.productionId,
         p_expected: record.revision,
         p_job: before.currentJobId,
@@ -421,6 +581,7 @@ export function productionCommands(client, { itemId } = {}) {
         p_expected_checklist:
           data.production_checklist.find((c) => c.item_id === before.itemId) || null,
       });
+      return mergeRecord(data, snapshot);
     },
   };
 }

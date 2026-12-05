@@ -31,11 +31,28 @@ async function qrWorkspace(
     }, session);
   let signedOut = false;
   const calls = [];
+  const receipts = new Map();
   snapshot.item_part.push({ id: '23', item_id: itemId, part_list_id: '24' });
   snapshot.part_list.push({ id: '24', part: 'Sleeve' });
   await page.context().route('https://example.invalid/**', async (route) => {
-    const name = new URL(route.request().url()).pathname.split('/').at(-1);
-    const args = route.request().postDataJSON();
+    let name = new URL(route.request().url()).pathname.split('/').at(-1);
+    let args = route.request().postDataJSON();
+    const requestId = name === 'erp_production_command' ? args.p_request : null;
+    if (name === 'erp_production_request_status')
+      return route.fulfill({
+        json: receipts.has(args.p_request)
+          ? { status: 'committed', response: receipts.get(args.p_request) }
+          : { status: 'unknown' },
+      });
+    if (name === 'erp_production_command') {
+      expect(args.p_request).toMatch(/^[0-9a-f-]{36}$/);
+      name = {
+        board: 'erp_save_production_board',
+        task: 'erp_edit_production_task',
+        move: 'erp_move_production',
+      }[args.p_command];
+      args = args.p_args;
+    }
     calls.push({ name, args });
     let body = {};
     if (name === 'settings') body = { external: {} };
@@ -72,8 +89,9 @@ async function qrWorkspace(
               : 'Current visit changed. Reload before handing over.',
           },
         });
-      body = { production_id: '31' };
+      body = snapshot;
     }
+    if (requestId) receipts.set(requestId, structuredClone(body));
     return route.fulfill({ json: body });
   });
   return {
@@ -150,7 +168,11 @@ for (const width of [320, 360, 390, 768, 1440])
     expect(
       calls.find((call) => call.name === 'erp_move_production').args.p_payload.verified_by,
     ).toBe('71');
-    expect(calls.some((call) => call.name === 'erp_production_workspace')).toBe(false);
+    expect(
+      calls.some(
+        (call) => call.name === 'erp_production_workspace' || call.name === 'erp_production_page',
+      ),
+    ).toBe(false);
     await page.getByRole('button', { name: 'Back to Item Parts', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Choose an Item Part' })).toBeVisible();
     await page.reload();
@@ -236,7 +258,10 @@ test('invalid Item URL is rejected before loading business records', async ({ pa
   await expect(page.getByRole('alert')).toContainText('Invalid Item URL');
   expect(
     calls.some(
-      (call) => call.name === 'erp_production_workspace' || call.name === 'erp_item_qr_workspace',
+      (call) =>
+        call.name === 'erp_production_workspace' ||
+        call.name === 'erp_production_page' ||
+        call.name === 'erp_item_qr_workspace',
     ),
   ).toBe(false);
 });

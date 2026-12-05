@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import pg from 'pg';
+import { createServer } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import { totp } from './billing-totp.mjs';
 import { summarize } from '../../scripts/ci/readiness-metrics.mjs';
@@ -65,7 +66,9 @@ async function request(actor, rpc, args = {}) {
     body: JSON.stringify(args),
     signal: AbortSignal.timeout(12000),
   });
-  const data = await response.json();
+  const body = await response.text();
+  actor.responseBytes = (actor.responseBytes || 0) + Buffer.byteLength(body);
+  const data = JSON.parse(body);
   if (!response.ok)
     throw Object.assign(Error('RPC rejected'), { code: data.code || `HTTP_${response.status}` });
   return data;
@@ -204,6 +207,77 @@ try {
   );
   evidence.expectedConflict = conflicting.toSorted();
   assert.deepEqual(evidence.expectedConflict, ['40001', 'SUCCESS']);
+  // Real HTTP response loss after the database has committed. No browser/build workload.
+  const lostActor = actors[0];
+  const lostDetail = await request(lostActor, 'erp_production_part_details', {
+    p_part: lostActor.production,
+  });
+  const lostId = randomUUID();
+  const lostArgs = {
+    p_request: lostId,
+    p_command: 'board',
+    p_args: {
+      p_id: lostActor.production,
+      p_expected: lostDetail.production_records[0].revision,
+      p_assignees: [lostActor.employee],
+      p_flags: [],
+    },
+  };
+  let committed;
+  const reachedCommit = new Promise((resolve) => {
+    committed = resolve;
+  });
+  const proxy = createServer(async (_req, res) => {
+    try {
+      await request(lostActor, 'erp_production_command', lostArgs);
+      committed();
+    } catch {
+      res.writeHead(502);
+      res.end();
+    }
+    // Hold the response open. The client loses it after confirmed upstream commit.
+  });
+  await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+  try {
+    const controller = new AbortController();
+    const lost = fetch(`http://127.0.0.1:${proxy.address().port}`, {
+      signal: controller.signal,
+    }).catch((error) => error.name);
+    await Promise.race([
+      reachedCommit,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(Error('Lost-response fixture failed')), 5000),
+      ),
+    ]);
+    controller.abort();
+    assert.equal(await lost, 'AbortError');
+    const status = await request(lostActor, 'erp_production_request_status', { p_request: lostId });
+    assert.equal(status.status, 'committed');
+    const replays = await Promise.all([
+      request(lostActor, 'erp_production_command', lostArgs),
+      request(lostActor, 'erp_production_command', lostArgs),
+    ]);
+    for (const replay of replays) assert.deepEqual(replay, status.response);
+    assert.equal(
+      (
+        await db.query(
+          'select count(*)::int count from garments_erp.production_command_receipt where request_id=$1',
+          [lostId],
+        )
+      ).rows[0].count,
+      1,
+    );
+    lostActor.assigned = [String(lostActor.employee)];
+    lostActor.toggle = true;
+    evidence.lostResponse = {
+      committedReceipt: true,
+      identicalConcurrentReplays: true,
+      receiptCount: 1,
+    };
+  } finally {
+    proxy.closeAllConnections();
+    await new Promise((resolve) => proxy.close(resolve));
+  }
   const mix = [
     'fabricRead',
     'productionRead',
@@ -218,7 +292,7 @@ try {
   report();
   for (const [users, duration] of phases) {
     const metrics = Object.fromEntries(
-      [...new Set(mix)].map((key) => [key, { samples: [], failures: 0, codes: {} }]),
+      [...new Set(mix)].map((key) => [key, { samples: [], bytes: [], failures: 0, codes: {} }]),
     );
     const samples = [];
     let sampling = false;
@@ -241,11 +315,31 @@ try {
           while (performance.now() - start < duration) {
             const operation = mix[sequence++ % mix.length];
             const before = performance.now();
+            actor.responseBytes = 0;
             try {
               if (operation === 'fabricRead')
-                assert.equal((await request(actor, 'erp_fabric_snapshot'))._live, true);
+                assert.equal(
+                  (
+                    await request(actor, 'erp_fabric_reference_page', {
+                      p_screen: 'colours',
+                      p_search: '',
+                      p_offset: 0,
+                      p_limit: 50,
+                    })
+                  )._live,
+                  true,
+                );
               else if (operation === 'productionRead')
-                assert.equal((await request(actor, 'erp_production_workspace'))._live, true);
+                assert.equal(
+                  (
+                    await request(actor, 'erp_production_page', {
+                      p_search: '',
+                      p_offset: 0,
+                      p_limit: 50,
+                    })
+                  )._live,
+                  true,
+                );
               else if (operation === 'billingRead')
                 await request(actor, 'erp_portal_billing_summary', { p_search: '', p_offset: 0 });
               else if (operation === 'stockRead')
@@ -284,16 +378,21 @@ try {
                 actor.toggle = !actor.toggle;
                 const assigned = actor.toggle ? [actor.employee] : [];
                 actor.uncertainAssignees.add(JSON.stringify(assigned.map(String)));
-                await request(actor, 'erp_save_production_board', {
-                  p_id: actor.production,
-                  p_expected: revision,
-                  p_assignees: assigned,
-                  p_flags: [],
+                await request(actor, 'erp_production_command', {
+                  p_request: randomUUID(),
+                  p_command: 'board',
+                  p_args: {
+                    p_id: actor.production,
+                    p_expected: revision,
+                    p_assignees: assigned,
+                    p_flags: [],
+                  },
                 });
                 actor.assigned = assigned;
                 actor.uncertainAssignees.clear();
               }
               metrics[operation].samples.push(performance.now() - before);
+              metrics[operation].bytes.push(actor.responseBytes);
             } catch (error) {
               const m = metrics[operation];
               m.failures++;
@@ -335,7 +434,10 @@ try {
         else reconciliation.unexpectedStates++;
         // Restore the reviewed client row through HTTP, not diagnostic SQL.
         try {
-          const snapshot = await request(actor, 'erp_fabric_snapshot');
+          const snapshot = await request(actor, 'erp_fabric_reference_record', {
+            p_screen: 'colours',
+            p_id: actor.colour.id,
+          });
           const row = snapshot.color_map.find((row) => row.id === actor.colour.id);
           assert.ok(row);
           actor.colour = row;
@@ -368,6 +470,12 @@ try {
           {
             ...value,
             codes: m.codes,
+            responseBytes: m.bytes.length
+              ? {
+                  mean: m.bytes.reduce((a, b) => a + b, 0) / m.bytes.length,
+                  max: Math.max(...m.bytes),
+                }
+              : null,
             thresholdMs: threshold,
             pass: value.successes > 0 && m.failures === 0 && value.p95Ms <= threshold,
           },
@@ -386,6 +494,11 @@ try {
     report();
     console.log(JSON.stringify({ users, metrics: measured, reconciliation }));
   }
+  evidence.receiptStorage = (
+    await db.query(
+      'select count(*)::int count,round(avg(pg_column_size(r)))::int mean_row_bytes,max(pg_column_size(r))::int max_row_bytes from garments_erp.production_command_receipt r',
+    )
+  ).rows[0];
   evidence.expensiveQueries = (
     await db.query(`select query,queryid::text,calls,total_exec_time,mean_exec_time,max_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,
     md5(query) query_digest from extensions.pg_stat_statements where dbid=(select oid from pg_database where datname=current_database()) order by total_exec_time desc limit 20`)
@@ -417,6 +530,32 @@ try {
       'QUERY PLAN'
     ];
     evidence.plans.push({ name, plan });
+  }
+  // Post-workload probes do not warm or alter any timed phase. A large legacy
+  // response is now refused safely; its historical timeout evidence is retained.
+  evidence.postWorkloadReadComparison = [];
+  for (const [rpc, args] of [
+    ['erp_production_workspace', {}],
+    ['erp_production_page', { p_limit: 50 }],
+  ]) {
+    actors[0].responseBytes = 0;
+    const start = performance.now();
+    try {
+      await request(actors[0], rpc, args);
+      evidence.postWorkloadReadComparison.push({
+        rpc,
+        elapsedMs: performance.now() - start,
+        responseBytes: actors[0].responseBytes,
+        code: 'SUCCESS',
+      });
+    } catch (error) {
+      evidence.postWorkloadReadComparison.push({
+        rpc,
+        elapsedMs: performance.now() - start,
+        responseBytes: actors[0].responseBytes,
+        code: code(error),
+      });
+    }
   }
   report();
   assert.ok(

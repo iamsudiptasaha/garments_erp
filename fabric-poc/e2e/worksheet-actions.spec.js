@@ -118,7 +118,9 @@ async function documentFixtures(page, referencePages = {}) {
     } else if (
       [
         'erp_fabric_snapshot',
+        'erp_fabric_reference_page',
         'erp_production_workspace',
+        'erp_production_setup_page',
         'erp_raw_material_transaction_snapshot',
       ].includes(name)
     ) {

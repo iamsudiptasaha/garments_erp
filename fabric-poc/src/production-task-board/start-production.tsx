@@ -10,9 +10,35 @@ type Props = {
   data: Parameters<typeof startPortalProduction>[0];
   onSave: (data: Props['data']) => void;
   onClose: () => void;
+  onSearchParts?: (search: string) => Promise<Props['data']>;
   onStart?: (part: string, employee: string, lock?: ItemLockConfirmation) => Promise<void>;
 };
-export function StartProduction({ data, onSave, onClose, onStart }: Props) {
+export function StartProduction({
+  data: initialData,
+  onSave,
+  onClose,
+  onStart,
+  onSearchParts,
+}: Props) {
+  const [data, setData] = useState(initialData);
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    if (!onSearchParts) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      void onSearchParts(search)
+        .then((result) => {
+          if (current) setData({ ...initialData, ...result });
+        })
+        .catch((cause) => {
+          if (current) setError(cause.message);
+        });
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [search, onSearchParts]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [part, setPart] = useState('');
   const [employee, setEmployee] = useState('');
@@ -83,6 +109,7 @@ export function StartProduction({ data, onSave, onClose, onStart }: Props) {
           Item / part
           <Select
             unstyled
+            onInputChange={(value) => setSearch(value)}
             classNamePrefix="operator-design"
             aria-label="Start item / part"
             isSearchable

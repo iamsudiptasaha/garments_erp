@@ -103,7 +103,8 @@ test('successful sign-in lands on Overview using a mocked transport, never a rea
         administrator: false,
         permissions: { orders: { view: true } },
       };
-    else if (url.includes('erp_fabric_snapshot')) body = { _live: true };
+    else if (url.includes('erp_fabric_snapshot') || url.includes('erp_fabric_reference_page'))
+      body = { _live: true };
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
