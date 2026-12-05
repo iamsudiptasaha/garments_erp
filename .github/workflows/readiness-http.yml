@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/readiness-http.yml'
       - 'fabric-poc/integration/readiness-http.mjs'
+      - 'scripts/ci/readiness-metrics*.mjs'
       - 'database/tests/readiness-http-fixture.sql'
       - 'supabase/migrations/**'
   push:
@@ -11,6 +12,7 @@ on:
     paths:
       - '.github/workflows/readiness-http.yml'
       - 'fabric-poc/integration/readiness-http.mjs'
+      - 'scripts/ci/readiness-metrics*.mjs'
       - 'database/tests/readiness-http-fixture.sql'
       - 'supabase/migrations/**'
   workflow_dispatch:
