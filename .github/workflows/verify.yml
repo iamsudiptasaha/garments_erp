@@ -64,7 +64,7 @@ jobs:
       - name: Install Firefox and WebKit for critical cross-engine acceptance
         run: npm --prefix fabric-poc exec -- playwright install --with-deps firefox webkit
       - name: Critical cross-engine ERP and QR regression
-        run: E2E_EXTENDED=1 npm --prefix fabric-poc run e2e -- --workers=2 --project=firefox --project=webkit e2e/item-qr.spec.js e2e/portal.spec.js
+        run: E2E_EXTENDED=1 npm --prefix fabric-poc run e2e -- --workers=2 --project=firefox --project=webkit e2e/item-qr.spec.js e2e/portal.spec.js e2e/security-policy.spec.js
       - name: Scheduled full cross-engine regression
         if: github.event_name == 'schedule'
         run: E2E_EXTENDED=1 npm --prefix fabric-poc run e2e -- --workers=2 --project=firefox --project=webkit
