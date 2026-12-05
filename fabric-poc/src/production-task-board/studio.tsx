@@ -335,6 +335,15 @@ export type PortalBoardOptions = {
   onSave: (tasks: Task[]) => void;
   live?: boolean;
   preferenceClient?: Parameters<typeof useGridPreferences>[0];
+  remote?: {
+    total: number;
+    offset: number;
+    hasNext: boolean;
+    busy: boolean;
+    stats: { pieces: number; progress: number; attention: number; styles: number; parts: number };
+    onPage: (offset: number) => void;
+    onQuery: (query: { search: string; filters: Filter[]; sorting: SortingState }) => void;
+  };
   onCommit?: (before: Task[], after: Task[]) => Promise<Task[]>;
   onLoadPart?: (id: string) => Promise<Task>;
   onOpenItem?: (id: string) => void;
@@ -605,7 +614,7 @@ function Studio({
     return () => {
       active = false;
     };
-  }, [detail, portal?.tasks]);
+  }, [detail, portal?.tasks.find((task) => task.id === detail)?.revision]);
   useEffect(() => {
     const restore = () => {
       const params = new URLSearchParams(location.search);
@@ -687,9 +696,42 @@ function Studio({
       setChipPending(false);
     }
   }
+  const operatorSource =
+    portal?.tasks.find((task) => task.id === operatorTask) ||
+    portal?.tasks.find((task) => task.currentJobId);
+  useEffect(() => {
+    if (!portal?.onLoadPart || portal.mode === 'board' || !operatorSource) return;
+    let active = true;
+    void portal
+      .onLoadPart(operatorSource.id)
+      .then((task) => {
+        if (active) setTasksState((rows) => rows.map((row) => (row.id === task.id ? task : row)));
+      })
+      .catch((error) => {
+        if (active) setDetailError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [operatorSource?.id, operatorSource?.revision, portal?.mode]);
+  const remoteQuery = JSON.stringify({
+    search: config.search,
+    filters: config.filters,
+    sorting: config.sorting,
+  });
+  const remoteQueryRef = useRef(portal?.remote?.onQuery);
+  remoteQueryRef.current = portal?.remote?.onQuery;
+  useEffect(() => {
+    if (!remoteQueryRef.current || portal?.mode !== 'board') return;
+    const timer = setTimeout(() => {
+      setSelection({});
+      remoteQueryRef.current?.(JSON.parse(remoteQuery));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [remoteQuery, portal?.mode]);
   const visibleTasks = useMemo(
-    () => filterTasks(tasks, config.search, config.filters),
-    [tasks, config.search, config.filters],
+    () => (portal?.remote ? tasks : filterTasks(tasks, config.search, config.filters)),
+    [tasks, config.search, config.filters, !!portal?.remote],
   );
   const current = tasks.find((t) => t.id === detail);
   const partDetails = detail ? detailsByPart[detail] : undefined;
@@ -1066,6 +1108,7 @@ function Studio({
       expanded: config.expanded,
       rowSelection: selection,
     },
+    manualSorting: !!portal?.remote,
     getRowId: (t) => t.id,
     getSubRows: childRows,
     getCoreRowModel: getCoreRowModel(),
@@ -1186,7 +1229,7 @@ function Studio({
           ? [...priorities]
           : [...new Set(tasks.map((t) => groupValue(t, kanbanField)))];
   const kanbanData = visibleTasks.map((t) => ({ ...t, column: groupValue(t, kanbanField) }));
-  if (config.sorting.length)
+  if (config.sorting.length && !portal?.remote)
     kanbanData.sort((a, b) => {
       for (const s of config.sorting) {
         const av = groupValue(a, s.id),
@@ -1370,10 +1413,10 @@ function Studio({
         </main>
       </div>
     );
-  const totalPieces = tasks.reduce((n, t) => n + t.pieces, 0);
-  const progress = tasks.length
-    ? Math.round(tasks.reduce((n, t) => n + t.progress, 0) / tasks.length)
-    : 0;
+  const totalPieces = portal?.remote?.stats.pieces ?? tasks.reduce((n, t) => n + t.pieces, 0);
+  const progress =
+    portal?.remote?.stats.progress ??
+    (tasks.length ? Math.round(tasks.reduce((n, t) => n + t.progress, 0) / tasks.length) : 0);
   return (
     <div aria-busy={busy} className="studio-shell">
       <aside className="studio-sidebar">
@@ -1547,12 +1590,12 @@ function Studio({
               <Package size={17} />
             </span>
             <div>
-              <strong>{tasks.length}</strong>
+              <strong>{portal?.remote?.total ?? tasks.length}</strong>
               <small>Active productions</small>
             </div>
             <span className="stat-context">
               {portal
-                ? `${new Set(tasks.map((t) => t.style)).size} styles · ${new Set(tasks.map((t) => t.part)).size} parts`
+                ? `${portal.remote?.stats.styles ?? new Set(tasks.map((t) => t.style)).size} styles · ${portal.remote?.stats.parts ?? new Set(tasks.map((t) => t.part)).size} parts`
                 : '10 styles · 5 parts'}
             </span>
           </div>
@@ -1571,7 +1614,8 @@ function Studio({
             </span>
             <div>
               <strong>
-                {tasks.filter((t) => t.status === 'Disputed' || t.status === 'Redo').length}
+                {portal?.remote?.stats.attention ??
+                  tasks.filter((t) => t.status === 'Disputed' || t.status === 'Redo').length}
               </strong>
               <small>Need attention</small>
             </div>

@@ -160,6 +160,37 @@ try {
   assert.deepEqual(saved.assignees, ['900001']);
   assert.deepEqual(saved.jobs, snapshot.jobs, 'chip writes do not change Job ownership or worker');
   console.log('PASS concurrent chip changes preserve assignments and reject stale replacement');
+  const request = randomUUID();
+  const currentRevision = (
+    await c.query('select md5(garments_erp.production_document($1)::text) revision', [production])
+  ).rows[0].revision;
+  const args = { p_id: production, p_expected: currentRevision, p_assignees: [], p_flags: [] };
+  await a.query('begin');
+  await b.query('begin');
+  await actor(a);
+  await actor(b);
+  const first = (
+    await a.query("select public.erp_production_command($1,'board',$2) response", [request, args])
+  ).rows[0].response;
+  const replay = b.query("select public.erp_production_command($1,'board',$2) response", [
+    request,
+    args,
+  ]);
+  await a.query('commit');
+  assert.deepEqual((await replay).rows[0].response, first);
+  await b.query('commit');
+  assert.equal(
+    (
+      await c.query(
+        'select count(*)::int count from garments_erp.production_command_receipt where request_id=$1',
+        [request],
+      )
+    ).rows[0].count,
+    1,
+  );
+  console.log(
+    'PASS concurrent identical request waits for one commit and replays the exact receipt',
+  );
 } finally {
   await Promise.allSettled([a.query('rollback'), b.query('rollback'), c.query('rollback')]);
   await Promise.all([a.end(), b.end(), c.end()]);

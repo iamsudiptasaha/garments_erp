@@ -1,35 +1,23 @@
-# Garment production portal
+# Garments ERP
 
-Fabric-first pilot for the existing `garments_erp` database. The current runnable application lives in [fabric-poc](fabric-poc/). It includes library comparisons while the protected spreadsheet workflow is validated.
+React 18/Vite ERP backed by Supabase PostgreSQL, Auth and private Storage, served by Cloudflare Workers. Live modules coexist with explicitly local spreadsheet/prototype entrypoints. Code availability and passing CI do not establish production acceptance.
 
-## Start locally
+Start with [project instructions](AGENTS.md), the [documentation index](docs/README.md), [architecture](docs/architecture.md) and [verification commands](docs/code-quality.md). The [reporting API catalogue](supabase-edge-function.md) covers only registered read-only reports.
 
-Use Node 22 (22.13 or later) and npm. From `fabric-poc/`:
+## Local development
+
+Use the Node version in `.nvmrc` and locked dependencies:
 
 ```sh
-npm ci
-npm run quality
-npm run dev
+npm --prefix fabric-poc ci
+npm --prefix fabric-poc run quality
+npm --prefix fabric-poc run dev
 ```
 
-The development server runs at `http://127.0.0.1:8766`. The Fabric workspace is `/` or `/fabric.html`; the earlier FortuneSheet trial remains at `/fortune.html`. `npm run build` creates `dist/`; `npm start` serves that build on port 8765 using Python 3.
+Local development binds `127.0.0.1:8766`. `/fabric.html` is the ERP workspace, `/access.html` its shared login. `?live=1&qrItem=<item.id>` uses the same ERP authentication and opens the existing Item Viewer. Demo mode uses local sample records; it is not shared persistence. See `.env.example` for browser-safe configuration; never supply service credentials to Vite.
 
-No credentials are needed for the local sample. Browser storage is a prototype convenience, not a production data store or authenticated account.
+## Review and release
 
-## Repository
+Work in isolated branches from latest `dev`, open reviewed PRs to `dev`, and release only through reviewed `main` merges and the existing [GitHub Actions process](docs/secure-ci-setup.md). The release job applies reviewed migrations, deploys managed Edge Functions and publishes/verifies the Worker after all required gates. Never deploy or apply hosted migrations from a local CLI. This documentation change performs no deployment.
 
-Local Git uses branch `main` and origin `https://github.com/iamsudiptasaha/garments_erp.git`, an existing private repository. Setup does not imply that any local files have been committed or pushed. The remote initial commit was fetched and local `main` tracks it, preserving all working files. No force-push is needed.
-
-GitHub Actions will run installation, tests and the production build after these files are pushed. It does not deploy or change the database.
-
-## Project boundaries
-
-- [Raw Material Inventory pilot](docs/raw-material-inventory.md)
-- [Administration and RBAC preview](docs/admin-rbac.md)
-- [Fabric implementation and data mapping](docs/fabric-data-map.md)
-- [Code quality and sanity checks](docs/code-quality.md)
-- [Architecture and decisions](docs/architecture.md)
-- [Setup and delivery](docs/setup.md)
-- [Existing prototype details](fabric-poc/README.md)
-
-The spreadsheet library remains replaceable. Business records, validation, saved presentation preferences and the renderer should stay separate as the remaining modules are added.
+Historical implementation checkpoints are indexed in the [archive](docs/archive/README.md); they are not current instructions. A developer's private/uncommitted handover is context, not a substitute for current Git source and verified hosted evidence.

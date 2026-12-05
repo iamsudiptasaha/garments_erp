@@ -43,7 +43,7 @@ test('Item-scoped commands use the scoped server snapshot', async () => {
   await productionCommands(client, { itemId: '123' }).load();
   assert.deepEqual(calls, [{ name: 'erp_item_qr_workspace', args: { p_item: '123' } }]);
   await productionCommands(client).load();
-  assert.equal(calls[1].name, 'erp_production_workspace');
+  assert.equal(calls[1].name, 'erp_production_page');
 });
 
 test('a stale handover cannot fall through to ordinary task editing', async () => {

@@ -1,0 +1,576 @@
+{
+  "environment": "Task-owned Docker PostgreSQL 17.11.0.006 on shared macOS host; Node 26.9.0. Browser/build activity overlapped some measurements. Not dedicated production infrastructure.",
+  "source": "readiness-load.mjs on testing branch, be969b14d0ccbbf5e223856683449f6a6b383577, plus later diagnostic success-accounting/error-code additions.",
+  "limitations": [
+    "One seeded authenticated identity; contention differs from distinct ERP users.",
+    "Direct PostgreSQL, excludes HTTP/Auth/browser latency.",
+    "14 Items, 21 Jobs, zero sellable products; not 50,000 SKU/month or five-year coverage.",
+    "Local max_connections=100; hosted observed limit=60.",
+    "Failed measurements retained. No capacity certification or threshold relaxation."
+  ],
+  "runs": [
+    {
+      "label": "Initial four-worker smoke",
+      "report": {
+        "kind": "synthetic-direct-database-RPC",
+        "commit": "local",
+        "extended": false,
+        "dataset": {
+          "items": 14,
+          "jobs": 21,
+          "sellable_products": 0
+        },
+        "assumptions": "75% Fabric/Production/Billing reads and 25% reviewed Colour edits; one seeded admin identity, independent per-worker business records; no HTTP/Auth/browser latency or manufacturing-write capacity claim. Final 15-user phase is five-minute sustained smoke, not long endurance certification.",
+        "results": [
+          {
+            "users": 4,
+            "requestedDurationMs": 2000,
+            "elapsedMs": 2079.061291,
+            "infrastructureError": false,
+            "resources": {
+              "before": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1221",
+                "blks_hit": "1445763"
+              },
+              "connected": {
+                "connections": 5,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1221",
+                "blks_hit": "1445895"
+              },
+              "after": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1222",
+                "blks_hit": "1715264"
+              },
+              "runnerRssBytes": 67796992
+            },
+            "metrics": {
+              "fabricRead": {
+                "successes": 48,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 12.705917,
+                "p95Ms": 22.040249999999986,
+                "p99Ms": 45.153291999999965,
+                "throughputPerSecond": 23.08734245006921,
+                "thresholdMs": 1000,
+                "pass": true
+              },
+              "productionRead": {
+                "successes": 46,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 43.489250000000084,
+                "p95Ms": 98.33854199999996,
+                "p99Ms": 112.29979100000014,
+                "throughputPerSecond": 22.125369847982995,
+                "thresholdMs": 1000,
+                "pass": true
+              },
+              "billingRead": {
+                "successes": 44,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 5.965167000000065,
+                "p95Ms": 12.738375000000019,
+                "p99Ms": 25.000167000000147,
+                "throughputPerSecond": 21.16339724589678,
+                "thresholdMs": 1000,
+                "pass": true
+              },
+              "colourWrite": {
+                "successes": 44,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 18.457625000000007,
+                "p95Ms": 41.365542000000005,
+                "p99Ms": 99.74175000000002,
+                "throughputPerSecond": 21.16339724589678,
+                "thresholdMs": 2000,
+                "pass": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Extended workload during concurrent local browser activity",
+      "report": {
+        "kind": "synthetic-direct-database-RPC",
+        "commit": "local",
+        "extended": true,
+        "dataset": {
+          "items": 14,
+          "jobs": 21,
+          "sellable_products": 0
+        },
+        "assumptions": "75% Fabric/Production/Billing reads and 25% reviewed Colour edits; one seeded admin identity, independent per-worker business records; no HTTP/Auth/browser latency or manufacturing-write capacity claim. Final 15-user phase is five-minute sustained smoke, not long endurance certification.",
+        "results": [
+          {
+            "users": 15,
+            "requestedDurationMs": 30000,
+            "elapsedMs": 31614.915541999995,
+            "infrastructureError": false,
+            "resources": {
+              "before": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "1961617"
+              },
+              "connected": {
+                "connections": 16,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "1962112"
+              },
+              "after": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "4416781"
+              },
+              "runnerRssBytes": 95567872
+            },
+            "metrics": {
+              "fabricRead": {
+                "successes": 446,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 20.158167000001413,
+                "p95Ms": 144.935083999997,
+                "p99Ms": 3446.7395420000103,
+                "throughputPerSecond": 14.107265268746168,
+                "thresholdMs": 1000,
+                "pass": true
+              },
+              "productionRead": {
+                "successes": 442,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 49.85808399999951,
+                "p95Ms": 373.13870899999165,
+                "p99Ms": 2623.4649999999965,
+                "throughputPerSecond": 13.980742710282078,
+                "thresholdMs": 1000,
+                "pass": true
+              },
+              "billingRead": {
+                "successes": 440,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 6.642042000006768,
+                "p95Ms": 149.34075000000303,
+                "p99Ms": 1943.481249999997,
+                "throughputPerSecond": 13.917481431050032,
+                "thresholdMs": 1000,
+                "pass": true
+              },
+              "colourWrite": {
+                "successes": 438,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 29.750832999998238,
+                "p95Ms": 2207.759416999994,
+                "p99Ms": 4881.820666,
+                "throughputPerSecond": 13.854220151817987,
+                "thresholdMs": 2000,
+                "pass": false
+              }
+            }
+          },
+          {
+            "users": 30,
+            "requestedDurationMs": 30000,
+            "elapsedMs": 77292.76033299998,
+            "infrastructureError": false,
+            "resources": {
+              "before": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "4416781"
+              },
+              "connected": {
+                "connections": 31,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "4417771"
+              },
+              "after": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "5721252"
+              },
+              "runnerRssBytes": 46497792
+            },
+            "metrics": {
+              "fabricRead": {
+                "successes": 197,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 49.72683299999335,
+                "p95Ms": 1000.0156669999997,
+                "p99Ms": 8161.937833000004,
+                "throughputPerSecond": 2.5487509975224842,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "productionRead": {
+                "successes": 195,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 121.0001670000056,
+                "p95Ms": 3729.496165999997,
+                "p99Ms": 9256.609500000006,
+                "throughputPerSecond": 2.522875352877586,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "billingRead": {
+                "successes": 190,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 19.726083000015933,
+                "p95Ms": 2232.6667079999897,
+                "p99Ms": 5836.213082999995,
+                "throughputPerSecond": 2.45818624126534,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "colourWrite": {
+                "successes": 164,
+                "failures": 26,
+                "failureRate": 0.1368421052631579,
+                "p50Ms": 576.1173750000016,
+                "p95Ms": 11144.324333000011,
+                "p99Ms": 12015.199584000002,
+                "throughputPerSecond": 2.1218028608816617,
+                "thresholdMs": 2000,
+                "pass": false
+              }
+            }
+          },
+          {
+            "users": 50,
+            "requestedDurationMs": 30000,
+            "elapsedMs": 32559.488209000003,
+            "infrastructureError": false,
+            "resources": {
+              "before": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "5721252"
+              },
+              "connected": {
+                "connections": 51,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "5722902"
+              },
+              "after": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "7050383"
+              },
+              "runnerRssBytes": 61964288
+            },
+            "metrics": {
+              "fabricRead": {
+                "successes": 184,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 714.4280830000062,
+                "p95Ms": 3872.386832999997,
+                "p99Ms": 9802.875166999991,
+                "throughputPerSecond": 5.651194478822896,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "productionRead": {
+                "successes": 168,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 705.9709169999987,
+                "p95Ms": 3116.8875000000116,
+                "p99Ms": 11441.209000000003,
+                "throughputPerSecond": 5.159786263273079,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "billingRead": {
+                "successes": 138,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 93.70616699999664,
+                "p95Ms": 3764.7963749999763,
+                "p99Ms": 9890.631250000006,
+                "throughputPerSecond": 4.238395859117172,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "colourWrite": {
+                "successes": 70,
+                "failures": 68,
+                "failureRate": 0.4927536231884058,
+                "p50Ms": 1095.2463329999882,
+                "p95Ms": 8019.585791999998,
+                "p99Ms": 8430.366333000013,
+                "throughputPerSecond": 2.1499109430304495,
+                "thresholdMs": 2000,
+                "pass": false
+              }
+            }
+          },
+          {
+            "users": 15,
+            "requestedDurationMs": 300000,
+            "elapsedMs": 302094.770208,
+            "infrastructureError": false,
+            "resources": {
+              "before": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "7050383"
+              },
+              "connected": {
+                "connections": 16,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "7050878"
+              },
+              "after": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "20785584"
+              },
+              "runnerRssBytes": 32112640
+            },
+            "metrics": {
+              "fabricRead": {
+                "successes": 2691,
+                "failures": 6,
+                "failureRate": 0.002224694104560623,
+                "p50Ms": 29.518708999967203,
+                "p95Ms": 492.1267919999955,
+                "p99Ms": 5446.932124999992,
+                "throughputPerSecond": 8.907800681710503,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "productionRead": {
+                "successes": 2685,
+                "failures": 10,
+                "failureRate": 0.0037105751391465678,
+                "p50Ms": 75.21729100000812,
+                "p95Ms": 893.62049999999,
+                "p99Ms": 6238.859292000008,
+                "throughputPerSecond": 8.887939364694427,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "billingRead": {
+                "successes": 2686,
+                "failures": 3,
+                "failureRate": 0.0011156563778356265,
+                "p50Ms": 9.973792000033427,
+                "p95Ms": 272.54087500000605,
+                "p99Ms": 4358.6651249999995,
+                "throughputPerSecond": 8.891249584197105,
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "colourWrite": {
+                "successes": 2656,
+                "failures": 31,
+                "failureRate": 0.011537030145143283,
+                "p50Ms": 52.553625000000466,
+                "p95Ms": 1619.9749999999767,
+                "p99Ms": 6576.287749999989,
+                "throughputPerSecond": 8.79194299911672,
+                "thresholdMs": 2000,
+                "pass": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Four-worker diagnostic repeat on shared local host",
+      "report": {
+        "kind": "synthetic-direct-database-RPC",
+        "measuredAt": "2026-12-04T06:03:56.626Z",
+        "runtime": {
+          "node": "v26.9.0",
+          "platform": "darwin",
+          "architecture": "arm64"
+        },
+        "commit": "local",
+        "extended": false,
+        "dataset": {
+          "items": 14,
+          "jobs": 21,
+          "sellable_products": 0
+        },
+        "assumptions": "75% Fabric/Production/Billing reads and 25% reviewed Colour edits; one seeded admin identity, independent per-worker business records; no HTTP/Auth/browser latency or manufacturing-write capacity claim. Final 15-user phase is five-minute sustained smoke, not long endurance certification.",
+        "results": [
+          {
+            "users": 4,
+            "requestedDurationMs": 2000,
+            "elapsedMs": 5079.9712500000005,
+            "infrastructureError": false,
+            "resources": {
+              "before": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "20796418"
+              },
+              "connected": {
+                "connections": 5,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "20796550"
+              },
+              "after": {
+                "connections": 1,
+                "max_connections": 100,
+                "temp_bytes": "0",
+                "deadlocks": "0",
+                "blks_read": "1240",
+                "blks_hit": "20856768"
+              },
+              "runnerRssBytes": 35225600
+            },
+            "metrics": {
+              "fabricRead": {
+                "successes": 4,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 546.9577919999992,
+                "p95Ms": 547.0565829999996,
+                "p99Ms": 547.0565829999996,
+                "throughputPerSecond": 0.7874060310872821,
+                "errorCodes": {},
+                "thresholdMs": 1000,
+                "pass": true
+              },
+              "productionRead": {
+                "successes": 4,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 703.1221659999992,
+                "p95Ms": 868.0166669999999,
+                "p99Ms": 868.0166669999999,
+                "throughputPerSecond": 0.7874060310872821,
+                "errorCodes": {},
+                "thresholdMs": 1000,
+                "pass": true
+              },
+              "billingRead": {
+                "successes": 4,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 483.76737499999945,
+                "p95Ms": 1328.5713750000014,
+                "p99Ms": 1328.5713750000014,
+                "throughputPerSecond": 0.7874060310872821,
+                "errorCodes": {},
+                "thresholdMs": 1000,
+                "pass": false
+              },
+              "colourWrite": {
+                "successes": 2,
+                "failures": 0,
+                "failureRate": 0,
+                "p50Ms": 1277.8565830000007,
+                "p95Ms": 1439.5637920000008,
+                "p99Ms": 1439.5637920000008,
+                "throughputPerSecond": 0.39370301554364107,
+                "errorCodes": {},
+                "thresholdMs": 2000,
+                "pass": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "syntheticRecovery": {
+    "seconds": 3,
+    "tables": 191,
+    "routines": 303,
+    "constraints": 700,
+    "verified": "Row counts/digests, RLS/read-access metadata, routine definitions/security/execute access, canonical constraint definitions.",
+    "excluded": "Hosted backup retrieval, production data, private object bytes, operator response/cutover and real RPO."
+  },
+  "browsers": {
+    "initialFullAdditionalEngines": {
+      "passed": 344,
+      "failed": 16,
+      "skipped": 4
+    },
+    "firstFailureRechecks": {
+      "passed": 10,
+      "failed": 6
+    },
+    "subsequentWebKitCorrections": {
+      "passed": 3
+    },
+    "remainingReproducible": [
+      "Firefox prototype stage drag does not open verification dialog",
+      "Firefox and WebKit ordered-kg worksheet edit does not stage Enter value"
+    ],
+    "chromiumAfterFocusFix": {
+      "passed": 180,
+      "skipped": 2
+    },
+    "physicalDevices": "NOT TESTED"
+  }
+}

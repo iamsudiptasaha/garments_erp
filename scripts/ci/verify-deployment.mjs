@@ -36,6 +36,13 @@ async function verifyDeployment() {
       throw Error(`Deployment entry ${path} is incomplete`);
     if (response.headers.get('x-content-type-options') !== 'nosniff')
       throw Error('Missing deployment security header');
+    const csp = response.headers.get('content-security-policy') || '';
+    if (
+      !csp.includes("frame-ancestors 'self'") ||
+      !csp.includes("object-src 'none'") ||
+      response.headers.get('x-frame-options') !== 'SAMEORIGIN'
+    )
+      throw Error('Missing deployment CSP or frame protection');
   }
   console.log('HTTPS entry points and required headers verified');
 

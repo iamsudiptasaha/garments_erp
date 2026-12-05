@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "archivedAt": "2026-12-04",
+  "moves": [
+    {
+      "original": "docs/checkpoint-2026-10-28.md",
+      "archive": "docs/archive/2026-10/checkpoint-2026-10-28.md",
+      "description": "Local preview checkpoint",
+      "supersededBy": "docs/architecture.md",
+      "reason": "Explicitly historical or contradicted by current source/release evidence",
+      "rollback": "git revert the documentation-only archive commit"
+    },
+    {
+      "original": "docs/checkpoints/2026-10-27-fabric.md",
+      "archive": "docs/archive/2026-10/2026-10-27-fabric.md",
+      "description": "Fabric preview checkpoint",
+      "supersededBy": "docs/fabric-data-map.md",
+      "reason": "Explicitly historical or contradicted by current source/release evidence",
+      "rollback": "git revert the documentation-only archive commit"
+    },
+    {
+      "original": "docs/checkpoints/2026-10-27-inventory.md",
+      "archive": "docs/archive/2026-10/2026-10-27-inventory.md",
+      "description": "Inventory preview checkpoint",
+      "supersededBy": "docs/raw-material-inventory.md",
+      "reason": "Explicitly historical or contradicted by current source/release evidence",
+      "rollback": "git revert the documentation-only archive commit"
+    },
+    {
+      "original": "docs/ci-audit.md",
+      "archive": "docs/archive/2026-10/ci-audit.md",
+      "description": "Historical CI/Pages implementation report; superseded release design",
+      "supersededBy": "docs/secure-ci-setup.md",
+      "reason": "Explicitly historical or contradicted by current source/release evidence",
+      "rollback": "git revert the documentation-only archive commit"
+    },
+    {
+      "original": "docs/code-quality.md",
+      "archive": "docs/archive/2026-10/code-quality.md",
+      "description": "Initial quality implementation evidence; outdated test counts/advisory",
+      "supersededBy": "docs/code-quality.md",
+      "reason": "Explicitly historical or contradicted by current source/release evidence",
+      "rollback": "git revert the documentation-only archive commit"
+    }
+  ],
+  "deleted": [],
+  "retained": [
+    "Applied database migrations",
+    "All working module source, demos and mockups with build/test references",
+    "Mixed historical/current module documentation pending focused consolidation"
+  ]
+}

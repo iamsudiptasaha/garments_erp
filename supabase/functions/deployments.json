@@ -43,9 +43,13 @@
     "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
   },
   "erp-files": {
-    "status": "unmanaged",
+    "status": "active",
     "verifyJwt": true,
-    "reason": "Existing hosted operational endpoint; preserve established deployment scope. Adoption or retirement requires an explicit reviewed lifecycle change."
+    "probe": {
+      "method": "POST",
+      "body": "{}",
+      "status": 401
+    }
   },
   "admin-generate-link": {
     "status": "unmanaged",

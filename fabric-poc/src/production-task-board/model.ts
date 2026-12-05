@@ -111,6 +111,7 @@ type QuantityCell = {
   pieces_stock_out?: number;
 };
 export type Task = {
+  revision?: string;
   details?: PartDetails;
   structureLocked?: boolean;
   structureRevision?: string;

@@ -205,11 +205,16 @@ test('stage drag requires verification before changing a job stage', async ({ pa
   const destination = page
     .locator('.production-lane')
     .filter({ has: page.locator('.lane-header strong', { hasText: /^Pre-production sample$/ }) });
-  const a = await source.boundingBox();
+  // A tall card can be clipped by the nested lane viewport. Hit-test its
+  // visible noninteractive body before capturing drag coordinates.
+  const handle = source.locator('.style-badge');
+  await handle.scrollIntoViewIfNeeded();
+  await handle.hover();
+  const a = await handle.boundingBox();
   const b = await destination.boundingBox();
-  await page.mouse.move(a.x + 70, a.y + 35);
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
-  await page.mouse.move(a.x + 90, a.y + 35, { steps: 5 });
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2, { steps: 5 });
   await page.mouse.move(b.x + 100, b.y + 65, { steps: 15 });
   await page.mouse.up();
   expect((await state(page)).tasks.find((t) => t.id === before.id).stage).toBe(before.stage);

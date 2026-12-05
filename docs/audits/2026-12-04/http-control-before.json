@@ -1,0 +1,875 @@
+{
+  "kind": "isolated-real-auth-http-rpc",
+  "commit": "233ca7504629e66f5158a7bc88118e06d155e4a9",
+  "measuredAt": "2026-12-04T09:59:32.563Z",
+  "runtime": {
+    "node": "v22.23.5",
+    "platform": "linux"
+  },
+  "assumptions": "Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, 100ms human pacing. 1000 linked synthetic size SKUs, 100 single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.",
+  "results": [
+    {
+      "users": 15,
+      "requestedDurationMs": 30000,
+      "elapsedMs": 30579.486632000004,
+      "metrics": {
+        "fabricRead": {
+          "successes": 156,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 115.410609999999,
+          "p95Ms": 223.44130099999893,
+          "p99Ms": 299.0776299999998,
+          "throughputPerSecond": 5.101459088484281,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "productionRead": {
+          "successes": 158,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1117.3791780000029,
+          "p95Ms": 1499.2659809999968,
+          "p99Ms": 1650.4905970000036,
+          "throughputPerSecond": 5.1668624101315155,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "billingRead": {
+          "successes": 310,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 24.112771000000066,
+          "p95Ms": 137.13309800000206,
+          "p99Ms": 236.1699090000002,
+          "throughputPerSecond": 10.137514855321328,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "stockRead": {
+          "successes": 310,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 65.52309399999649,
+          "p95Ms": 181.3535189999966,
+          "p99Ms": 239.4951860000001,
+          "throughputPerSecond": 10.137514855321328,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "colourWrite": {
+          "successes": 157,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 164.429409999997,
+          "p95Ms": 326.57260400000087,
+          "p99Ms": 385.5319920000002,
+          "throughputPerSecond": 5.134160749307898,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        },
+        "productionWrite": {
+          "successes": 156,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 448.12291000000187,
+          "p95Ms": 631.1398400000035,
+          "p99Ms": 865.9317230000015,
+          "throughputPerSecond": 5.101459088484281,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        }
+      },
+      "runnerRssBytes": 142356480,
+      "resourceRanges": {
+        "connections": {
+          "min": 16.0,
+          "max": 16.0
+        },
+        "lock_waiters": {
+          "min": 0.0,
+          "max": 2.0
+        },
+        "ungranted_locks": {
+          "min": 0.0,
+          "max": 2.0
+        },
+        "max_connections": {
+          "min": 100.0,
+          "max": 100.0
+        },
+        "deadlocks": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "temp_bytes": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "blks_read": {
+          "min": 1326.0,
+          "max": 1326.0
+        },
+        "blks_hit": {
+          "min": 32708528.0,
+          "max": 44325794.0
+        }
+      }
+    },
+    {
+      "users": 30,
+      "requestedDurationMs": 30000,
+      "elapsedMs": 30884.046406999994,
+      "metrics": {
+        "fabricRead": {
+          "successes": 156,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 363.09212000000116,
+          "p95Ms": 1190.9219279999961,
+          "p99Ms": 1495.3264169999966,
+          "throughputPerSecond": 5.051151586297382,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "productionRead": {
+          "successes": 156,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1440.376397999993,
+          "p95Ms": 2441.448820000005,
+          "p99Ms": 2866.7798099999927,
+          "throughputPerSecond": 5.051151586297382,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "billingRead": {
+          "successes": 309,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 240.53463199999533,
+          "p95Ms": 1217.8012509999971,
+          "p99Ms": 1715.151558000005,
+          "throughputPerSecond": 10.005165642089047,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "stockRead": {
+          "successes": 310,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 328.3905020000093,
+          "p95Ms": 1032.0217479999992,
+          "p99Ms": 1461.8417019999906,
+          "throughputPerSecond": 10.037544818924285,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "colourWrite": {
+          "successes": 155,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 440.2822610000003,
+          "p95Ms": 1166.2264790000045,
+          "p99Ms": 1644.202360999996,
+          "throughputPerSecond": 5.018772409462143,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        },
+        "productionWrite": {
+          "successes": 157,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 966.0824920000014,
+          "p95Ms": 2105.5698279999924,
+          "p99Ms": 2398.264928000004,
+          "throughputPerSecond": 5.0835307631326225,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": false
+        }
+      },
+      "runnerRssBytes": 148221952,
+      "resourceRanges": {
+        "connections": {
+          "min": 16.0,
+          "max": 16.0
+        },
+        "lock_waiters": {
+          "min": 0.0,
+          "max": 5.0
+        },
+        "ungranted_locks": {
+          "min": 0.0,
+          "max": 5.0
+        },
+        "max_connections": {
+          "min": 100.0,
+          "max": 100.0
+        },
+        "deadlocks": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "temp_bytes": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "blks_read": {
+          "min": 1326.0,
+          "max": 1326.0
+        },
+        "blks_hit": {
+          "min": 44404734.0,
+          "max": 55294671.0
+        }
+      }
+    },
+    {
+      "users": 50,
+      "requestedDurationMs": 30000,
+      "elapsedMs": 31847.217889000007,
+      "metrics": {
+        "fabricRead": {
+          "successes": 159,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 652.7061729999987,
+          "p95Ms": 2724.5834049999976,
+          "p99Ms": 3911.4631979999976,
+          "throughputPerSecond": 4.992586811010528,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "productionRead": {
+          "successes": 161,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1750.7369469999976,
+          "p95Ms": 3689.527847999998,
+          "p99Ms": 4523.1780819999985,
+          "throughputPerSecond": 5.05538664511129,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "billingRead": {
+          "successes": 307,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 491.0172639999946,
+          "p95Ms": 2421.524669000006,
+          "p99Ms": 3193.597729000001,
+          "throughputPerSecond": 9.63977453446687,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "stockRead": {
+          "successes": 309,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 600.4984130000084,
+          "p95Ms": 2781.2647739999957,
+          "p99Ms": 3925.9850989999977,
+          "throughputPerSecond": 9.70257436856763,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "colourWrite": {
+          "successes": 157,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 734.424788999997,
+          "p95Ms": 2481.4916169999924,
+          "p99Ms": 4357.091366000008,
+          "throughputPerSecond": 4.929786976909767,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": false
+        },
+        "productionWrite": {
+          "successes": 159,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1692.3278500000015,
+          "p95Ms": 3860.338975999999,
+          "p99Ms": 5352.824569000004,
+          "throughputPerSecond": 4.992586811010528,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": false
+        }
+      },
+      "runnerRssBytes": 151511040,
+      "resourceRanges": {
+        "connections": {
+          "min": 16.0,
+          "max": 16.0
+        },
+        "lock_waiters": {
+          "min": 0.0,
+          "max": 2.0
+        },
+        "ungranted_locks": {
+          "min": 0.0,
+          "max": 2.0
+        },
+        "max_connections": {
+          "min": 100.0,
+          "max": 100.0
+        },
+        "deadlocks": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "temp_bytes": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "blks_read": {
+          "min": 1326.0,
+          "max": 1326.0
+        },
+        "blks_hit": {
+          "min": 55518796.0,
+          "max": 66531352.0
+        }
+      }
+    },
+    {
+      "users": 15,
+      "requestedDurationMs": 300000,
+      "elapsedMs": 300503.819332,
+      "metrics": {
+        "fabricRead": {
+          "successes": 1629,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 113.2796119999839,
+          "p95Ms": 224.48808700000518,
+          "p99Ms": 345.79349799995543,
+          "throughputPerSecond": 5.420896159061002,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "productionRead": {
+          "successes": 1630,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1052.873596999998,
+          "p95Ms": 1385.4778259999875,
+          "p99Ms": 1498.4347169999965,
+          "throughputPerSecond": 5.424223903787252,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "billingRead": {
+          "successes": 3255,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 21.7179790000082,
+          "p95Ms": 128.49095099998522,
+          "p99Ms": 245.28257899999153,
+          "throughputPerSecond": 10.831809083943254,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "stockRead": {
+          "successes": 3255,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 60.3991859999951,
+          "p95Ms": 173.6897170000011,
+          "p99Ms": 276.3798020000104,
+          "throughputPerSecond": 10.831809083943254,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "colourWrite": {
+          "successes": 1628,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 152.3195040000137,
+          "p95Ms": 316.58351000002585,
+          "p99Ms": 392.71003099999507,
+          "throughputPerSecond": 5.4175684143347524,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        },
+        "productionWrite": {
+          "successes": 1628,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 392.932947000023,
+          "p95Ms": 587.1739540000563,
+          "p99Ms": 721.249730999989,
+          "throughputPerSecond": 5.4175684143347524,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        }
+      },
+      "runnerRssBytes": 153808896,
+      "resourceRanges": {
+        "connections": {
+          "min": 16.0,
+          "max": 17.0
+        },
+        "lock_waiters": {
+          "min": 0.0,
+          "max": 3.0
+        },
+        "ungranted_locks": {
+          "min": 0.0,
+          "max": 3.0
+        },
+        "max_connections": {
+          "min": 100.0,
+          "max": 100.0
+        },
+        "deadlocks": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "temp_bytes": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "blks_read": {
+          "min": 1326.0,
+          "max": 1326.0
+        },
+        "blks_hit": {
+          "min": 66844397.0,
+          "max": 182669455.0
+        }
+      }
+    }
+  ],
+  "stage": "http-workload",
+  "dataset": {
+    "items": 114,
+    "skus": 1000,
+    "linked_units": 1000,
+    "jobs": 221,
+    "stage_quantities": 2022
+  },
+  "expectedConflict": [
+    "40001",
+    "SUCCESS"
+  ],
+  "expensiveQueries": [
+    {
+      "queryid": "819974039524294841",
+      "calls": "2105",
+      "total_exec_time": 2162678.776602,
+      "mean_exec_time": 1027.40084399145,
+      "max_exec_time": 1791.523075,
+      "rows": "2105",
+      "shared_blks_hit": "85599383",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "b41d0136f0c5d6ff2c2b6923991eb207"
+    },
+    {
+      "queryid": "8376971199542296369",
+      "calls": "2105",
+      "total_exec_time": 2117047.366167,
+      "mean_exec_time": 1005.72321433112,
+      "max_exec_time": 1770.168485,
+      "rows": "2105",
+      "shared_blks_hit": "85599186",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "07a9f0602a36a81e6ff8e5dc2ef94155"
+    },
+    {
+      "queryid": "-4577713233076846395",
+      "calls": "4205",
+      "total_exec_time": 1251961.651525,
+      "mean_exec_time": 297.731665047562,
+      "max_exec_time": 591.860801,
+      "rows": "4205",
+      "shared_blks_hit": "66450653",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "6859eb20fa93afd388a10e425f44700a"
+    },
+    {
+      "queryid": "937953255424711730",
+      "calls": "922990",
+      "total_exec_time": 877931.731217009,
+      "mean_exec_time": 0.951182278482955,
+      "max_exec_time": 28.984312,
+      "rows": "922990",
+      "shared_blks_hit": "61938886",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "c348793a3c579f23ada91a9e9dc88925"
+    },
+    {
+      "queryid": "-1549812877320503506",
+      "calls": "240640",
+      "total_exec_time": 804068.022662992,
+      "mean_exec_time": 3.3413730994972,
+      "max_exec_time": 34.111053,
+      "rows": "240640",
+      "shared_blks_hit": "15023943",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "409bf92e745239356587b3aacf6ed825"
+    },
+    {
+      "queryid": "2480933780429568429",
+      "calls": "2100",
+      "total_exec_time": 687858.162666001,
+      "mean_exec_time": 327.551506031429,
+      "max_exec_time": 601.227033,
+      "rows": "2100",
+      "shared_blks_hit": "33749351",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "a19a6f78f097472695015dfbfeae1530"
+    },
+    {
+      "queryid": "-8317970900968690771",
+      "calls": "2100",
+      "total_exec_time": 676681.992131,
+      "mean_exec_time": 322.229520062381,
+      "max_exec_time": 594.272507,
+      "rows": "2100",
+      "shared_blks_hit": "33749291",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "96ae8f96b10675acd0faf5d6ce92ef63"
+    },
+    {
+      "queryid": "-9112620562918636767",
+      "calls": "2105",
+      "total_exec_time": 652535.505971999,
+      "mean_exec_time": 309.99311447601,
+      "max_exec_time": 639.625551,
+      "rows": "2105",
+      "shared_blks_hit": "33439145",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "37279825aab9d4aaea1578537bcd5780"
+    },
+    {
+      "queryid": "4544614570529178976",
+      "calls": "2105",
+      "total_exec_time": 374100.500751,
+      "mean_exec_time": 177.719952850832,
+      "max_exec_time": 434.827263,
+      "rows": "2105",
+      "shared_blks_hit": "6859984",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "d6442429202ea6580da36c7ec298544f"
+    },
+    {
+      "queryid": "3721133913314454475",
+      "calls": "2148",
+      "total_exec_time": 310228.012204,
+      "mean_exec_time": 144.426448884544,
+      "max_exec_time": 537.611971,
+      "rows": "2148",
+      "shared_blks_hit": "4015571",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "3dcb1a563d67500d2a95019f47078712"
+    },
+    {
+      "queryid": "-3783124364630520552",
+      "calls": "2148",
+      "total_exec_time": 306618.662377,
+      "mean_exec_time": 142.746118425046,
+      "max_exec_time": 534.368279,
+      "rows": "2148",
+      "shared_blks_hit": "4015513",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "e85afd8b02362f850120e24ee206afc6"
+    },
+    {
+      "queryid": "-1620988294342821344",
+      "calls": "4248",
+      "total_exec_time": 262851.04626,
+      "mean_exec_time": 61.876423319209,
+      "max_exec_time": 162.388205,
+      "rows": "110448",
+      "shared_blks_hit": "4351699",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "626105ea17f5d257c402681f2b800a76"
+    },
+    {
+      "queryid": "3243394661682229778",
+      "calls": "240690",
+      "total_exec_time": 256958.951061,
+      "mean_exec_time": 1.06759296630938,
+      "max_exec_time": 27.312433,
+      "rows": "240690",
+      "shared_blks_hit": "1675331",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "128a6862ff27f217686c681ac84897b3"
+    },
+    {
+      "queryid": "5632754537106051770",
+      "calls": "2105",
+      "total_exec_time": 209341.570605,
+      "mean_exec_time": 99.4496772470311,
+      "max_exec_time": 245.679803,
+      "rows": "2105",
+      "shared_blks_hit": "12829976",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "c3699ad3c3a8c86d61003774350eecd1"
+    },
+    {
+      "queryid": "5754447502954831743",
+      "calls": "2100",
+      "total_exec_time": 198913.643977,
+      "mean_exec_time": 94.7207828461904,
+      "max_exec_time": 220.427083,
+      "rows": "2100",
+      "shared_blks_hit": "3349315",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "7f3daecd013ed9297bd3509b05ebe088"
+    },
+    {
+      "queryid": "194125361597819936",
+      "calls": "2100",
+      "total_exec_time": 195304.74342,
+      "mean_exec_time": 93.0022587714283,
+      "max_exec_time": 217.63859,
+      "rows": "2100",
+      "shared_blks_hit": "3349287",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "00a1e88f878e668583e37b3d45f4b025"
+    },
+    {
+      "queryid": "-171783311556982361",
+      "calls": "19889865",
+      "total_exec_time": 192840.635207038,
+      "mean_exec_time": 0.00969542202558828,
+      "max_exec_time": 25.585987,
+      "rows": "59457450",
+      "shared_blks_hit": "78025012",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "2688b453c696ccc95ee99195ab2a96b0"
+    },
+    {
+      "queryid": "-5259532524977529851",
+      "calls": "4184",
+      "total_exec_time": 181534.828375,
+      "mean_exec_time": 43.387865290392,
+      "max_exec_time": 123.970217,
+      "rows": "4184",
+      "shared_blks_hit": "21707041",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "c0d496baf7d169d4eae4840b763fec63"
+    },
+    {
+      "queryid": "3336777835309078576",
+      "calls": "218660",
+      "total_exec_time": 105289.672257,
+      "mean_exec_time": 0.481522328075554,
+      "max_exec_time": 26.246517,
+      "rows": "218660",
+      "shared_blks_hit": "3407856",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "7d8985028b3b0ed63435b81cf704a0a1"
+    },
+    {
+      "queryid": "-3360776303285919260",
+      "calls": "4184",
+      "total_exec_time": 101349.89101,
+      "mean_exec_time": 24.2232053083174,
+      "max_exec_time": 65.233039,
+      "rows": "4184",
+      "shared_blks_hit": "20851672",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "317730af9f9c5e8b805b7c6f87bd0039"
+    }
+  ],
+  "plans": [
+    {
+      "name": "production-job-lookup",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Seq Scan",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Relation Name": "job",
+            "Alias": "job",
+            "Startup Cost": 0,
+            "Total Cost": 7.76,
+            "Plan Rows": 2,
+            "Plan Width": 8,
+            "Actual Startup Time": 0.009,
+            "Actual Total Time": 0.022,
+            "Actual Rows": 2,
+            "Actual Loops": 1,
+            "Filter": "(production_id = '100000001'::bigint)",
+            "Rows Removed by Filter": 219,
+            "Shared Hit Blocks": 5,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning": {
+            "Shared Hit Blocks": 12,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 0.144,
+          "Triggers": [],
+          "Execution Time": 0.058
+        }
+      ]
+    },
+    {
+      "name": "production-document",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Result",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 0,
+            "Total Cost": 0.26,
+            "Plan Rows": 1,
+            "Plan Width": 32,
+            "Actual Startup Time": 2.224,
+            "Actual Total Time": 2.224,
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 623,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 3,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning": {
+            "Shared Hit Blocks": 0,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 0.009,
+          "Triggers": [],
+          "Execution Time": 2.252
+        }
+      ]
+    },
+    {
+      "name": "stock-size-lookup",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Index Scan",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Scan Direction": "Forward",
+            "Index Name": "sellable_unit_size_product_key",
+            "Relation Name": "sellable_unit",
+            "Alias": "sellable_unit",
+            "Startup Cost": 0.28,
+            "Total Cost": 8.29,
+            "Plan Rows": 1,
+            "Plan Width": 8,
+            "Actual Startup Time": 0.005,
+            "Actual Total Time": 0.006,
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Index Cond": "(item_size_list_id = '100000001'::bigint)",
+            "Rows Removed by Index Recheck": 0,
+            "Shared Hit Blocks": 3,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning": {
+            "Shared Hit Blocks": 6,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 0.034,
+          "Triggers": [],
+          "Execution Time": 0.03
+        }
+      ]
+    }
+  ],
+  "fatal": {
+    "code": "ERR_ASSERTION"
+  },
+  "workflowRun": 47311309444,
+  "sourceCommit": "59237a55fd5a13fa916fd0eea1a535e6149e1187",
+  "qualification": "Failed pre-optimization diagnostic; aggressive 100ms closed-loop pause, synthetic data, GitHub hardware, not hosted certification. Commit field above is the tested GitHub PR merge ref."
+}

@@ -8,6 +8,18 @@ import {
 } from '../src/production-task-board/live.js';
 import { liveProductionPage } from '../src/production-task-board/live-contract.js';
 import { productionFixture } from './fixtures/production-live.js';
+function logicalCall(name, args) {
+  if (name !== 'erp_production_command') return { name, args };
+  assert.match(args.p_request, /^[0-9a-f-]{36}$/);
+  return {
+    name: {
+      board: 'erp_save_production_board',
+      task: 'erp_edit_production_task',
+      move: 'erp_move_production',
+    }[args.p_command],
+    args: args.p_args,
+  };
+}
 test('live projection uses production ownership, safe IDs, current status and exact quantity IDs', () => {
   const task = productionTasks(productionFixture())[0];
   assert.equal(task.id, '21');
@@ -23,6 +35,10 @@ test('live projection uses production ownership, safe IDs, current status and ex
   assert.equal(new Set(task.employeeNames).size, 2);
   assert.equal(task.stageTypes.Cutting, 'Work in progress');
   assert.equal(productionTasks({}).length, 0);
+  const listTask = productionTasks({ ...productionFixture(), _page: { partIds: ['21'] } })[0];
+  assert.equal(listTask.pieceSchema, undefined);
+  assert.deepEqual(listTask.jobInputs, {});
+  assert.equal(listTask.pieces, task.pieces);
   assert.ok(liveProductionPage('productionTaskBoard'));
   assert.ok(!liveProductionPage('productionJobs'));
 });
@@ -32,7 +48,7 @@ test('task edits are one atomic RPC with revision and item checklist identity', 
     calls = [];
   const client = {
     rpc: async (name, args) => {
-      calls.push({ name, args });
+      calls.push(logicalCall(name, args));
       return { data };
     },
   };
@@ -56,7 +72,7 @@ test('handover sends exact variant and size IDs including zero, skips stages and
     calls = [];
   const client = {
     rpc: async (name, args) => {
-      calls.push({ name, args });
+      calls.push(logicalCall(name, args));
       return { data };
     },
   };
@@ -74,7 +90,7 @@ test('handover sends exact variant and size IDs including zero, skips stages and
   });
   assert.deepEqual(
     calls.map((c) => c.name),
-    ['erp_move_production', 'erp_production_workspace'],
+    ['erp_move_production'],
   );
   const p = calls[0].args.p_payload;
   assert.equal(p.to_stage_id, '3');
@@ -93,7 +109,7 @@ test('server rejection propagates and never falls back to local saving', async (
   const commands = productionCommands({
     rpc: async () => {
       calls++;
-      return { error: { message: 'Task changed. Reload.' } };
+      return { error: { code: '40001', message: 'Task changed. Reload.' } };
     },
   });
   await assert.rejects(commands.saveTask(data, old, { ...old, due: '2026-12-01' }), /Task changed/);
@@ -165,14 +181,14 @@ test('chip changes use only the authorized Production board boundary then refres
     calls = [];
   const api = productionCommands({
     rpc: async (name, args) => {
-      calls.push({ name, args });
+      calls.push(logicalCall(name, args));
       return { data };
     },
   });
   await api.saveTask(data, before, { ...before, flags: ['Rush'] });
   assert.deepEqual(
     calls.map((call) => call.name),
-    ['erp_save_production_board', 'erp_production_workspace'],
+    ['erp_save_production_board'],
   );
   assert.deepEqual(calls[0].args, {
     p_id: '31',
@@ -187,7 +203,7 @@ test('failed immediate chip save does not retry or broaden its write payload', a
     calls = [];
   const api = productionCommands({
     rpc: async (name, args) => {
-      calls.push({ name, args });
+      calls.push(logicalCall(name, args));
       return { error: { code: '40001', message: 'Production changed' } };
     },
   });
@@ -237,7 +253,7 @@ test('one shared Part task exposes every Variant and forwards only explicit stru
   const calls = [];
   const client = {
     rpc: async (name, args) => {
-      calls.push({ name, args });
+      calls.push(logicalCall(name, args));
       return { data };
     },
   };

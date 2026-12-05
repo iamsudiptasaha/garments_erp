@@ -7,6 +7,9 @@ test('navigation disclosures survive refresh, sign-out and separate sessions per
   browser,
 }, testInfo) => {
   test.skip(!!process.env.E2E_BASE_URL, 'Uses local authenticated fixtures');
+  // This scenario verifies dozens of cross-page/account transitions and captures.
+  // Keep individual action deadlines; this is not a page-latency benchmark.
+  test.setTimeout(120000);
   const first = '00000000-0000-4000-8000-000000000001';
   const second = '00000000-0000-4000-8000-000000000002';
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -80,8 +83,11 @@ test('navigation disclosures survive refresh, sign-out and separate sessions per
           expect(actor).toBe(first);
           json = { roles: [], accounts: [], employees: [], users: [], audit: [] };
           break;
+        case 'erp_fabric_reference_page':
         case 'erp_fabric_snapshot':
+        case 'erp_production_setup_page':
         case 'erp_production_workspace':
+        case 'erp_production_page':
         case 'erp_raw_material_transaction_snapshot':
           json = {};
           break;
@@ -444,7 +450,7 @@ test('navigation disclosures survive refresh, sign-out and separate sessions per
       });
       const [direct] = await Promise.all([
         desktop.context().waitForEvent('page'),
-        link.click({ button: 'middle' }),
+        link.click({ modifiers: ['ControlOrMeta'] }),
       ]);
       try {
         await expect(direct).toHaveURL(new URL(path, desktop.url()).href);

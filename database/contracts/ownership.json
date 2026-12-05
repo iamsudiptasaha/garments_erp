@@ -584,5 +584,13 @@
       "TaskHandover"
     ],
     "permission": "Existing productionItems and productionJobs grants; no automatic new grants"
+  },
+  "boundedWorkspaceReads": {
+    "productionList": "public.erp_production_page: existing productionJobs.view; 1\u2013100 Parts; server search, AND filters and ordered sort; deterministic IDs and complete matched planning aggregates; current quantities, detail on demand.",
+    "productionSetup": "public.erp_production_setup_page: existing per-screen view; bounded parent records and complete per-parent Job counts. Item editor loads the complete owning aggregate and existing FK choices before editing; no transaction graph in setup lists.",
+    "fabricReferences": "public.erp_fabric_reference_page/public.erp_fabric_reference_record: existing colours/yarnTypes/fabricTypes view; bounded primary rows and complete authorized usage counts; unchanged stock formulas.",
+    "writeResponses": "Existing Fabric/Production commands retain locks, validation and atomicity; return saved owning aggregates, merged by stable identity with explicit deleted IDs. Targeted bounded-list invalidation.",
+    "productionReceipts": "public.erp_production_command: actor-scoped UUID/exact command binding, same transaction as existing board/task/move command. Replays wait for commit; current permissions and employee verification remain mandatory; receipt response keys recheck current scope. Unknown is not rollback.",
+    "receiptTable": "garments_erp.production_command_receipt; RLS enabled, no browser table grants; no automatic background retry or parallel QR authorization."
   }
 }

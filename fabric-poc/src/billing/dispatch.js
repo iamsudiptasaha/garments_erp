@@ -1,3 +1,4 @@
+import { reviewedRequest } from '../access/reviewed-request.js';
 import { BillingOverview } from './overview.js';
 import { fileRecordPath } from '../access/workspace-routes.js';
 import { RecordAttachmentField, useRecordAttachments } from '../files/record-attachments.js';
@@ -213,8 +214,7 @@ function Pickup({ client, transport, onClose, onSaved }) {
     if (busy) return;
     setBusy(true);
     setError('');
-    const result = await client.rpc('erp_portal_dispatch_transport', {
-      p_request_id: crypto.randomUUID(),
+    const result = await reviewedRequest(client, 'erp_portal_dispatch_transport', {
       p_transport_id: transport.id,
     });
     setBusy(false);

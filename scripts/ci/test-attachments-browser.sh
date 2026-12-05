@@ -19,7 +19,7 @@ query() {
   cat database/tests/attachment-browser-fixture.sql database/tests/challan-fixture.sql database/tests/attachment-browser-workflow-fixture.sql
   echo 'commit;'
 } | query > "$work/seed.log" 2>&1
-npx --yes deno@2.9.6 run --no-lock --allow-env --allow-read=/tmp/erp-test-runtime.json \
+npx --yes deno@2.9.6 run --frozen --config supabase/functions/erp-files/deno.json --allow-env --allow-read=/tmp/erp-test-runtime.json \
   --allow-net=127.0.0.1,localhost scripts/ci/serve-files-local.ts > "$work/files.log" 2>&1 &
 files_pid=$!
 # Keep the test listener outside Linux ephemeral client ports. Fail if our server exits.
