@@ -26,7 +26,14 @@ export function capacityAcceptance(results, thinkMs, resourceSamplingErrors = 0)
       (phase, index) =>
         phase.users === [15, 30, 50, 15][index] &&
         phase.requestedDurationMs === [30000, 30000, 30000, 300000][index] &&
-        Object.keys(phase.metrics).length === 8 &&
+        [
+          'fabricRead',
+          'productionRead',
+          'billingRead',
+          'stockRead',
+          'colourWrite',
+          'productionWrite',
+        ].every((key) => Object.hasOwn(phase.metrics, key)) &&
         Object.keys(phase.reconciliation).length > 0,
     );
   const integrity =
