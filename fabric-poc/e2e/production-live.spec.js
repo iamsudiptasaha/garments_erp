@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { productionContract } from '../src/production-task-board/live-contract.js';
 import { productionFixture } from '../tests/fixtures/production-live.js';
 
 async function liveWorkspace(
@@ -13,6 +14,7 @@ async function liveWorkspace(
     productionPermissions = { view: true, edit: true, create: true },
     actor = '00000000-0000-4000-8000-000000000003',
     overviewPreferences = new Map(),
+    extraPermissions = {},
   } = {},
 ) {
   const snapshot = productionFixture(),
@@ -38,9 +40,28 @@ async function liveWorkspace(
       (session) => localStorage.setItem('sb-example-auth-token', JSON.stringify(session)),
       session,
     );
+  const receipts = new Map();
+  const requests = [];
   await page.route('https://example.invalid/**', async (route) => {
-    const name = new URL(route.request().url()).pathname.split('/').at(-1);
-    const args = route.request().postDataJSON();
+    let name = new URL(route.request().url()).pathname.split('/').at(-1);
+    let args = route.request().postDataJSON();
+    const requestId = name === 'erp_production_command' ? args.p_request : null;
+    if (name === 'erp_production_request_status')
+      return route.fulfill({
+        json: receipts.has(args.p_request)
+          ? { status: 'committed', response: receipts.get(args.p_request) }
+          : { status: 'unknown' },
+      });
+    if (name === 'erp_production_command') {
+      requests.push(structuredClone(args));
+      expect(args.p_request).toMatch(/^[0-9a-f-]{36}$/);
+      name = {
+        board: 'erp_save_production_board',
+        task: 'erp_edit_production_task',
+        move: 'erp_move_production',
+      }[args.p_command];
+      args = args.p_args;
+    }
     calls.push({ name, args });
     let body;
     if (name === 'settings') body = { external: {} };
@@ -51,26 +72,55 @@ async function liveWorkspace(
         actor,
         enabled: true,
         administrator: false,
-        permissions: Object.fromEntries(
-          [
-            'productionJobs',
-            'productionItems',
-            'productionDesigns',
-            'productionStages',
-            'productionFlags',
-            'productionGenders',
-            'productionStatuses',
-          ].map((k) => [
-            k,
-            k === 'productionItems'
-              ? itemPermissions
-              : k === 'productionJobs'
-                ? productionPermissions
-                : { view: true, edit: true, create: true },
-          ]),
-        ),
+        permissions: {
+          ...Object.fromEntries(
+            [
+              'productionJobs',
+              'productionItems',
+              'productionDesigns',
+              'productionStages',
+              'productionFlags',
+              'productionGenders',
+              'productionStatuses',
+            ].map((k) => [
+              k,
+              k === 'productionItems'
+                ? itemPermissions
+                : k === 'productionJobs'
+                  ? productionPermissions
+                  : { view: true, edit: true, create: true },
+            ]),
+          ),
+          ...extraPermissions,
+        },
       };
-    else if (name === 'erp_production_workspace') body = snapshot;
+    else if (name === 'erp_production_setup_page') {
+      const table = Object.keys(productionContract[args.p_screen])[0];
+      const matches = snapshot[table].filter(
+        (row) =>
+          !args.p_search || JSON.stringify(row).toLowerCase().includes(args.p_search.toLowerCase()),
+      );
+      const offset = args.p_offset || 0;
+      body = {
+        ...snapshot,
+        [table]: matches.slice(offset, offset + 50),
+        _setup_page: {
+          screen: args.p_screen,
+          total: matches.length,
+          offset,
+          hasNext: offset + 50 < matches.length,
+        },
+      };
+    } else if (
+      [
+        'erp_production_workspace',
+        'erp_production_page',
+        'erp_production_setup_page',
+        'erp_production_item_choices',
+        'erp_item_qr_workspace',
+      ].includes(name)
+    )
+      body = snapshot;
     else if (name === 'erp_production_part_details') {
       const part = snapshot.item_part.find((part) => part.id === args.p_part);
       body = {
@@ -141,7 +191,7 @@ async function liveWorkspace(
       snapshot.production_records[0].assignees = args.p_assignees;
       snapshot.production_records[0].flags = args.p_flags;
       snapshot.production_records[0].revision += '-chips';
-      body = { records: snapshot.production_records };
+      body = snapshot;
     } else if (name === 'erp_grid_preferences' && args.p_grid === 'workspace-navigation') body = {};
     else if (name === 'erp_grid_preferences' && args.p_grid === 'overview-production-statuses') {
       expect(args.p_owner).toBe(actor);
@@ -201,7 +251,7 @@ async function liveWorkspace(
           revision: 'created',
         });
         return route.fulfill({
-          json: { production_id: production.id, job_id: job.id, transition_id: '0' },
+          json: snapshot,
         });
       }
       snapshot.job[0].stage_id = payload.to_stage_id;
@@ -215,7 +265,7 @@ async function liveWorkspace(
       snapshot.production_records[0].movements = [
         { id: '151', action: 'advance', created_at: '2026-11-06T00:00:00Z' },
       ];
-      body = { production_id: '31', job_id: '41', transition_id: '151' };
+      body = snapshot;
     } else if (name === 'erp_save_production_setup') {
       if (rejectSetup)
         return route.fulfill({
@@ -243,9 +293,10 @@ async function liveWorkspace(
       body = snapshot;
     } else if (['erp_file_registry', 'erp_file_routes', 'erp_file_list'].includes(name)) body = [];
     else throw Error(`Unexpected live request: ${name}`);
+    if (requestId) receipts.set(requestId, structuredClone(body));
     await route.fulfill({ json: body });
   });
-  return { snapshot, calls };
+  return { snapshot, calls, requests };
 }
 test.beforeEach(async ({ baseURL }) => {
   test.skip(
@@ -377,6 +428,115 @@ test('live Items edits owned variants and persists batch number through the setu
   expect(changes.find((c) => c.table === 'item').values.batch_number).toBe('000987');
 });
 
+test('a late bounded Item list cannot replace the complete editor save baseline', async ({
+  page,
+}) => {
+  const { calls, snapshot } = await liveWorkspace(page);
+  snapshot.production_checklist = [
+    {
+      id: '941',
+      item_id: snapshot.item[0].id,
+      fpt_gpt_status_id: null,
+      photoshoot_sample_status_id: null,
+      shipment_sample_status_id: null,
+      techpack_aqcuired_status_id: null,
+      ordersheet_acquired_status_id: null,
+    },
+  ];
+  let releasePage;
+  const delayed = new Promise((resolve) => {
+    releasePage = resolve;
+  });
+  let latePage = false;
+  await page.route('**/rest/v1/rpc/erp_production_setup_page', async (route) => {
+    if (route.request().postDataJSON().p_search) {
+      latePage = true;
+      await delayed;
+    }
+    await route.fulfill({
+      json: {
+        ...snapshot,
+        variant: [],
+        variant_item: [],
+        item_size_list: [],
+        item_cut_ratio: [],
+        production_checklist: [],
+        item_part_fabric: [],
+        _setup_page: { screen: 'productionItems', total: 1, offset: 0, hasNext: false },
+      },
+    });
+  });
+  await page.goto('/fabric.html?live=1#productionItems');
+  await page.getByRole('searchbox', { name: 'Search Items', exact: true }).fill('Navy');
+  await page
+    .getByRole('table', { name: 'Items', exact: true })
+    .getByRole('row')
+    .nth(1)
+    .getByRole('button')
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: /^Edit Item ·/ })).toBeVisible();
+  await expect.poll(() => latePage).toBe(true);
+  releasePage();
+  await expect(page.getByRole('status').filter({ hasText: 'Loading records' })).toHaveCount(0);
+  await page.getByLabel('Batch number', { exact: true }).fill('SAFE-BASELINE');
+  await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm save' }).click();
+  await expect
+    .poll(() => calls.filter((call) => call.name === 'erp_save_production_setup').length)
+    .toBe(1);
+  const changes = calls.find((call) => call.name === 'erp_save_production_setup').args.p_changes;
+  expect(changes.every((change) => change.before !== null || !/^\d+$/.test(change.id))).toBe(true);
+  expect(changes.filter((change) => change.table !== 'item')).toEqual([]);
+});
+
+test('opening a linked Contact fetches its data without eagerly loading Production', async ({
+  page,
+}) => {
+  const { calls } = await liveWorkspace(page, {
+    extraPermissions: {
+      materialContacts: { view: true },
+      contactCategories: { view: true },
+    },
+  });
+  let contactReads = 0;
+  await page.route('**/rest/v1/rpc/erp_grid_preferences', (route) => route.fulfill({ json: {} }));
+  await page.route('**/rest/v1/rpc/erp_contact_purpose_workspace', (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.route('**/rest/v1/rpc/erp_contact_purpose_contacts', (route) =>
+    route.fulfill({
+      json: {
+        rows: [],
+        role_records: 0,
+        relationships: 0,
+        contacts: 0,
+        total: 0,
+      },
+    }),
+  );
+  await page.route('**/rest/v1/rpc/erp_contacts_workspace', (route) => {
+    contactReads++;
+    return route.fulfill({
+      json: { contacts: [{ id: '123', company_name: 'On demand Contact' }] },
+    });
+  });
+  await page.goto('/fabric.html?live=1#contactCategories');
+  await expect(page.getByRole('heading', { name: 'Contact Purpose', exact: true })).toBeVisible();
+  expect(contactReads).toBe(0);
+  await page.evaluate(() => {
+    history.pushState(
+      null,
+      '',
+      '/fabric.html?live=1&contactPurpose=1&contactRecord=123#contactCategories',
+    );
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByRole('dialog', { name: 'On demand Contact', exact: true })).toBeVisible();
+  expect(contactReads).toBe(1);
+  expect(calls.filter((call) => call.name.startsWith('erp_production_'))).toEqual([]);
+});
+
 test('live floor QR enters directly and shares the authenticated Update Tasks form', async ({
   page,
   context,
@@ -460,7 +620,9 @@ test('signed-out live floor QR retains the task URL through the sign-in document
   const signIn = page.getByRole('heading', { name: 'Sign in', exact: true });
   await expect(signIn).toBeVisible();
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe(path);
-  expect(calls.some(({ name }) => name === 'erp_production_workspace')).toBe(false);
+  expect(
+    calls.some(({ name }) => name === 'erp_production_workspace' || name === 'erp_production_page'),
+  ).toBe(false);
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('operator@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('fixture-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -1468,4 +1630,89 @@ test('ordinary ERP retains production start and existing employee verification',
     .getByLabel('Handed over by', { exact: true })
     .selectOption({ label: 'Asha Das (EMP-71)' });
   await expect(page.getByLabel('Handed over by', { exact: true })).toHaveValue('Asha Das (EMP-71)');
+});
+
+test('bounded Production pages use server queries and retain complete-scope summaries', async ({
+  page,
+}) => {
+  const { snapshot } = await liveWorkspace(page);
+  const reads = [];
+  await page.route('https://example.invalid/rest/v1/rpc/erp_production_page', async (route) => {
+    const args = route.request().postDataJSON();
+    reads.push(args);
+    const second = args.p_offset === 50;
+    const body = structuredClone(snapshot);
+    if (second) {
+      body.part_list.push({ id: '172', part: 'Sleeve' });
+      body.item_part = [{ id: '22', item_id: body.item[0].id, part_list_id: '172' }];
+      body.production = [];
+      body.production_records = [];
+    }
+    body._page = {
+      total: 51,
+      offset: args.p_offset || 0,
+      limit: 50,
+      hasNext: !second,
+      partIds: [second ? '22' : '21'],
+      stats: { pieces: 5100, progress: 20, attention: 3, styles: 51, parts: 2 },
+    };
+    await route.fulfill({ json: body });
+  });
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await expect(page.getByRole('heading', { name: 'Task Board', exact: true })).toBeVisible();
+  await expect(page.getByText('5,100', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(
+    page.getByRole('checkbox', { name: 'Select Cotton polo · Sleeve', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('checkbox', { name: 'Select Cotton polo · Body', exact: true }),
+  ).toHaveCount(0);
+  expect(reads.some((args) => args.p_offset === 50)).toBe(true);
+  await page.getByLabel('Search productions', { exact: true }).fill('Sleeve');
+  await expect.poll(() => reads.at(-1)?.p_search).toBe('Sleeve');
+  expect(reads.at(-1).p_offset).toBe(0);
+  await expect(page.getByText('5,100', { exact: true })).toBeVisible();
+});
+
+test('unresolved confirmed Production request can be inspected and retried once after reload', async ({
+  page,
+}) => {
+  const actor = '00000000-0000-4000-8000-000000000003';
+  const { requests } = await liveWorkspace(page, { actor });
+  const id = '11111111-2222-4333-8444-555555555555';
+  await page.addInitScript(
+    ({ actor, id }) => {
+      if (sessionStorage.getItem('seeded-confirmed-request')) return;
+      sessionStorage.setItem('seeded-confirmed-request', '1');
+      sessionStorage.setItem(
+        `erp.production.pending.${actor}.fixture`,
+        JSON.stringify({
+          id,
+          command: 'board',
+          args: { p_id: '31', p_expected: 'revision-1', p_assignees: ['71'], p_flags: [] },
+        }),
+      );
+    },
+    { actor, id },
+  );
+  await page.goto('/fabric.html?live=1#productionTaskBoard');
+  await expect(
+    page.getByRole('heading', { name: 'Check submitted Production transaction', exact: true }),
+  ).toBeVisible();
+  expect(requests).toHaveLength(0);
+  await page.getByRole('button', { name: 'Check transaction status', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('No committed receipt is visible yet');
+  expect(requests).toHaveLength(0);
+  await page.getByRole('button', { name: 'Retry submitted request', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Task Board', exact: true })).toBeVisible();
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({
+    p_request: id,
+    p_command: 'board',
+    p_args: { p_id: '31', p_expected: 'revision-1', p_assignees: ['71'], p_flags: [] },
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Task Board', exact: true })).toBeVisible();
+  expect(requests).toHaveLength(1);
 });

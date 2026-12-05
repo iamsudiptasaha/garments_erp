@@ -1,0 +1,961 @@
+{
+  "kind": "isolated-real-auth-http-rpc",
+  "commit": "4927b575bbd271665d24c2801810d7f5da0471d2",
+  "measuredAt": "2026-12-04T10:16:45.082Z",
+  "runtime": {
+    "node": "v22.23.5",
+    "platform": "linux"
+  },
+  "assumptions": "Distinct active verified employees with real password/TOTP sessions. Separate owned write records. Fixed read/write mix, 100ms human pacing. 1000 linked synthetic size SKUs, 100 single-part styles and 60-month job date distribution; not a certified five-year transaction-volume forecast. No concurrent browser/build steps on this runner.",
+  "results": [
+    {
+      "users": 15,
+      "requestedDurationMs": 30000,
+      "elapsedMs": 30677.905004999997,
+      "metrics": {
+        "fabricRead": {
+          "successes": 147,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 134.01439100000061,
+          "p95Ms": 243.736026999999,
+          "p99Ms": 376.8173089999982,
+          "throughputPerSecond": 4.791722250135445,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "productionRead": {
+          "successes": 149,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1230.6853529999971,
+          "p95Ms": 1631.2426720000003,
+          "p99Ms": 1658.5030570000017,
+          "throughputPerSecond": 4.856915750137287,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "billingRead": {
+          "successes": 290,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 31.971659999999247,
+          "p95Ms": 181.77452400000038,
+          "p99Ms": 287.31318199999805,
+          "throughputPerSecond": 9.453057500267203,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "stockRead": {
+          "successes": 291,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 85.7728500000012,
+          "p95Ms": 216.91259100000025,
+          "p99Ms": 324.0136999999995,
+          "throughputPerSecond": 9.485654250268125,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "colourWrite": {
+          "successes": 146,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 182.64555899999687,
+          "p95Ms": 420.57745799999975,
+          "p99Ms": 520.3607849999971,
+          "throughputPerSecond": 4.759125500134523,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        },
+        "productionWrite": {
+          "successes": 147,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 384.6364560000002,
+          "p95Ms": 609.0366169999979,
+          "p99Ms": 768.4971489999989,
+          "throughputPerSecond": 4.791722250135445,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        }
+      },
+      "runnerRssBytes": 137134080,
+      "resourceRanges": {
+        "connections": {
+          "min": 16.0,
+          "max": 17.0
+        },
+        "lock_waiters": {
+          "min": 0.0,
+          "max": 2.0
+        },
+        "ungranted_locks": {
+          "min": 0.0,
+          "max": 2.0
+        },
+        "max_connections": {
+          "min": 100.0,
+          "max": 100.0
+        },
+        "deadlocks": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "temp_bytes": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "blks_read": {
+          "min": 1329.0,
+          "max": 1329.0
+        },
+        "blks_hit": {
+          "min": 8530818.0,
+          "max": 17002333.0
+        }
+      }
+    },
+    {
+      "users": 30,
+      "requestedDurationMs": 30000,
+      "elapsedMs": 31153.165203999997,
+      "metrics": {
+        "fabricRead": {
+          "successes": 145,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 382.980641999995,
+          "p95Ms": 1200.606031000003,
+          "p99Ms": 1974.0886170000012,
+          "throughputPerSecond": 4.6544227223942665,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "productionRead": {
+          "successes": 147,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1560.9739330000011,
+          "p95Ms": 2400.379056000005,
+          "p99Ms": 3620.714151,
+          "throughputPerSecond": 4.718621656496256,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "billingRead": {
+          "successes": 282,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 242.18548600000213,
+          "p95Ms": 1170.3000279999978,
+          "p99Ms": 1790.5708960000047,
+          "throughputPerSecond": 9.052049708380574,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "stockRead": {
+          "successes": 281,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 318.9597270000013,
+          "p95Ms": 1272.1086550000036,
+          "p99Ms": 2022.2465809999994,
+          "throughputPerSecond": 9.019950241329578,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "colourWrite": {
+          "successes": 142,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 598.727681999997,
+          "p95Ms": 1418.075589,
+          "p99Ms": 2427.1503349999984,
+          "throughputPerSecond": 4.558124321241282,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        },
+        "productionWrite": {
+          "successes": 144,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 932.6921109999967,
+          "p95Ms": 2132.4329949999956,
+          "p99Ms": 2692.1096560000005,
+          "throughputPerSecond": 4.622323255343272,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": false
+        }
+      },
+      "runnerRssBytes": 144703488,
+      "resourceRanges": {
+        "connections": {
+          "min": 16.0,
+          "max": 16.0
+        },
+        "lock_waiters": {
+          "min": 0.0,
+          "max": 4.0
+        },
+        "ungranted_locks": {
+          "min": 0.0,
+          "max": 4.0
+        },
+        "max_connections": {
+          "min": 100.0,
+          "max": 100.0
+        },
+        "deadlocks": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "temp_bytes": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "blks_read": {
+          "min": 1329.0,
+          "max": 1329.0
+        },
+        "blks_hit": {
+          "min": 17088257.0,
+          "max": 24863212.0
+        }
+      }
+    },
+    {
+      "users": 50,
+      "requestedDurationMs": 30000,
+      "elapsedMs": 31901.20937499999,
+      "metrics": {
+        "fabricRead": {
+          "successes": 142,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 775.5254270000005,
+          "p95Ms": 2791.0884979999973,
+          "p99Ms": 5803.889143000008,
+          "throughputPerSecond": 4.451241905307862,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "productionRead": {
+          "successes": 147,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1937.9178510000056,
+          "p95Ms": 4012.095509000006,
+          "p99Ms": 4985.189228000003,
+          "throughputPerSecond": 4.607975775213069,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "billingRead": {
+          "successes": 279,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 526.0327800000086,
+          "p95Ms": 2868.3536190000013,
+          "p99Ms": 4374.615273000003,
+          "throughputPerSecond": 8.745749940710517,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "stockRead": {
+          "successes": 277,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 605.895411000005,
+          "p95Ms": 2739.5958119999996,
+          "p99Ms": 3759.304430000004,
+          "throughputPerSecond": 8.683056392748435,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "colourWrite": {
+          "successes": 139,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 988.9675860000134,
+          "p95Ms": 3829.073409000004,
+          "p99Ms": 5766.091159000003,
+          "throughputPerSecond": 4.357201583364739,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": false
+        },
+        "productionWrite": {
+          "successes": 137,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1719.7587689999928,
+          "p95Ms": 4622.179313000001,
+          "p99Ms": 5812.318308000002,
+          "throughputPerSecond": 4.2945080354026555,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": false
+        }
+      },
+      "runnerRssBytes": 164245504,
+      "resourceRanges": {
+        "connections": {
+          "min": 16.0,
+          "max": 16.0
+        },
+        "lock_waiters": {
+          "min": 0.0,
+          "max": 3.0
+        },
+        "ungranted_locks": {
+          "min": 0.0,
+          "max": 3.0
+        },
+        "max_connections": {
+          "min": 100.0,
+          "max": 100.0
+        },
+        "deadlocks": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "temp_bytes": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "blks_read": {
+          "min": 1329.0,
+          "max": 1329.0
+        },
+        "blks_hit": {
+          "min": 24985962.0,
+          "max": 32504220.0
+        }
+      }
+    },
+    {
+      "users": 15,
+      "requestedDurationMs": 300000,
+      "elapsedMs": 300744.936431,
+      "metrics": {
+        "fabricRead": {
+          "successes": 1447,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 145.20979399999487,
+          "p95Ms": 277.358309000032,
+          "p99Ms": 417.9677849999862,
+          "throughputPerSecond": 4.811386077424401,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "productionRead": {
+          "successes": 1448,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 1268.9712730000028,
+          "p95Ms": 1636.0824850000208,
+          "p99Ms": 1773.413486000034,
+          "throughputPerSecond": 4.814711154188343,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": false
+        },
+        "billingRead": {
+          "successes": 2887,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 28.284379000018816,
+          "p95Ms": 168.70745200000238,
+          "p99Ms": 288.68064899998717,
+          "throughputPerSecond": 9.599496617501206,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "stockRead": {
+          "successes": 2889,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 80.50873299999512,
+          "p95Ms": 221.55734399997164,
+          "p99Ms": 356.9736259999918,
+          "throughputPerSecond": 9.60614677102909,
+          "codes": {},
+          "thresholdMs": 1000,
+          "pass": true
+        },
+        "colourWrite": {
+          "successes": 1444,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 218.63983000000007,
+          "p95Ms": 429.4010970000236,
+          "p99Ms": 532.2375500000198,
+          "throughputPerSecond": 4.8014108471325745,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        },
+        "productionWrite": {
+          "successes": 1445,
+          "failures": 0,
+          "failureRate": 0,
+          "p50Ms": 355.38824300002307,
+          "p95Ms": 559.035996999999,
+          "p99Ms": 741.6442660000175,
+          "throughputPerSecond": 4.804735923896517,
+          "codes": {},
+          "thresholdMs": 2000,
+          "pass": true
+        }
+      },
+      "runnerRssBytes": 164089856,
+      "resourceRanges": {
+        "connections": {
+          "min": 16.0,
+          "max": 17.0
+        },
+        "lock_waiters": {
+          "min": 0.0,
+          "max": 3.0
+        },
+        "ungranted_locks": {
+          "min": 0.0,
+          "max": 3.0
+        },
+        "max_connections": {
+          "min": 100.0,
+          "max": 100.0
+        },
+        "deadlocks": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "temp_bytes": {
+          "min": 0.0,
+          "max": 0.0
+        },
+        "blks_read": {
+          "min": 1329.0,
+          "max": 1329.0
+        },
+        "blks_hit": {
+          "min": 32726416.0,
+          "max": 111167239.0
+        }
+      }
+    }
+  ],
+  "stage": "http-workload",
+  "dataset": {
+    "items": 114,
+    "skus": 1000,
+    "linked_units": 1000,
+    "jobs": 221,
+    "stage_quantities": 2022
+  },
+  "expectedConflict": [
+    "40001",
+    "SUCCESS"
+  ],
+  "expensiveQueries": [
+    {
+      "queryid": "819974039524294841",
+      "calls": "1891",
+      "total_exec_time": 2281463.228981,
+      "mean_exec_time": 1206.4850496991,
+      "max_exec_time": 2109.601031,
+      "rows": "1891",
+      "shared_blks_hit": "58534765",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "b41d0136f0c5d6ff2c2b6923991eb207",
+      "relations": [],
+      "operation": "routine"
+    },
+    {
+      "queryid": "8376971199542296369",
+      "calls": "1891",
+      "total_exec_time": 2226768.13566,
+      "mean_exec_time": 1177.56115053411,
+      "max_exec_time": 2056.11327,
+      "rows": "1891",
+      "shared_blks_hit": "58534593",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "07a9f0602a36a81e6ff8e5dc2ef94155",
+      "relations": [
+        "production_workspace"
+      ],
+      "operation": "select"
+    },
+    {
+      "queryid": "-1549812877320503506",
+      "calls": "215819",
+      "total_exec_time": 906437.646979993,
+      "mean_exec_time": 4.1999900239553,
+      "max_exec_time": 43.990287,
+      "rows": "215819",
+      "shared_blks_hit": "13492910",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "409bf92e745239356587b3aacf6ed825",
+      "relations": [],
+      "operation": "select"
+    },
+    {
+      "queryid": "-24417421765223069",
+      "calls": "3764",
+      "total_exec_time": 901302.999308,
+      "mean_exec_time": 239.453506723698,
+      "max_exec_time": 499.873189,
+      "rows": "3764",
+      "shared_blks_hit": "29701258",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "582d3b821bc6c90f24a34d0b1213040b",
+      "relations": [
+        "production_document",
+        "production",
+        "fabric_json",
+        "stage",
+        "item_status_list",
+        "flags_list",
+        "employee_with_status",
+        "contacts"
+      ],
+      "operation": "routine"
+    },
+    {
+      "queryid": "937953255424711730",
+      "calls": "415895",
+      "total_exec_time": 538590.988421983,
+      "mean_exec_time": 1.29501674322122,
+      "max_exec_time": 30.934071,
+      "rows": "415895",
+      "shared_blks_hit": "25805453",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "c348793a3c579f23ada91a9e9dc88925",
+      "relations": [
+        "fabric_json",
+        "job",
+        "job_item_status_list",
+        "job_assignees",
+        "task_board_data_flag",
+        "job_transition_log",
+        "production_path",
+        "production",
+        "item_part",
+        "item",
+        "task_board_data"
+      ],
+      "operation": "select"
+    },
+    {
+      "queryid": "2480933780429568429",
+      "calls": "1873",
+      "total_exec_time": 503810.116772,
+      "mean_exec_time": 268.985646968499,
+      "max_exec_time": 509.319069,
+      "rows": "1873",
+      "shared_blks_hit": "15275034",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "a19a6f78f097472695015dfbfeae1530",
+      "relations": [],
+      "operation": "routine"
+    },
+    {
+      "queryid": "-9112620562918636767",
+      "calls": "1891",
+      "total_exec_time": 492748.075315,
+      "mean_exec_time": 260.575396782126,
+      "max_exec_time": 477.623292,
+      "rows": "1891",
+      "shared_blks_hit": "15079678",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "37279825aab9d4aaea1578537bcd5780",
+      "relations": [
+        "employee_with_status",
+        "contacts",
+        "production_snapshot"
+      ],
+      "operation": "routine"
+    },
+    {
+      "queryid": "-8317970900968690771",
+      "calls": "1873",
+      "total_exec_time": 491329.595348001,
+      "mean_exec_time": 262.322261264282,
+      "max_exec_time": 507.10982,
+      "rows": "1873",
+      "shared_blks_hit": "15274974",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "96ae8f96b10675acd0faf5d6ce92ef63",
+      "relations": [
+        "save_production_board"
+      ],
+      "operation": "select"
+    },
+    {
+      "queryid": "4544614570529178976",
+      "calls": "1891",
+      "total_exec_time": 423495.077915,
+      "mean_exec_time": 223.952976158117,
+      "max_exec_time": 548.024494,
+      "rows": "1891",
+      "shared_blks_hit": "6169842",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "d6442429202ea6580da36c7ec298544f",
+      "relations": [
+        "contacts",
+        "job_worker"
+      ],
+      "operation": "routine"
+    },
+    {
+      "queryid": "3721133913314454475",
+      "calls": "1922",
+      "total_exec_time": 388861.848577,
+      "mean_exec_time": 202.321461278356,
+      "max_exec_time": 787.672092,
+      "rows": "1922",
+      "shared_blks_hit": "3602291",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "3dcb1a563d67500d2a95019f47078712",
+      "relations": [],
+      "operation": "routine"
+    },
+    {
+      "queryid": "-3783124364630520552",
+      "calls": "1922",
+      "total_exec_time": 385414.699745,
+      "mean_exec_time": 200.527939513527,
+      "max_exec_time": 787.222265,
+      "rows": "1922",
+      "shared_blks_hit": "3602233",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "e85afd8b02362f850120e24ee206afc6",
+      "relations": [
+        "save_fabric_document"
+      ],
+      "operation": "select"
+    },
+    {
+      "queryid": "3243394661682229778",
+      "calls": "215869",
+      "total_exec_time": 313893.880537992,
+      "mean_exec_time": 1.45409429115807,
+      "max_exec_time": 32.613334,
+      "rows": "215869",
+      "shared_blks_hit": "1500888",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "128a6862ff27f217686c681ac84897b3",
+      "relations": [
+        "employee_with_status"
+      ],
+      "operation": "select"
+    },
+    {
+      "queryid": "-1620988294342821344",
+      "calls": "3803",
+      "total_exec_time": 289585.134900999,
+      "mean_exec_time": 76.1464987906913,
+      "max_exec_time": 182.103886,
+      "rows": "98878",
+      "shared_blks_hit": "3901258",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "626105ea17f5d257c402681f2b800a76",
+      "relations": [],
+      "operation": "select"
+    },
+    {
+      "queryid": "5632754537106051770",
+      "calls": "1891",
+      "total_exec_time": 270351.822491,
+      "mean_exec_time": 142.967648065045,
+      "max_exec_time": 262.691223,
+      "rows": "1891",
+      "shared_blks_hit": "11525646",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "c3699ad3c3a8c86d61003774350eecd1",
+      "relations": [
+        "fabric_json",
+        "stage_pieces"
+      ],
+      "operation": "select"
+    },
+    {
+      "queryid": "5754447502954831743",
+      "calls": "1881",
+      "total_exec_time": 222182.404586,
+      "mean_exec_time": 118.119300683679,
+      "max_exec_time": 264.290875,
+      "rows": "1881",
+      "shared_blks_hit": "3010732",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "7f3daecd013ed9297bd3509b05ebe088",
+      "relations": [],
+      "operation": "routine"
+    },
+    {
+      "queryid": "194125361597819936",
+      "calls": "1881",
+      "total_exec_time": 218571.021756,
+      "mean_exec_time": 116.199373607656,
+      "max_exec_time": 261.186046,
+      "rows": "1881",
+      "shared_blks_hit": "3010694",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "00a1e88f878e668583e37b3d45f4b025",
+      "relations": [
+        "fabric_snapshot"
+      ],
+      "operation": "select"
+    },
+    {
+      "queryid": "-5259532524977529851",
+      "calls": "3738",
+      "total_exec_time": 209518.469116,
+      "mean_exec_time": 56.0509548196897,
+      "max_exec_time": 189.506707,
+      "rows": "3738",
+      "shared_blks_hit": "20896923",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "c0d496baf7d169d4eae4840b763fec63",
+      "relations": [],
+      "operation": "routine"
+    },
+    {
+      "queryid": "-171783311556982361",
+      "calls": "14489581",
+      "total_exec_time": 194464.030242683,
+      "mean_exec_time": 0.0134209560816832,
+      "max_exec_time": 29.322662,
+      "rows": "42351276",
+      "shared_blks_hit": "51133724",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "2688b453c696ccc95ee99195ab2a96b0",
+      "relations": [],
+      "operation": "select"
+    },
+    {
+      "queryid": "-5689807448849399193",
+      "calls": "1923",
+      "total_exec_time": 143246.002966,
+      "mean_exec_time": 74.4909011783672,
+      "max_exec_time": 728.199731,
+      "rows": "1923",
+      "shared_blks_hit": "0",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "9f5432769fa82b1fe63bd1b1cc919991",
+      "relations": [],
+      "operation": "select"
+    },
+    {
+      "queryid": "3336777835309078576",
+      "calls": "195728",
+      "total_exec_time": 130277.984495002,
+      "mean_exec_time": 0.66560729428084,
+      "max_exec_time": 32.495204,
+      "rows": "195728",
+      "shared_blks_hit": "3049128",
+      "shared_blks_read": "0",
+      "temp_blks_written": "0",
+      "query_digest": "7d8985028b3b0ed63435b81cf704a0a1",
+      "relations": [
+        "employee_with_status"
+      ],
+      "operation": "select"
+    }
+  ],
+  "plans": [
+    {
+      "name": "production-job-lookup",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Index Only Scan",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Scan Direction": "Forward",
+            "Index Name": "job_production_attempts",
+            "Relation Name": "job",
+            "Alias": "job",
+            "Startup Cost": 0.14,
+            "Total Cost": 4.18,
+            "Plan Rows": 2,
+            "Plan Width": 8,
+            "Actual Startup Time": 0.02,
+            "Actual Total Time": 0.02,
+            "Actual Rows": 2,
+            "Actual Loops": 1,
+            "Index Cond": "(production_id = '100000001'::bigint)",
+            "Rows Removed by Index Recheck": 0,
+            "Heap Fetches": 0,
+            "Shared Hit Blocks": 2,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning": {
+            "Shared Hit Blocks": 12,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 0.104,
+          "Triggers": [],
+          "Execution Time": 0.071
+        }
+      ]
+    },
+    {
+      "name": "production-document",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Result",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 0,
+            "Total Cost": 0.26,
+            "Plan Rows": 1,
+            "Plan Width": 32,
+            "Actual Startup Time": 2.474,
+            "Actual Total Time": 2.474,
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 618,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 2,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning": {
+            "Shared Hit Blocks": 0,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 0.008,
+          "Triggers": [],
+          "Execution Time": 2.499
+        }
+      ]
+    },
+    {
+      "name": "stock-size-lookup",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Index Scan",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Scan Direction": "Forward",
+            "Index Name": "sellable_unit_size_product_key",
+            "Relation Name": "sellable_unit",
+            "Alias": "sellable_unit",
+            "Startup Cost": 0.28,
+            "Total Cost": 8.29,
+            "Plan Rows": 1,
+            "Plan Width": 8,
+            "Actual Startup Time": 0.005,
+            "Actual Total Time": 0.006,
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Index Cond": "(item_size_list_id = '100000001'::bigint)",
+            "Rows Removed by Index Recheck": 0,
+            "Shared Hit Blocks": 3,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning": {
+            "Shared Hit Blocks": 6,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 1,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 0.043,
+          "Triggers": [],
+          "Execution Time": 0.031
+        }
+      ]
+    }
+  ],
+  "fatal": {
+    "code": "ERR_ASSERTION"
+  },
+  "workflowRun": 47313941206,
+  "sourceCommit": "ee58ced56a8541752f32c3f619fffcba479eee30",
+  "qualification": "Initial scoped-trigger/document-reuse repeat still fails latency; no acceptance relaxation. Commit above is the tested PR merge ref."
+}

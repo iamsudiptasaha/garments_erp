@@ -74,17 +74,34 @@ begin
  begin perform public.erp_save_production_setup('productionItems',root,'edit',changes);raise exception 'TEST: unauthorized save';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
+insert into garments_erp.contacts(id,company_name) overriding system value
+values(970081,'Workspace linked label'),(970082,'Workspace unlinked label');
+insert into garments_erp.job_worker(id,contacts_id,contact_purpose_id) overriding system value
+values(970081,970081,900001);
 insert into garments_access.app_role_resource_permission(app_role_id,app_resource_id,can_view)
 select role.id,r.id,true from garments_access.app_role role,garments_access.app_resource r where role.key='ci_viewer' and r.key='productionJobs';
 set local role authenticated;
 do $$
-declare task jsonb;prepared jsonb;
+declare task jsonb;prepared jsonb;workspace jsonb;
 begin
+ workspace:=public.erp_production_workspace();
+ if not workspace->'contacts' @> '[{"id":"970081"}]'::jsonb
+ or workspace->'contacts' @> '[{"id":"970082"}]'::jsonb
+ then raise exception 'TEST: Production-only contact labels changed';end if;
  select x into task from jsonb_array_elements(public.erp_production_workspace()->'item') x where x->>'style_code'='WORKSPACE-TEST';
  if task is null then raise exception 'TEST: Production-only viewer cannot load tasks';end if;
  -- file_record is private: test its public list wrapper, without needing synthetic storage objects.
  perform public.erp_file_list('itemImage',(task->>'id')::bigint);
  begin perform public.erp_begin_file_upload('itemImage',(task->>'id')::bigint,'x.png','image/png',1);raise exception 'TEST: task viewer can upload item files';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+insert into garments_access.app_role_resource_permission(app_role_id,app_resource_id,can_view)
+select role.id,r.id,true from garments_access.app_role role,garments_access.app_resource r
+where role.key='ci_viewer' and r.key='productionWorkers';
+set local role authenticated;
+do $$ begin
+ if not public.erp_production_workspace()->'contacts' @> '[{"id":"970081"},{"id":"970082"}]'::jsonb
+ then raise exception 'TEST: Worker-view contact labels changed';end if;
 end $$;
 reset role;
 do $$

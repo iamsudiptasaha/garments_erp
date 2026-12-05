@@ -83,8 +83,11 @@ test('navigation disclosures survive refresh, sign-out and separate sessions per
           expect(actor).toBe(first);
           json = { roles: [], accounts: [], employees: [], users: [], audit: [] };
           break;
+        case 'erp_fabric_reference_page':
         case 'erp_fabric_snapshot':
+        case 'erp_production_setup_page':
         case 'erp_production_workspace':
+        case 'erp_production_page':
         case 'erp_raw_material_transaction_snapshot':
           json = {};
           break;

@@ -82,6 +82,8 @@ export function liveFabricCommands(client, createVerifierClient) {
     return reviewSnapshot(data);
   }
   return {
+    record: (screen, id) => rpc('erp_fabric_reference_record', { p_screen: screen, p_id: id }),
+    page: (args) => rpc('erp_fabric_reference_page', args),
     load: async () => {
       const snapshot = await rpc('erp_fabric_snapshot');
       const verifiers = await client.rpc('erp_dyed_bill_verifiers');
@@ -143,7 +145,7 @@ export function liveFabricCommands(client, createVerifierClient) {
             p_action: action,
             p_changes: changes,
           })
-        : rpc('erp_fabric_snapshot');
+        : Promise.resolve(before);
     },
   };
 }

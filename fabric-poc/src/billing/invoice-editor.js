@@ -1,3 +1,4 @@
+import { reviewedRequest } from '../access/reviewed-request.js';
 import { createElement as h, useMemo, useState } from 'react';
 import { BillingTable, useBillingQuery } from './record-workspace.js';
 
@@ -67,7 +68,13 @@ export function InvoiceEditor({ client, details, onClose, onSaved, formalPO }) {
     [po, existing?.id],
   );
   const catalogue = useBillingQuery(client, 'erp_portal_invoice_choices', catalogueArgs);
-  const order = useBillingQuery(client, 'erp_portal_invoice_choices', poArgs);
+  const order = useBillingQuery(
+    client,
+    'erp_portal_invoice_choices',
+    poArgs,
+    0,
+    source === 'formal' && !!po,
+  );
   const availableModes =
     source === 'formal'
       ? modes.filter(([id]) => order.data?.lines?.some((line) => line.mode === id))
@@ -187,8 +194,7 @@ export function InvoiceEditor({ client, details, onClose, onSaved, formalPO }) {
     }
     setError('');
     setBusy(true);
-    const result = await client.rpc('erp_portal_save_invoice', {
-      p_request_id: crypto.randomUUID(),
+    const result = await reviewedRequest(client, 'erp_portal_save_invoice', {
       p_billing_id: existing?.id ?? null,
       p_commands: commands,
     });

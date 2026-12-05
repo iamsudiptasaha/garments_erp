@@ -62,6 +62,22 @@ test('live commands preserve bigint strings, omit generated numbers and keep a c
   assert.equal(calls[0].args.p_changes[0].values.yarn_supplier_id, '9223372036854775806');
   assert.equal('purchase_order_number' in calls[0].args.p_changes[0].values, false);
 });
+test('unchanged Fabric review preserves current data without retrieving the workspace', async () => {
+  const before = { color_map: [{ id: '51', name: 'Navy', pantone_code: null }] };
+  const commands = liveFabricCommands({
+    rpc: async () => assert.fail('An unchanged review must not request a workspace'),
+  });
+  assert.equal(
+    await commands.save({
+      resource: 'colours',
+      action: 'edit',
+      root: {},
+      before,
+      after: structuredClone(before),
+    }),
+    before,
+  );
+});
 test('live diff includes original rows for stale checks and bounded removed lines', () => {
   const row = { id: '51', invoice_number: 'B1', updated_at: 'timestamp' },
     line = { id: '52', yarn_bill_id: '51', billed_quantity: 5 };

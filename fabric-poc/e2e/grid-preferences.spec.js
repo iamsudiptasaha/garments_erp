@@ -57,6 +57,7 @@ test('Finished Goods Sheet and Fabric Overview restore private grid settings acr
           searches.push(args.p_sku);
           json = { sizes: stock.filter((row) => !args.p_sku || row.style_code === args.p_sku) };
           break;
+        case 'erp_fabric_reference_page':
         case 'erp_fabric_snapshot':
           json = {
             yarn_type: [

@@ -1,3 +1,4 @@
+import { reviewedRequest } from '../access/reviewed-request.js';
 import { ReturnEntry } from './returns.js';
 import { createElement as h, useEffect, useMemo, useState } from 'react';
 import { FabricSheet } from '../fabric/sheet.js';
@@ -58,8 +59,7 @@ function PackingEntry({ client, invoice, onClose, onSaved }) {
     setBusy(true);
     setError('');
     const form = new FormData(event.currentTarget);
-    const result = await client.rpc('erp_portal_create_packing_list', {
-      p_request_id: crypto.randomUUID(),
+    const result = await reviewedRequest(client, 'erp_portal_create_packing_list', {
       p_billing_id: invoice.id,
       p_date: form.get('date'),
       p_location: form.get('location').trim(),
