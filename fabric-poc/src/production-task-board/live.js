@@ -104,8 +104,8 @@ export function productionTasks(data) {
             .map(employeeLabel),
           flagOptions: rows('flags_list').map((f) => f.name),
           statusOptions: rows('item_status_list').map((s) => s.status),
-          pieceSchema: inputs(current),
-          jobInputs: Object.fromEntries(jobs.map((j) => [j.id, inputs(j)])),
+          pieceSchema: data._page ? undefined : inputs(current),
+          jobInputs: data._page ? {} : Object.fromEntries(jobs.map((j) => [j.id, inputs(j)])),
           checklist: Object.fromEntries(
             Object.entries(checklistColumns).map(([label, key]) => [
               label,

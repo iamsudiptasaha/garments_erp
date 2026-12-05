@@ -43,6 +43,10 @@ begin
    when t='color_map_by_brand' then 'x.id in(select color_map_by_brand_id from garments_erp.lab_dip where id in(select lab_dip_id from garments_erp.item_part_fabric where variant_item_id=any($8)))'
    when t='color_map' then 'x.id in(select color_map_id from garments_erp.color_map_by_brand where id in(select color_map_by_brand_id from garments_erp.lab_dip where id in(select lab_dip_id from garments_erp.item_part_fabric where variant_item_id=any($8))))'
    else 'true' end;
+  if not p_details and t in ('variant_item_per_job','stage_pieces','lab_dip','lab_dip_version','color_map','color_map_by_brand') then
+   result:=result||jsonb_build_object(t,'[]'::jsonb);
+   continue;
+  end if;
   if t='lab_dip_version' then
    -- This table has additional current-version fields; preserve its reviewed helper.
    execute format('select coalesce(jsonb_agg(garments_erp.fabric_json(%L,to_jsonb(x)) order by x.id),''[]''::jsonb) from garments_erp.%I x where %s',t,t,predicate) into rows using item_ids,p_parts,production_ids,job_ids,link_ids,null::bigint[],size_ids,association_ids;
@@ -72,7 +76,7 @@ begin
  end if;
  result:=result||jsonb_build_object('attachments',(select coalesce(jsonb_agg(jsonb_build_object('id',a.id::text,'filename',a.filename,'mime_type',a.mime_type)),'[]') from garments_erp.attachments a where a.id::text in(select x->>'image_attachment' from jsonb_array_elements(coalesce(result->'item','[]')) x)),'_live',true);
 
- if 'productionItems'=any(readable) then
+ if p_details and 'productionItems'=any(readable) then
   result:=result||jsonb_build_object(
    'item_part_fabric',(select coalesce(jsonb_agg(garments_erp.fabric_json('item_part_fabric',to_jsonb(f)) order by f.id),'[]') from garments_erp.item_part_fabric f where f.variant_item_id=any(association_ids)),
    'fabric_type',(select coalesce(jsonb_agg(garments_erp.fabric_json('fabric_type',to_jsonb(f)) order by f.id),'[]') from garments_erp.fabric_type f),

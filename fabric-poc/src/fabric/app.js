@@ -726,27 +726,29 @@ function App({ live, refreshWorkspaceAccess }) {
     [state.data, access, actor],
   );
   const itemRouteId = new URLSearchParams(location.search).get('item');
+  async function loadItemEditor(id) {
+    const choices = await production.itemChoices();
+    const record = id ? await production.item(id) : {};
+    const snapshot = { ...choices, ...record, _record: true };
+    await applyProduction(snapshot, 'Item editor loaded');
+    return mergeProductionSnapshot(state.data, snapshot);
+  }
   useEffect(() => {
     if (page !== 'productionTaskBoard' || !liveReady) return;
     if (!itemRouteId) {
       setEditor((previous) => (previous?.fromBoard ? null : previous));
       return;
     }
-    if (
-      live &&
-      can('view', 'productionItems') &&
-      !data.item.some((row) => row.id === itemRouteId)
-    ) {
+    if (live && can('view', 'productionItems')) {
       let active = true;
-      void production
-        .item(itemRouteId)
-        .then(async (snapshot) => {
+      void loadItemEditor(itemRouteId)
+        .then((editorData) => {
           if (!active) return;
-          await applyProduction({ ...snapshot, _record: true }, 'Item loaded');
           setEditor({
             page: 'productionItems',
             id: itemRouteId,
             fromBoard: true,
+            data: editorData,
             readOnly: !can('edit', 'productionItems'),
           });
         })
@@ -771,8 +773,6 @@ function App({ live, refreshWorkspaceAccess }) {
   }, [itemRouteId, page, liveReady, access, actor]);
   async function openBoardItem(id) {
     if (!can('view', 'productionItems')) return;
-    if (live)
-      await applyProduction({ ...(await production.item(id)), _record: true }, 'Item loaded');
     const url = new URL(location.href);
     url.searchParams.set('item', id);
     history.pushState({ boardItem: true }, '', url);
@@ -926,11 +926,10 @@ function App({ live, refreshWorkspaceAccess }) {
         return;
       }
     }
+    let editorData;
     if (live && page === 'productionItems') {
       try {
-        const choices = await production.itemChoices();
-        const record = id ? await production.item(id) : {};
-        await applyProduction({ ...choices, ...record, _record: true }, 'Item editor loaded');
+        editorData = await loadItemEditor(id);
       } catch (error) {
         setNotice(error.message);
         return;
@@ -939,6 +938,7 @@ function App({ live, refreshWorkspaceAccess }) {
     setEditor({
       page,
       id,
+      data: editorData,
       readOnly: page === 'productionItems' && !can('edit'),
       accountType:
         page === 'bankAccountTypes'
@@ -1051,7 +1051,7 @@ function App({ live, refreshWorkspaceAccess }) {
       if (liveProductionPage(editor.page)) {
         const { _saved_id, ...snapshot } = await production.saveSetup({
           resource: editor.page,
-          before: state.data,
+          before: editor.data || state.data,
           after: next,
           id: editor.id,
         });
@@ -2315,7 +2315,7 @@ function App({ live, refreshWorkspaceAccess }) {
             !!editor.readOnly ||
             (editor.page === 'productionItems' && !can('edit', 'productionItems')),
           returnLabel: editor.fromBoard ? 'Back to Task Board' : 'Close',
-          data: data,
+          data: editor.data || data,
           receiptId: editor.receiptId,
           reconciliation: editor.reconciliation,
           canEditFiles: can('edit', editor.page),

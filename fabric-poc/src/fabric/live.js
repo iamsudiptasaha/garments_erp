@@ -145,7 +145,7 @@ export function liveFabricCommands(client, createVerifierClient) {
             p_action: action,
             p_changes: changes,
           })
-        : rpc('erp_fabric_snapshot');
+        : Promise.resolve(before);
     },
   };
 }

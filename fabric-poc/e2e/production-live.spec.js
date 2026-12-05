@@ -424,6 +424,68 @@ test('live Items edits owned variants and persists batch number through the setu
   expect(changes.find((c) => c.table === 'item').values.batch_number).toBe('000987');
 });
 
+test('a late bounded Item list cannot replace the complete editor save baseline', async ({
+  page,
+}) => {
+  const { calls, snapshot } = await liveWorkspace(page);
+  snapshot.production_checklist = [
+    {
+      id: '941',
+      item_id: snapshot.item[0].id,
+      fpt_gpt_status_id: null,
+      photoshoot_sample_status_id: null,
+      shipment_sample_status_id: null,
+      techpack_aqcuired_status_id: null,
+      ordersheet_acquired_status_id: null,
+    },
+  ];
+  let releasePage;
+  const delayed = new Promise((resolve) => {
+    releasePage = resolve;
+  });
+  let latePage = false;
+  await page.route('**/rest/v1/rpc/erp_production_setup_page', async (route) => {
+    if (route.request().postDataJSON().p_search) {
+      latePage = true;
+      await delayed;
+    }
+    await route.fulfill({
+      json: {
+        ...snapshot,
+        variant: [],
+        variant_item: [],
+        item_size_list: [],
+        item_cut_ratio: [],
+        production_checklist: [],
+        item_part_fabric: [],
+        _setup_page: { screen: 'productionItems', total: 1, offset: 0, hasNext: false },
+      },
+    });
+  });
+  await page.goto('/fabric.html?live=1#productionItems');
+  await page.getByRole('searchbox', { name: 'Search Items', exact: true }).fill('Navy');
+  await page
+    .getByRole('table', { name: 'Items', exact: true })
+    .getByRole('row')
+    .nth(1)
+    .getByRole('button')
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: /^Edit Item ·/ })).toBeVisible();
+  await expect.poll(() => latePage).toBe(true);
+  releasePage();
+  await expect(page.getByRole('status').filter({ hasText: 'Loading records' })).toHaveCount(0);
+  await page.getByLabel('Batch number', { exact: true }).fill('SAFE-BASELINE');
+  await page.getByRole('button', { name: 'Review Item changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm save' }).click();
+  await expect
+    .poll(() => calls.filter((call) => call.name === 'erp_save_production_setup').length)
+    .toBe(1);
+  const changes = calls.find((call) => call.name === 'erp_save_production_setup').args.p_changes;
+  expect(changes.every((change) => change.before !== null || !/^\d+$/.test(change.id))).toBe(true);
+  expect(changes.filter((change) => change.table !== 'item')).toEqual([]);
+});
+
 test('live floor QR enters directly and shares the authenticated Update Tasks form', async ({
   page,
   context,

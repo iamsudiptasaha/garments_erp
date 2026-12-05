@@ -1,6 +1,29 @@
 -- Synthetic local fixtures; all changes rolled back.
 \set ON_ERROR_STOP on
 begin;
+-- Frozen pre-optimization oracle verifies exact JSON text/revision and bigint safety.
+CREATE OR REPLACE FUNCTION pg_temp.production_document_reference(p_id bigint)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select jsonb_build_object('production',garments_erp.fabric_json('production',to_jsonb(p)),
+ 'item_part',garments_erp.fabric_json('item_part',to_jsonb(ip)),
+ 'item',garments_erp.fabric_json('item',to_jsonb(it)),
+ 'board',garments_erp.fabric_json('task_board_data',to_jsonb(b)),
+ 'jobs',(select coalesce(jsonb_agg(garments_erp.fabric_json('job',to_jsonb(j)) order by j.id),'[]') from garments_erp.job j where j.production_id=p.id),
+ 'statuses',(select coalesce(jsonb_agg(garments_erp.fabric_json('job_item_status_list',to_jsonb(s)) order by s.id),'[]')
+   from garments_erp.job_item_status_list s join garments_erp.job j on j.id=s.job_id where j.production_id=p.id),
+ 'assignees',(select coalesce(jsonb_agg(a.assigned_employees_id::text order by a.assigned_employees_id),'[]') from garments_erp.job_assignees a where a.production_id=p.id),
+ 'flags',(select coalesce(jsonb_agg(f.task_board_data_flag_id::text order by f.task_board_data_flag_id),'[]') from garments_erp.task_board_data_flag f where f.task_board_data_id=b.id),
+ 'movements',(select coalesce(jsonb_agg(garments_erp.fabric_json('job_transition_log',to_jsonb(l)) order by l.id),'[]') from garments_erp.job_transition_log l where l.production_id=p.id),
+ 'current_path',(select coalesce(jsonb_agg(x::text order by n),'[]') from unnest(garments_erp.production_path(p.id)) with ordinality a(x,n)))
+ from garments_erp.production p join garments_erp.item_part ip on ip.id=p.item_part_id
+ join garments_erp.item it on it.id=ip.item_id join garments_erp.task_board_data b on b.production_id=p.id where p.id=p_id;
+$function$;
+
+
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000001","aal":"aal2","amr":[{"method":"password"}],"session_id":"10000000-0000-4000-8000-000000000001"}',true);
 insert into garments_erp.item(id,style_code) values(976100,'DETAIL-TEST');
@@ -65,6 +88,7 @@ begin
  if after_revision=revision then raise exception 'TEST: assignment did not change revision';end if;
  page_one:=public.erp_production_page('DETAIL-TEST','[]','[{"id":"part","desc":false}]',0,1,null);
  page_two:=public.erp_production_page('DETAIL-TEST','[]','[{"id":"part","desc":false}]',1,1,null);
+ if jsonb_array_length(page_one->'stage_pieces')<>0 or jsonb_array_length(page_one->'variant_item_per_job')<>0 then raise exception 'TEST: list serialized detail-only quantity cells';end if;
  if page_one->'_page'->>'total'<>'2' or page_one->'_page'->'stats'->>'pieces'<>'200'
  or page_one->'_page'->>'hasNext'<>'true' or page_two->'_page'->>'hasNext'<>'false'
  or jsonb_array_length(page_one->'item_part')<>1 or page_one->'item_part'->0->>'id'=page_two->'item_part'->0->>'id'
@@ -96,6 +120,11 @@ begin
  if jsonb_array_length(detail->'details'->'visits')<>3 or detail->'details'->'visits'->0->>'jobId'<>detail->'details'->'visits'->2->>'jobId' or detail->'details'->'visits'->0->>'id'=detail->'details'->'visits'->2->>'id' then raise exception 'TEST: rectification visits combined or identity lost';end if;
 end $$;
 reset role;
+do $$begin
+ if exists(select 1 from garments_erp.production p join garments_erp.item_part ip on ip.id=p.item_part_id
+ where ip.id=976100 and garments_erp.production_document(p.id)::text is distinct from pg_temp.production_document_reference(p.id)::text)
+ then raise exception 'TEST: optimized Production JSON/revision differs from original projection';end if;
+end $$;
 -- Read-only Production viewer can read the scoped projection, never assign/edit.
 insert into garments_access.app_role_resource_permission(app_role_id,app_resource_id,can_view)
 select role.id,r.id,true from garments_access.app_role role,garments_access.app_resource r where role.key='ci_viewer' and r.key='productionJobs' on conflict do nothing;

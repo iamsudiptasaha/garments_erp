@@ -35,6 +35,10 @@ test('live projection uses production ownership, safe IDs, current status and ex
   assert.equal(new Set(task.employeeNames).size, 2);
   assert.equal(task.stageTypes.Cutting, 'Work in progress');
   assert.equal(productionTasks({}).length, 0);
+  const listTask = productionTasks({ ...productionFixture(), _page: { partIds: ['21'] } })[0];
+  assert.equal(listTask.pieceSchema, undefined);
+  assert.deepEqual(listTask.jobInputs, {});
+  assert.equal(listTask.pieces, task.pieces);
   assert.ok(liveProductionPage('productionTaskBoard'));
   assert.ok(!liveProductionPage('productionJobs'));
 });
