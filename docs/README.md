@@ -28,7 +28,7 @@ Use current code, contracts and verified release evidence to interpret status. O
 
 - [Cloudflare hosting](cloudflare-workers.md), [mailer setup](gmail-worker-setup.md)
 - [Runbooks](runbooks/) are scoped to their named release/workflow, not blanket deployment authorization.
-- [Reviews](reviews/) preserve implementation/incident evidence at their stated dates.
+- [Reviews](reviews/) preserve implementation/incident evidence at their stated dates. See the [15 December repository cleanup](reviews/repository-cleanup-2026-12-15/README.md) for retained unfinished work and branch/draft disposition.
 - [Searchable archive index](archive/README.md) and [move/retention manifest](archive/manifest.json)
 
 The baseline audit and catalogue inventories are merged into `dev`. Read [production readiness](production-readiness.md) for measured remediation status and remaining launch blockers; source changes in `dev` do not establish hosted remediation.

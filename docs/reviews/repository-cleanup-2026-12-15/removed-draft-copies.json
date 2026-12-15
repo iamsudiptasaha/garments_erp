@@ -1,0 +1,44 @@
+[
+  {
+    "removed": "database/drafts/archive-role.sql",
+    "replacement": "supabase/migrations/20261027181252_add_guarded_role_archiving.sql",
+    "sha256": "5c93678c97ca8511d793b80f5eba16bd268f698d909e01a97b0aca03630644d5",
+    "equivalence": "identical after removing blank and whole-line SQL comments"
+  },
+  {
+    "removed": "database/drafts/configurable-file-routes.sql",
+    "replacement": "supabase/migrations/20261029184152_configure_attachment_upload_routes.sql",
+    "sha256": "d87b5ed47729bdd62ec149d574c4d2ffb51d16eb827deda86cb8498e46b35348",
+    "equivalence": "identical after removing blank and whole-line SQL comments"
+  },
+  {
+    "removed": "database/drafts/harden-fabric-dependencies.sql",
+    "replacement": "supabase/migrations/20261029190215_secure_fabric_dependencies_for_portal_only_access.sql",
+    "sha256": "3564f6947282dddd739251f23df1984e9405099796671a6dd60d5bce2cc1247f",
+    "equivalence": "identical after removing blank and whole-line SQL comments"
+  },
+  {
+    "removed": "database/drafts/live-file-storage.sql",
+    "replacement": "supabase/migrations/20261029183050_activate_private_file_storage_and_bucket_registry.sql",
+    "sha256": "b233d4e66c6ba7745c6c7a7f955a16b484a080e141608c52080c3b755c025702",
+    "equivalence": "identical after removing blank and whole-line SQL comments"
+  },
+  {
+    "removed": "database/drafts/manage-empty-buckets.sql",
+    "replacement": "supabase/migrations/20261029185154_manage_private_bucket_lifecycle.sql",
+    "sha256": "83a265a40ec27b3619f4690ed34bf92a18bb10b3359bc5400ccd88d1358a4e33",
+    "equivalence": "identical after removing blank and whole-line SQL comments"
+  },
+  {
+    "removed": "database/drafts/user-management-commands.sql",
+    "replacement": "supabase/migrations/20261027175105_add_protected_user_management_commands.sql",
+    "sha256": "5966dce5ae768608fb4d3f3583da2ed524d450ba73d533432e821b72139abe9d",
+    "equivalence": "identical after removing blank and whole-line SQL comments"
+  },
+  {
+    "removed": "database/drafts/user-management.sql",
+    "replacement": "supabase/migrations/20261027173551_create_user_management_structure.sql",
+    "sha256": "dd542b0bb517ea6a899c0d538cbaa803695911afc95822bec43c4651bebf2f4b",
+    "equivalence": "identical after removing blank and whole-line SQL comments"
+  }
+]

@@ -9,3 +9,4 @@ These records preserve decisions and evidence at their stated dates. They are no
 | `docs/checkpoints/2026-10-27-inventory.md` | [2026-10-27-inventory.md](2026-10/2026-10-27-inventory.md) | Inventory preview checkpoint | [current](../raw-material-inventory.md) |
 | `docs/ci-audit.md` | [ci-audit.md](2026-10/ci-audit.md) | Historical CI/Pages implementation report; superseded release design | [current](../secure-ci-setup.md) |
 | `docs/code-quality.md` | [code-quality.md](2026-10/code-quality.md) | Initial quality implementation evidence; outdated test counts/advisory | [current](../code-quality.md) |
+| `docs/setup.md` | [setup.md](2026-10/setup.md) | Initial setup, pre-live adapter and first-upload assumptions | [architecture](../architecture.md), [quality](../code-quality.md), [release](../secure-ci-setup.md) |

@@ -297,9 +297,14 @@ test('real git changesets enforce reporting docs for create, SQL edit, deletion 
     assert.notEqual(run(base).status, 0);
     put(cataloguePath, doc);
     assert.equal(run(base).status, 0, run(base).stderr);
+    put('database/drafts/obsolete.sql', 'select 1;');
     git('add', '.');
     git('commit', '-qm', 'Registered report');
     base = git('rev-parse', 'HEAD');
+    git('rm', 'database/drafts/obsolete.sql');
+    assert.equal(run(base).status, 0, run(base).stderr);
+    git('commit', '-qm', 'Remove unrelated draft');
+    assert.equal(run(base).status, 0, run(base).stderr);
     put(
       'supabase/migrations/20000101000001_change.sql',
       'revoke execute on function public.get_lab_dip_report() from anon;',
@@ -310,6 +315,9 @@ test('real git changesets enforce reporting docs for create, SQL edit, deletion 
     git('add', '.');
     git('commit', '-qm', 'Document SQL contract');
     base = git('rev-parse', 'HEAD');
+    git('rm', 'supabase/migrations/20000101000001_change.sql');
+    assert.match(run(base).stderr, /Reporting changes require/);
+    git('checkout', 'HEAD', '--', 'supabase/migrations/20000101000001_change.sql');
     put('supabase/functions/erp-accounts-helper.txt', 'unrelated operational change');
     assert.equal(run(base).status, 0, run(base).stderr);
     put('supabase/config.toml', '[functions.reporting]\nverify_jwt = true\n');
