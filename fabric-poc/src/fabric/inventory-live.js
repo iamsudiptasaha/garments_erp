@@ -1,5 +1,6 @@
 const transactionFields = {
   materialReceipts: {
+    vendor_billed_item_name: 'vendor_billed_item_name',
     is_transferable: 'is_transferable',
     inward_date: 'date',
     billed_quantity: 'quantity',
@@ -38,7 +39,7 @@ const setupFields = {
   materialCategories: ['type', 'name', 'description', 'type_abbr', 'series'],
   materialUnits: ['unit', 'description'],
   materialIssueTypes: ['name', 'remarks'],
-  materialOrders: ['purchase_order_number', 'raw_material_supplier_list_id', 'employee_id'],
+  materialOrders: ['raw_material_supplier_list_id', 'employee_id'],
 };
 
 export const liveInventoryPage = (page) =>

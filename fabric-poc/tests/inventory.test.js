@@ -129,11 +129,16 @@ test('purchase orders save many lines under one parent and match receipts by mat
       ],
     };
   const next = saveDocument(data, 'materialOrders', draft);
-  const rows = fabricRows(next, 'materialOrders').filter((r) => r.bill === 'MPO-002');
+  const rows = fabricRows(next, 'materialOrders').filter(
+    (r) => !data.raw_material_purchase_order.some((p) => p.id === r.documentId),
+  );
   assert.equal(rows.length, 2);
+  assert.equal(next.raw_material_purchase_order.at(-1).purchase_order_number, null);
   assert.equal(new Set(rows.map((r) => r.documentId)).size, 1);
   assert.equal(
-    next.raw_material_purchase_order.find((p) => p.purchase_order_number === 'MPO-002').employee_id,
+    next.raw_material_purchase_order.find(
+      (p) => !data.raw_material_purchase_order.some((old) => old.id === p.id),
+    ).employee_id,
     null,
   );
   assert.throws(

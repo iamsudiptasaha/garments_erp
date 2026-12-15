@@ -1715,3 +1715,26 @@ select {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Receipt/material extensions retain the existing native editor and dialog tokens. */
+.material-category-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.material-category-help-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.material-category-help {
+  width: min(680px, 94vw);
+  overscroll-behavior: contain;
+}
+.material-category-help::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.material-category-help td {
+  overflow-wrap: anywhere;
+}

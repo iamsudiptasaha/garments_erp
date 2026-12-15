@@ -78,6 +78,7 @@ export function receiptFields(spec, data, mode, header) {
     header: mode
       ? [
           ...source.map((f) => ({ ...f, disabled: f.disabled || locked })),
+          byKey.vendor_billed_item_name,
           { ...byKey.material_category_id, disabled: locked },
           {
             ...byKey.is_transferable,

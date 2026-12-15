@@ -44,4 +44,5 @@ else
   node fabric-poc/integration/attachment-browser.mjs --contact-purpose
   node fabric-poc/integration/attachment-browser.mjs --bank-account-types
   node fabric-poc/integration/attachment-browser.mjs --transporters
+  node fabric-poc/integration/attachment-browser.mjs --inventory-approved
 fi

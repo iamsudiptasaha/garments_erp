@@ -96,7 +96,10 @@ export const inventoryPages = {
     lines: 'raw_material_purchase_order_item',
     foreign: 'raw_material_purchase_order_id',
     header: [
-      f('purchase_order_number', 'Purchase order number'),
+      f('purchase_order_number', 'Purchase order number', 'text', {
+        generated: true,
+        required: false,
+      }),
       select('raw_material_supplier_list_id', 'Supplier', 'materialSuppliers'),
       select('employee_id', 'Created by employee', 'employees', false),
     ],
@@ -131,6 +134,7 @@ export const inventoryPages = {
       f('date', 'Inward date', 'date'),
       select('raw_material_item_id', 'Material (or choose a fabric batch)', 'materials', false),
       select('dyed_fabric_item_id', 'Fabric batch', 'dyedBatches', false),
+      f('vendor_billed_item_name', 'Vendor Billed Item Name', 'text', opt),
       f('quantity', 'Billed quantity', 'number'),
       f('price', 'Billed price', 'number', opt),
       select('material_category_id', 'Material category', 'materialCategories', false),
@@ -151,6 +155,7 @@ export const inventoryPages = {
       c('date', 'Date'),
       c('name', 'Material / fabric', false, 240),
       c('batch', 'Batch'),
+      c('vendor_billed_item_name', 'Vendor Billed Item Name', false, 240),
       ...qty,
       c('price', 'Price', true),
       c('supplier', 'Supplier', false, 210),

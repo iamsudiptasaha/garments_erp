@@ -26,14 +26,31 @@ begin
     jsonb_build_object('name','Inventory test material','category_list_id',category->>'id','unit_of_measure_id',unit->>'id'),null)->'row';
   issue_type := public.erp_save_raw_material_setup('materialIssueTypes',null,null,'{"name":"Inventory test issue"}',null)->'row';
   order_data := public.erp_save_raw_material_setup('materialOrders',null,null,
-    jsonb_build_object('purchase_order_number','Inventory test PO','raw_material_supplier_list_id',supplier->>'id'),
+    jsonb_build_object('raw_material_supplier_list_id',supplier->>'id'),
     jsonb_build_array(jsonb_build_object('raw_material_item_id',material->>'id','quantity',10,'price',2)));
+  if order_data->'row'->>'purchase_order_number' !~ '^SCPO/[0-9]{4}/[0-9]{2}-[0-9]{2}$' then
+    raise exception 'TEST: PO must receive a database number';
+  end if;
+  begin
+    perform public.erp_save_raw_material_setup('materialOrders',null,null,
+      jsonb_build_object('purchase_order_number','FORGED','raw_material_supplier_list_id',supplier->>'id'),
+      jsonb_build_array(jsonb_build_object('raw_material_item_id',material->>'id','quantity',1,'price',2)));
+    raise exception 'TEST: manual PO number accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'Invalid Inventory setup fields' then raise; end if;
+  end;
   receipt_values := receipt_values || jsonb_build_object('raw_material_item_id',material->>'id',
     'raw_material_purchase_order_item_id',order_data->'lines'->0->>'id');
   issue_values := issue_values || jsonb_build_object('check_out_type_id',issue_type->>'id');
 
   receipt := public.erp_save_raw_material_transaction('materialReceipts',null,null,
     receipt_values || jsonb_build_object('material_category_id',category->>'id'));
+  receipt := public.erp_save_raw_material_transaction('materialReceipts',(receipt->>'id')::bigint,
+    (receipt->>'updated_at')::timestamptz,receipt_values || '{"vendor_billed_item_name":"  Supplier invoice wording  "}');
+  if receipt->>'vendor_billed_item_name' <> 'Supplier invoice wording' then raise exception 'TEST: vendor wording missing'; end if;
+  receipt := public.erp_save_raw_material_transaction('materialReceipts',(receipt->>'id')::bigint,
+    (receipt->>'updated_at')::timestamptz,receipt_values || '{"vendor_billed_item_name":"   "}');
+  if receipt->>'vendor_billed_item_name' is not null then raise exception 'TEST: blank vendor wording must be NULL'; end if;
   if receipt->>'sku' not like 'ACC-9___' then
     raise exception 'TEST: receipt SKU did not use the material category series';
   end if;
@@ -58,7 +75,7 @@ begin
   begin
     perform public.erp_save_raw_material_setup('materialOrders',(order_data->'row'->>'id')::bigint,
       (order_data->'row'->>'updated_at')::timestamptz,
-      jsonb_build_object('purchase_order_number','Inventory test PO','raw_material_supplier_list_id',supplier->>'id'),
+      jsonb_build_object('raw_material_supplier_list_id',supplier->>'id'),
       jsonb_build_array(jsonb_build_object('raw_material_item_id',material->>'id','quantity',11,'price',2)));
     raise exception 'TEST: received order line was replaced';
   exception when foreign_key_violation then null;
