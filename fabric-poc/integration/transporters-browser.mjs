@@ -63,7 +63,9 @@ export async function transportersWorkflow({
   assert.equal((await read()).length, 0, 'Required fields block review');
   await dialog.getByLabel('Company', { exact: true }).selectOption(contacts[0].id);
   await dialog.getByLabel('Contact Purpose', { exact: true }).selectOption(category.id);
-  await dialog.getByLabel('Contact Purpose', { exact: true }).press('Enter');
+  // Native select Enter handling differs by OS; activate the actual submit control.
+  await button(dialog, 'Review details →').focus();
+  await button(dialog, 'Review details →').press('Enter');
   await expect(
     dialog.getByRole('heading', { name: 'Review transporter', exact: true }),
   ).toBeVisible();
