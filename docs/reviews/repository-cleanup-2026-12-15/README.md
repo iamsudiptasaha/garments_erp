@@ -21,7 +21,11 @@ Before cleanup, a private ignored preservation bundle was created at `/Users/use
 - All local/remote branches retained. The inventory records ancestry against the audited dev head and actual remote existence. Twelve existing local topic branches and 26 remote `codex/` topic branches have no commits outside dev: eligible for later branch housekeeping, not proof all local state may be discarded. `origin/main` has 66 commits outside dev and is protected release history. Two missing remote React branches still have unique local tracking history and are retained. Other Dependabot histories and the 12 open dependency PRs remain untouched: #5, #6, #7, #8, #18, #19, #59, #60, #61, #64, #91 and #132 (verified via GitHub on the audit date).
 - Distinct SQL drafts (`admin-rbac.sql`, `private-file-storage.sql`, `stock-receipt-order-item.sql`): historical or pending review, with an explicit draft index. In particular the Inventory receipt proposal remains unapproved; cleanup does not reconcile its schema.
 - FortuneSheet/Univer/Tabulator, production prototypes and PR99 preview launcher: declared build/test inputs or explicit review references. Review screenshots and benchmarks remain evidence. No unreferenced runtime source was assumed safe to remove solely from static reachability; external RPCs and handlers require a separate retirement decision.
-- All business source, migrations, deployment configurations, contracts, active module docs and existing tests are unchanged.
+- Business source, migrations, deployment configurations, contracts and active module documentation are retained. The documentation index gains a link to this review. Existing business regression tests are unchanged.
+
+## Required validator correction
+
+The reporting documentation checker treated SQL paths removed from the index as new untracked files, then tried to read a missing file. It now reads extra working-file content only when that file exists; the Git diff still supplies removed SQL for reporting dependency detection. Real-Git regression coverage checks staged and committed unrelated draft deletion and continued documentation enforcement for reporting SQL deletion. Reporting runtime and catalogue behavior are unchanged.
 
 ## Ignore rules
 

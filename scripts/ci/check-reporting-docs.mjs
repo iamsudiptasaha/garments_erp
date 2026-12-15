@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -179,7 +179,7 @@ export function check(base = process.env.REPORTING_DIFF_BASE) {
   for (const path of changed.filter((p) => p.endsWith('.sql')))
     sqlChanges[path] =
       git(['diff', base, '--', path]) +
-      (spawnSync('git', ['ls-files', '--error-unmatch', path]).status !== 0
+      (existsSync(path) && spawnSync('git', ['ls-files', '--error-unmatch', path]).status !== 0
         ? readFileSync(path, 'utf8')
         : '');
   const oldText = (path) => {
