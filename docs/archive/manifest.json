@@ -41,6 +41,15 @@
       "supersededBy": "docs/code-quality.md",
       "reason": "Explicitly historical or contradicted by current source/release evidence",
       "rollback": "git revert the documentation-only archive commit"
+    },
+    {
+      "original": "docs/setup.md",
+      "archive": "docs/archive/2026-10/setup.md",
+      "description": "Initial repository setup and pre-live-adapter assumptions",
+      "supersededBy": "docs/architecture.md",
+      "reason": "Superseded by current runtime, quality and GitHub Actions release contracts; original URL retained as pointer",
+      "archivedAt": "2026-12-15",
+      "rollback": "git revert the repository cleanup commit"
     }
   ],
   "deleted": [],
