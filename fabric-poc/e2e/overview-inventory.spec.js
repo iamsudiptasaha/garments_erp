@@ -46,7 +46,7 @@ test('material orders keep their lines, totals, links and original editor', asyn
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(row.getByRole('link', { name: 'Care label' })).toBeVisible();
   await row.getByRole('cell', { name: '3,000 pieces' }).click();
-  await expect(page.getByRole('dialog').getByLabel('Purchase order number')).toHaveValue('MPO-001');
+  await expect(page.getByRole('dialog').getByLabel('Purchase order number')).toHaveText('MPO-001');
   await page.keyboard.press('Escape');
   await row.getByRole('link').first().click();
   await expect(page).toHaveURL(/#materialSuppliers$/);

@@ -203,6 +203,7 @@ export function inventoryRows(data, page, s) {
         ...receipt(r),
         sku: r.sku || `Receipt ${r.id}`,
         date: r.date,
+        vendor_billed_item_name: r.vendor_billed_item_name ?? '—',
         quantity: r.quantity,
         price: r.price ?? '—',
         supplier: supplier(r.raw_material_supplier_list_id),
@@ -503,6 +504,7 @@ export function prepareInventoryEdit(data, page, header, draft) {
     }
   }
   if (page === 'materialReceipts') {
+    header.vendor_billed_item_name = header.vendor_billed_item_name?.trim() || null;
     normaliseReceipt(data, header);
     const old = data.raw_material_check_in.find((r) => r.id === header.id);
     if (

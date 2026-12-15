@@ -76,3 +76,12 @@ test('Transporters cannot write Contacts or lose their existing FK relationships
  f.schema.foreign_keys=f.schema.foreign_keys.filter(f=>f.table!=='transporter');
  assert.ok(inspectBoundaries(f).some(e=>e.includes('Transporters: selector must reference')));
 });
+
+ test('Inventory rejects client-owned PO numbering and missing vendor metadata normalization',()=>{
+ const f=fixture();const migration=readFileSync(new URL('../supabase/migrations/20261215081401_inventory_category_help_po_number_vendor_name.sql',import.meta.url),'utf8');
+ f.functions=new Map([...f.functions,...sqlFunctions(migration)]);
+ f.functions.set(policy.inventoryApprovedChanges.setupFunction,f.functions.get(policy.inventoryApprovedChanges.setupFunction).replace("fields := array['raw_material_supplier_list_id','employee_id'];","fields := array['purchase_order_number','raw_material_supplier_list_id','employee_id'];"));
+ assert.ok(inspectBoundaries(f).some(e=>e.includes('purchase order number must not be client-writable')));
+ f.functions=sqlFunctions(migration);f.functions.set(policy.inventoryApprovedChanges.transactionFunction,f.functions.get(policy.inventoryApprovedChanges.transactionFunction).replace("nullif(btrim(receipt.vendor_billed_item_name),'')",'receipt.vendor_billed_item_name'));
+ assert.ok(inspectBoundaries(f).some(e=>e.includes('nullable receipt-owned metadata')));
+ });
