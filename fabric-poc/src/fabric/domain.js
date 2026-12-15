@@ -431,6 +431,13 @@ export function fabricRows(data, page) {
   if (data._reference_page?.screen === page) return data._reference_page.rows;
   const s = selectors(data),
     { get, supplier, yarn, knit, dyed } = s;
+  if (page === 'billingTransporters')
+    return data.transporter.map((r) => ({
+      id: r.id,
+      documentId: r.id,
+      name: get('contacts', r.contacts_id)?.company_name || '—',
+      purpose: get('contact_purpose', r.contact_purpose_id)?.type || '—',
+    }));
   if (['productionFlags', 'productionGenders'].includes(page))
     return (data[pages[page].entity] || []).map((r) => ({ ...r, documentId: r.id }));
   if (page === 'productionItems')

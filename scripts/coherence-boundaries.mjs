@@ -165,6 +165,18 @@ export function inspectBoundaries({schema,catalogue,policy,functions,links=emplo
   }
   for(const child of contract.children)if(!sections.some(s=>s.table===child.table))errors.push(`${screen}: missing section ${child.table}`);
  }
+ const transporters=policy.transportersMaster;
+ if(transporters){
+  const mappings=catalogue.mappings.filter(m=>m.resource_key===transporters.permissionScreen);
+  const expected=[transporters.root,...Object.values(transporters.links)];
+  if(mappings.length!==expected.length || mappings.some(m=>!expected.includes(m.table_name)||m.can_delete||((m.can_create||m.can_edit)&&m.table_name!==transporters.root)))
+   errors.push('Transporters: only the existing master may be written; Contacts and Contact Purpose are lookups');
+  if(JSON.stringify(productionContract[transporters.permissionScreen])!==JSON.stringify({[transporters.root]:transporters.writableFields}))
+   errors.push('Transporters: setup fields differ from the reviewed master');
+  for(const [field,target]of Object.entries(transporters.links))
+   if(!schema.foreign_keys.some(f=>f.schema==='garments_erp'&&f.table===transporters.root&&f.definition.includes(`FOREIGN KEY (${field}) REFERENCES garments_erp.${target}(id)`)))
+    errors.push('Transporters: selector must reference its existing master FK');
+ }
  const fabric=functions.get('garments_erp.fabric_contract')??functions.get('garments_access.fabric_contract');
  if(fabric){const literal=fabric.match(/select\s+'((?:[^']|'')*)'::jsonb/i);if(!literal)errors.push('Fabric: SQL contract is not inspectable');else if(JSON.stringify(JSON.parse(literal[1].replaceAll("''","'")))!==JSON.stringify(fabricContract))errors.push('Fabric: backend writable contract differs from UI contract');}
  const production=functions.get('garments_erp.production_setup_contract')??functions.get('garments_access.production_setup_contract');

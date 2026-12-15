@@ -22,6 +22,7 @@ Use current code, contracts and verified release evidence to interpret status. O
 - [Production](modules/production.md), [Item lock](item-structure-lock.md), [ERP/QR access](item-qr-access.md)
 - [Files](modules/files.md); [historical file implementation and activation](file-storage.md) contains superseded preview sections
 - [Raw material inventory](raw-material-inventory.md), [Transferable Materials](transferable-materials.md)
+- [Billing Transporters master and acceptance](reviews/transporters-master-2026-12-15/README.md)
 - [Source module boundaries](../fabric-poc/src/): Billing, Finished Goods/costing, production documents and other implemented modules. No comprehensive current module acceptance is implied by this index.
 
 ## Operations and history

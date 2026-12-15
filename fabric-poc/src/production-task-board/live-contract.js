@@ -34,6 +34,9 @@ export const productionContract = {
       'ordersheet_acquired_status_id',
     ],
   },
+  billingTransporters: {
+    transporter: ['contacts_id', 'contact_purpose_id'],
+  },
   productionWorkers: {
     job_worker: ['contacts_id', 'contact_purpose_id'],
   },

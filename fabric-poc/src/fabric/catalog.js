@@ -14,6 +14,20 @@ const amountFields = [
 const invoiceColumns = [column('bill', 'Bill'), column('date', 'Date')];
 export const pages = {
   ...productionPages,
+  billingTransporters: {
+    ...productionPages.productionWorkers,
+    section: 'billing',
+    title: 'Transporters',
+    singular: 'transporter',
+    newLabel: '+ Add transporter',
+    subtitle: 'Transport partners linked to shared contact records',
+    entity: 'transporter',
+    header: productionPages.productionWorkers.header.map((entry) => ({
+      ...entry,
+      label: entry.key === 'contacts_id' ? 'Company' : 'Contact Purpose',
+    })),
+    columns: [column('name', 'Company', false, 250), column('purpose', 'Contact Purpose')],
+  },
   billingSummary: {
     section: 'billing',
     title: 'Billing Summary',

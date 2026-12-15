@@ -1,3 +1,4 @@
+import { transportersWorkflow } from './transporters-browser.mjs';
 import { contactPurposeContactsWorkflow } from './contact-purpose-contacts-browser.mjs';
 import { bankAccountTypesWorkflow } from './bank-account-types-browser.mjs';
 import assert from 'node:assert/strict';
@@ -12,7 +13,7 @@ import { chromium } from '@playwright/test';
 const runtime = JSON.parse(
   readFileSync(process.env.TEST_RUNTIME_FILE || '/tmp/erp-test-runtime.json', 'utf8'),
 );
-assert.match(runtime.API_URL, /^http:\/\/127[.]0[.]0[.]1:(55421|58421|59621)$/);
+assert.match(runtime.API_URL, /^http:\/\/127[.]0[.]0[.]1:(55421|58421|59621|60421)$/);
 const dbUrl = new URL(runtime.DB_URL);
 assert.equal(dbUrl.hostname, '127.0.0.1');
 assert.equal(dbUrl.port, String(Number(new URL(runtime.API_URL).port) + 1));
@@ -2183,6 +2184,7 @@ async function contactPurposeWorkflow() {
   );
 }
 
+const transportersOnly = process.argv.includes('--transporters');
 const accountTypesOnly = process.argv.includes('--bank-account-types');
 const purposeOnly = process.argv.includes('--contact-purpose');
 const plannerOnly = process.argv.includes('--fabric-planner');
@@ -2201,6 +2203,17 @@ try {
     configured.map(({ key }) => key).sort(),
     FILE_TARGETS.map(({ key }) => key).sort(),
   );
+  if (transportersOnly)
+    await transportersWorkflow({
+      page,
+      db,
+      actor,
+      denied,
+      context,
+      authenticatedContext,
+      viewerSession,
+      app,
+    });
   if (plannerOnly) await fabricPlannerWorkflow();
   if (purposeOnly) await contactPurposeWorkflow();
   if (accountTypesOnly)
@@ -2240,7 +2253,12 @@ try {
       }
     }
   }
-  for (const target of modalOnly || photoOnly || plannerOnly || purposeOnly || accountTypesOnly
+  for (const target of modalOnly ||
+  photoOnly ||
+  plannerOnly ||
+  purposeOnly ||
+  accountTypesOnly ||
+  transportersOnly
     ? []
     : FILE_TARGETS) {
     if (selected.size && !selected.has(target.key)) continue;
