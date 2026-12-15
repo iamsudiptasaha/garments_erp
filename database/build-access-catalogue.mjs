@@ -12,6 +12,7 @@ const definitions={
  productionFlags:{write:['flags_list']},productionGenders:{write:['gender']},
  productionItems:{write:['item','item_part','item_size_list','item_cut_ratio','variant_item','production_checklist'],read:['variant','brand_list','product_type_list','attachments','part_list','size_list','job','item_status_list',...labChain,'color_map','color_map_by_brand','view_item_part_fabric_labdip_status']},
  productionJobs:{write:['job','variant_item_per_job','stage_pieces','job_assignees'],read:['item','item_part','part_list','stage','stage_type','item_status_list','job_worker','contacts','employee','variant','item_size_list','size_list','challan_job_item','challan_job_item_pieces']},
+ billingTransporters:{write:['transporter'],read:['contacts','contact_purpose']},
  productionWorkers:{write:['job_worker'],read:['contacts','contact_purpose','job']},
  productionParts:{write:['item_part'],read:['item','part_list','job']},
  productionItemSizes:{write:['item_size_list'],read:['item','size_list']},

@@ -478,6 +478,7 @@
       "productionUpdateTaskStatus",
       "productionItems",
       "productionWorkers",
+      "billingTransporters",
       "productionDesigns",
       "productionStages",
       "productionStageTypes",
@@ -592,5 +593,20 @@
     "writeResponses": "Existing Fabric/Production commands retain locks, validation and atomicity; return saved owning aggregates, merged by stable identity with explicit deleted IDs. Targeted bounded-list invalidation.",
     "productionReceipts": "public.erp_production_command: actor-scoped UUID/exact command binding, same transaction as existing board/task/move command. Replays wait for commit; current permissions and employee verification remain mandatory; receipt response keys recheck current scope. Unknown is not rollback.",
     "receiptTable": "garments_erp.production_command_receipt; RLS enabled, no browser table grants; no automatic background retry or parallel QR authorization."
+  },
+  "transportersMaster": {
+    "permissionScreen": "billingTransporters",
+    "root": "transporter",
+    "writableFields": [
+      "contacts_id",
+      "contact_purpose_id"
+    ],
+    "links": {
+      "contacts_id": "contacts",
+      "contact_purpose_id": "contact_purpose"
+    },
+    "readCommand": "public.erp_production_setup_page",
+    "saveCommand": "public.erp_save_production_setup",
+    "ownership": "Billing master reuses Job Workers setup page/editor and guarded create/edit, revision and audit boundary. Contacts and Contact Purpose are selected existing records, never edited here. Supplier Preferred Transport and Dispatch read this same transporter ID and current company label. No delete or attachments."
   }
 }

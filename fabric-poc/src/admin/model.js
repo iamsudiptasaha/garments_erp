@@ -7,15 +7,17 @@ export const resources = [
       id: key,
       label: p.title,
       group:
-        p.section === 'colours'
-          ? 'Colours'
-          : p.section === 'production'
-            ? 'Production'
-            : p.section === 'inventory'
-              ? 'Raw Material Inventory'
-              : p.section === 'miscellaneous'
-                ? 'Miscellaneous'
-                : 'Fabric',
+        p.section === 'billing'
+          ? 'Billing'
+          : p.section === 'colours'
+            ? 'Colours'
+            : p.section === 'production'
+              ? 'Production'
+              : p.section === 'inventory'
+                ? 'Raw Material Inventory'
+                : p.section === 'miscellaneous'
+                  ? 'Miscellaneous'
+                  : 'Fabric',
       actions:
         p.permissionActions || (p.readonly ? ['view', 'format', 'export', 'print'] : actions),
     })),

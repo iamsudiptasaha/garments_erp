@@ -629,6 +629,15 @@
       "route": "fabric.html#transferableMaterials",
       "sort_order": 36,
       "admin_only": false
+    },
+    {
+      "key": "billingTransporters",
+      "name": "Transporters",
+      "resource_type": "screen",
+      "parent": "section:billing",
+      "route": "/fabric.html#billingTransporters",
+      "sort_order": 69,
+      "admin_only": false
     }
   ],
   "tables": [
@@ -5732,6 +5741,36 @@
       "can_view": true,
       "can_create": true,
       "can_edit": true,
+      "can_delete": false
+    },
+    {
+      "resource_key": "billingTransporters",
+      "schema_name": "garments_erp",
+      "table_name": "transporter",
+      "relation_type": "primary",
+      "can_view": true,
+      "can_create": true,
+      "can_edit": true,
+      "can_delete": false
+    },
+    {
+      "resource_key": "billingTransporters",
+      "schema_name": "garments_erp",
+      "table_name": "contacts",
+      "relation_type": "lookup",
+      "can_view": true,
+      "can_create": false,
+      "can_edit": false,
+      "can_delete": false
+    },
+    {
+      "resource_key": "billingTransporters",
+      "schema_name": "garments_erp",
+      "table_name": "contact_purpose",
+      "relation_type": "lookup",
+      "can_view": true,
+      "can_create": false,
+      "can_edit": false,
       "can_delete": false
     }
   ]
