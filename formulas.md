@@ -27,6 +27,8 @@ Source: [Fabric domain](fabric-poc/src/fabric/domain.js). The [legacy workbook](
 
 Sources: [transaction RPCs](supabase/migrations/20261108150000_raw_material_transactions.sql) and [inventory domain](fabric-poc/src/inventory/domain.js).
 
+- Raw material PO numbering uses the existing `generate_raw_material_po_number()` and `document_number_counter`: `SCPO/XXXX/YY-YY`, four sequential digits per April–March financial year from database `CURRENT_DATE`. Allocation occurs only in the successful guarded insert transaction; failed saves roll back the counter. Existing numbers remain immutable. Vendor billed item wording is optional invoice metadata and contributes to no stock, identity, matching, costing or SKU calculation. [Approved Inventory migration](supabase/migrations/20261215081401_inventory_category_help_po_number_vendor_name.sql)
+
 - Available on a receipt = receipt billed quantity − sum of issues on that receipt. When editing an issue, exclude its existing quantity before checking the replacement. A reconciliation that closes the receipt must account for the remaining quantity.
 - Total receipts allocated to a dyed-fabric batch must stay within its final quantity. Keep calculations within the material's stock unit.
 

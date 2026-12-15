@@ -1,3 +1,4 @@
+import { CategoryHelp } from '../inventory/category-help.js';
 import { getAccessClient } from '../access/client.js';
 import { RecordAttachmentField, useRecordAttachments } from '../files/record-attachments.js';
 import { CheckoutVariantPicker } from './checkout-variant-picker.js';
@@ -154,6 +155,13 @@ export function BillEditor({
     }));
   }
   function field(f, value, onChange, prefix) {
+    if (page === 'materials' && f.key === 'category_list_id' && !f.withoutHelp)
+      return h(
+        'div',
+        { key: f.key, className: 'material-category-field' },
+        field({ ...f, withoutHelp: true }, value, onChange, prefix),
+        h(CategoryHelp, { categories: data.category_list || [] }),
+      );
     if (page === 'materialIssues' && f.key === 'variant_item_id')
       return h(CheckoutVariantPicker, { key: f.key, data, value, onChange });
     if (page === 'dyeBills' && f.key === 'dyeing_program_item_id')

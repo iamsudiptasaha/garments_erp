@@ -177,6 +177,17 @@ export function inspectBoundaries({schema,catalogue,policy,functions,links=emplo
    if(!schema.foreign_keys.some(f=>f.schema==='garments_erp'&&f.table===transporters.root&&f.definition.includes(`FOREIGN KEY (${field}) REFERENCES garments_erp.${target}(id)`)))
     errors.push('Transporters: selector must reference its existing master FK');
  }
+ const inventory=policy.inventoryApprovedChanges;
+ if(inventory){
+  const setup=functions.get(inventory.setupFunction);
+  const transaction=functions.get(inventory.transactionFunction);
+  if(setup?.includes("fields := array['purchase_order_number'") || !setup?.includes("fields := array['raw_material_supplier_list_id','employee_id'];"))
+   errors.push('Inventory: purchase order number must not be client-writable');
+  if(!transaction?.includes("'is_transferable','vendor_billed_item_name']") || !transaction.includes("nullif(btrim(receipt.vendor_billed_item_name),'')") || !transaction.includes("vendor_billed_item_name = case when p_values ? 'vendor_billed_item_name'"))
+   errors.push('Inventory: vendor invoice description must be nullable receipt-owned metadata');
+  if(!functions.get('garments_erp.preserve_raw_material_po_number')?.includes('new.purchase_order_number is distinct from old.purchase_order_number'))
+   errors.push('Inventory: purchase order number must remain immutable');
+ }
  const fabric=functions.get('garments_erp.fabric_contract')??functions.get('garments_access.fabric_contract');
  if(fabric){const literal=fabric.match(/select\s+'((?:[^']|'')*)'::jsonb/i);if(!literal)errors.push('Fabric: SQL contract is not inspectable');else if(JSON.stringify(JSON.parse(literal[1].replaceAll("''","'")))!==JSON.stringify(fabricContract))errors.push('Fabric: backend writable contract differs from UI contract');}
  const production=functions.get('garments_erp.production_setup_contract')??functions.get('garments_access.production_setup_contract');

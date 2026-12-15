@@ -36,6 +36,11 @@ function editionGroupReleaseSchema(schema) {
  return next;
 }
 function checkoutReleaseSchema(schema) {
+ const vendorMigration = '20261215081401_inventory_category_help_po_number_vendor_name.sql';
+ const vendorSql = readFileSync(new URL('../supabase/migrations/' + vendorMigration, import.meta.url), 'utf8');
+ if (!vendorSql.includes('add column if not exists vendor_billed_item_name text'))
+  throw Error('Stock receipts require nullable invoice description metadata');
+ schema={...schema,columns:[...schema.columns,{table_schema:'garments_erp',table_name:'raw_material_check_in',column_name:'vendor_billed_item_name',data_type:'text',is_nullable:'YES',pending_migration:vendorMigration}]};
  const migration = '20261108135000_checkout_variant.sql';
  const sql = readFileSync(new URL('../supabase/migrations/' + migration, import.meta.url), 'utf8');
  if (!sql.includes('add column variant_item_id bigint references garments_erp.variant_item (id)'))

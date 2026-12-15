@@ -609,4 +609,47 @@
     "saveCommand": "public.erp_save_production_setup",
     "ownership": "Billing master reuses Job Workers setup page/editor and guarded create/edit, revision and audit boundary. Contacts and Contact Purpose are selected existing records, never edited here. Supplier Preferred Transport and Dispatch read this same transporter ID and current company label. No delete or attachments."
   }
+,
+  "inventoryApprovedChanges": {
+    "migration": "20261215081401_inventory_category_help_po_number_vendor_name.sql",
+    "categoryHelp": {
+      "owner": "materials",
+      "source": "category_list",
+      "fields": [
+        "name",
+        "series",
+        "description"
+      ],
+      "mode": "read-only existing Inventory snapshot; no master mutation"
+    },
+    "purchaseOrderNumber": {
+      "owner": "materialOrders",
+      "table": "raw_material_purchase_order",
+      "column": "purchase_order_number",
+      "generator": "garments_erp.generate_raw_material_po_number",
+      "counter": "document_number_counter",
+      "clientWritable": false,
+      "immutable": true,
+      "allocation": "Insert default in successful guarded save transaction; April-March CURRENT_DATE financial year"
+    },
+    "vendorBilledItemName": {
+      "owner": "materialReceipts",
+      "table": "raw_material_check_in",
+      "column": "vendor_billed_item_name",
+      "type": "text",
+      "nullable": true,
+      "blank": "NULL",
+      "meaning": "Vendor invoice description only; no material identity, matching, quantity, cost or SKU effect"
+    },
+    "setupFunction": "garments_erp.save_raw_material_setup",
+    "transactionFunction": "garments_erp.save_raw_material_transaction",
+    "permissions": "Existing resource-specific create/edit guards and revisions; no grants or new screens",
+    "preserved": [
+      "PO header/line source selection",
+      "receipt attachments",
+      "transporter relationships",
+      "transferability guards",
+      "FAB and ACC SKU triggers"
+    ]
+  }
 }

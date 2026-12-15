@@ -1,3 +1,4 @@
+import { inventoryApprovedWorkflow } from './inventory-approved-browser.mjs';
 import { transportersWorkflow } from './transporters-browser.mjs';
 import { contactPurposeContactsWorkflow } from './contact-purpose-contacts-browser.mjs';
 import { bankAccountTypesWorkflow } from './bank-account-types-browser.mjs';
@@ -71,10 +72,11 @@ assert.match(app, /^http:\/\/127[.]0[.]0[.]1:\d+$/);
 const filesService = process.env.ATTACHMENT_FILES_SERVICE;
 if (filesService) assert.equal(filesService, 'http://127.0.0.1:18765');
 const browser = await chromium.launch();
-async function authenticatedContext(session) {
+async function authenticatedContext(session, options = {}) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     acceptDownloads: true,
+    ...options,
   });
   await context.route('https://erp-local.invalid/**', async (route) => {
     const url = new URL(route.request().url());
@@ -1120,6 +1122,27 @@ async function nativeRecordModal(target, createdId) {
     if (target.key === 'employeePhoto') await verifyPhotoPreview();
     if (target.key === 'itemImage') await verifyItemPreview();
     await viewModalFile(b('View ' + field), saved);
+    if (stockReceipt) {
+      const vendorName = 'Invoice wording with saved attachment ' + randomUUID();
+      await dialog.getByLabel('Vendor Billed Item Name', { exact: true }).fill(vendorName);
+      const beforeMetadata = await readCurrent(target, row.id);
+      await b(review).click();
+      await dialog.getByText(vendorName, { exact: false }).waitFor();
+      await b(confirm).click();
+      await hidden();
+      assert.deepEqual(await readCurrent(target, row.id), beforeMetadata);
+      assert.equal(
+        (
+          await db.query(
+            'select vendor_billed_item_name from garments_erp.raw_material_check_in where id=$1',
+            [row.id],
+          )
+        ).rows[0].vendor_billed_item_name,
+        vendorName,
+      );
+      await open();
+      await viewModalFile(b('View ' + field), saved);
+    }
   }
   if (target.key === 'itemImage') {
     const saved = await readCurrent(target, row.id);
@@ -2184,6 +2207,7 @@ async function contactPurposeWorkflow() {
   );
 }
 
+const inventoryOnly = process.argv.includes('--inventory-approved');
 const transportersOnly = process.argv.includes('--transporters');
 const accountTypesOnly = process.argv.includes('--bank-account-types');
 const purposeOnly = process.argv.includes('--contact-purpose');
@@ -2203,6 +2227,16 @@ try {
     configured.map(({ key }) => key).sort(),
     FILE_TARGETS.map(({ key }) => key).sort(),
   );
+  if (inventoryOnly)
+    await inventoryApprovedWorkflow({
+      page,
+      db,
+      actor,
+      denied,
+      app,
+      authenticatedContext,
+      session,
+    });
   if (transportersOnly)
     await transportersWorkflow({
       page,
@@ -2258,7 +2292,8 @@ try {
   plannerOnly ||
   purposeOnly ||
   accountTypesOnly ||
-  transportersOnly
+  transportersOnly ||
+  inventoryOnly
     ? []
     : FILE_TARGETS) {
     if (selected.size && !selected.has(target.key)) continue;
