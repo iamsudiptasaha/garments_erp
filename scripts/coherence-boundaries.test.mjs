@@ -67,3 +67,12 @@ test('Employee reference maintenance cannot write an unreviewed master',()=>{
  f.functions.set(name,f.functions.get(name).replace("'supporting_document_type'","'contacts'"));
  assert.ok(inspectBoundaries(f).some(error=>error.includes('reference maintenance differs')));
 });
+
+test('Transporters cannot write Contacts or lose their existing FK relationships',()=>{
+ const f=fixture();f.catalogue=structuredClone(catalogue);
+ f.catalogue.mappings.find(m=>m.resource_key==='billingTransporters'&&m.table_name==='contacts').can_edit=true;
+ assert.ok(inspectBoundaries(f).some(e=>e.includes('Transporters: only the existing master')));
+ f.catalogue=catalogue;f.schema=structuredClone(schema);
+ f.schema.foreign_keys=f.schema.foreign_keys.filter(f=>f.table!=='transporter');
+ assert.ok(inspectBoundaries(f).some(e=>e.includes('Transporters: selector must reference')));
+});

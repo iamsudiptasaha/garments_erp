@@ -197,6 +197,7 @@ const recordOverviewColumns = {
   brands: ['name', 'contact', 'purpose'],
   productionStages: ['name', 'abbr', 'order', 'type', 'track'],
   productionWorkers: ['name', 'contact', 'purpose', 'jobs'],
+  billingTransporters: ['name', 'purpose'],
   productionItems: ['name', 'brand', 'product', 'season', 'batch_number'],
 };
 
@@ -2078,15 +2079,17 @@ function App({ live, refreshWorkspaceAccess }) {
                                   null,
                                   h(RecordPageHeading, {
                                     eyebrow:
-                                      (spec.section === 'colours'
-                                        ? 'COLOURS / '
-                                        : spec.section === 'production'
-                                          ? 'PRODUCTION / '
-                                          : spec.section === 'inventory'
-                                            ? 'RAW MATERIAL INVENTORY / '
-                                            : spec.section === 'miscellaneous'
-                                              ? 'MISCELLANEOUS / '
-                                              : 'FABRIC / ') + spec.title.toUpperCase(),
+                                      (spec.section === 'billing'
+                                        ? 'BILLING / '
+                                        : spec.section === 'colours'
+                                          ? 'COLOURS / '
+                                          : spec.section === 'production'
+                                            ? 'PRODUCTION / '
+                                            : spec.section === 'inventory'
+                                              ? 'RAW MATERIAL INVENTORY / '
+                                              : spec.section === 'miscellaneous'
+                                                ? 'MISCELLANEOUS / '
+                                                : 'FABRIC / ') + spec.title.toUpperCase(),
                                     title: spec.title,
                                     description: spec.subtitle,
                                     view,
