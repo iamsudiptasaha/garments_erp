@@ -20,3 +20,11 @@ reports/
 *.dump
 *.backup
 **/.wrangler/
+
+# Local preservation bundles and editor-generated temporary files.
+/cleanup-*.local/
+*.swp
+*.swo
+*~
+*.orig
+*.rej

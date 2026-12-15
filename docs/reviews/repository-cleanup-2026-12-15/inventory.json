@@ -1,0 +1,2474 @@
+{
+  "auditedAt": "2026-12-15",
+  "base": "51fc581",
+  "sharedHead": "d044cddad7cd31376ac14aa33e84b90f46116dfb",
+  "sharedChanges": [
+    {
+      "path": ".github/workflows/verify.yml",
+      "exists": true,
+      "sha256": "e44c49bfe278ead0a865e6908c519c89ba25f4ab848655e5448c5936a17c3b8c"
+    },
+    {
+      "path": "AGENTS.md",
+      "exists": true,
+      "sha256": "c26bb1cf33e800fc8b2297d282587938aba2488dac4f34fe3ffde481d62b0773"
+    },
+    {
+      "path": "PROJECT_HANDOVER 1_12_26.md",
+      "exists": true,
+      "sha256": "852c4a6893c9be5dd65611669371d39aaef893a6f06f3c271cd5959a975a1741"
+    },
+    {
+      "path": "PROJECT_HANDOVER 22_11_26.md",
+      "exists": true,
+      "sha256": "9c91206a5000ac6ce060dd419628571cf984d2218fc2ef96ed6d1b9f5e027dc1"
+    },
+    {
+      "path": "PROJECT_HANDOVER 24_11_26.md",
+      "exists": true,
+      "sha256": "29bb31b28c53531856aaf862ef216b5682a45ab9d9c3ca0f855e8e3afeeea539"
+    },
+    {
+      "path": "PROJECT_HANDOVER 3_12_26.md",
+      "exists": true,
+      "sha256": "68575638402d0284834345bcb5be5b53a5b79b545083504ace59bc79a8c886de"
+    },
+    {
+      "path": "PROJECT_HANDOVER 4_11_26.md",
+      "exists": true,
+      "sha256": "43e356afb11e45bd16535ed95635f3312f140236d5efcbca359e8c0f0dad9f1e"
+    },
+    {
+      "path": "PROJECT_HANDOVER.md",
+      "exists": true,
+      "sha256": "a212738a003c676433c5f62bf4edfd0868d0e8a05a303ce12e519bb4d12658e2"
+    },
+    {
+      "path": "PROJECT_HANDOVER_11_05_26_v2.md",
+      "exists": true,
+      "sha256": "1443afbba3402781a3ba29f23d512b816170f00130274b1f27d5aed02f31f6f3"
+    },
+    {
+      "path": "PROJECT_HANDOVER_11_05_26_v3.md",
+      "exists": true,
+      "sha256": "a8399c4a53e238845887239386bbf771e4178bfccac9b193efa02f07c3d87a71"
+    },
+    {
+      "path": "PROJECT_HANDOVER_11_08_26.md",
+      "exists": true,
+      "sha256": "6748fa3e95a4f0f92f6dd5b20b1445ed345c5b596612f0655f1f7503887ff1ce"
+    },
+    {
+      "path": "PROJECT_HANDOVER_12_05_26.md",
+      "exists": true,
+      "sha256": "af1fb7b28c60d9cc3c3db66b2e1473aa3c7b99f98a7e2465817f72d03029e722"
+    },
+    {
+      "path": "PROJECT_HANDOVER_13_11_26.md",
+      "exists": true,
+      "sha256": "a47802233ddde09a7aef7dc47167d8e4a5216ddd8019f1f63aa01d8e1d1bc7ed"
+    },
+    {
+      "path": "PROJECT_HANDOVER_16_11_26.md",
+      "exists": true,
+      "sha256": "71e3b6a0bad005e177e94b062b83fef4041f9a5ce78b6267b4ab8662a22b6b4d"
+    },
+    {
+      "path": "PROJECT_HANDOVER_5_11_26.md",
+      "exists": true,
+      "sha256": "04a9bec302ea5369f5738b5817105db5fca79e16b8e22ea95c10aa88d5142141"
+    },
+    {
+      "path": "PROJECT_HANDOVER_8_11_26_v2.md",
+      "exists": true,
+      "sha256": "0198a38f0661219496b69d989e8b6ae9368ef0c97383eae9dd63020fd02a23ef"
+    },
+    {
+      "path": "PROJECT_HANDOVER_9_11_26.md",
+      "exists": true,
+      "sha256": "29d5cab46f51e50567c9d35d69e67a9efe030ccf118a3361c52d03571ad46654"
+    },
+    {
+      "path": "PROJECT_HANDOVER_9_11_26_v2.md",
+      "exists": true,
+      "sha256": "ff02ce368a445635949991c237a3a284637addc2ea17fb2c1a2281150a67fec8"
+    },
+    {
+      "path": "README.md",
+      "exists": true,
+      "sha256": "6ed7bb0ec5b21e22f6f73c3f3ae77d456e62f9a3c22847eae12606743cc0b261"
+    },
+    {
+      "path": "database/contracts/ownership.json",
+      "exists": true,
+      "sha256": "bdef1e109c78a5f644b6c298015bcb2c868f69a1eea3d4b15db214fb29267699"
+    },
+    {
+      "path": "database/tests/attachment-browser-fixture.sql",
+      "exists": true,
+      "sha256": "518b64ac06ac27e2c343e47c9af4cd6329f3a01b6de5cabaeae4ba7f0da089a9"
+    },
+    {
+      "path": "database/tests/attachment-browser-workflow-fixture.sql",
+      "exists": true,
+      "sha256": "a350839d5ce52563bdf184403bf5527e1d719ef3b316a62609c572986855a685"
+    },
+    {
+      "path": "database/tests/contacts-workspace.sql",
+      "exists": true,
+      "sha256": "f0aa4eb0107315eb5447d8f4fb4ac7dab33825cc094dd57f9fcde7a5dd060f0f"
+    },
+    {
+      "path": "docs/README.md",
+      "exists": true,
+      "sha256": "8326112d09d13410e661f8bc055b881a238debcab3162d057d4e5fc3e2408ff9"
+    },
+    {
+      "path": "docs/account-lifecycle-rollout.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/admin-rbac.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/architecture.md",
+      "exists": true,
+      "sha256": "46a82c0b5e11c6296cc3c0cf0b6afb1b63fe4ef9a4fe95ada8c6439dbb3230af"
+    },
+    {
+      "path": "docs/archive/access-admin-employee/account-lifecycle-rollout.md",
+      "exists": true,
+      "sha256": "5ddd42638149c84e690c2bc2e995186b3ff08ab130ca5dc7bb8950558f5f1c56"
+    },
+    {
+      "path": "docs/archive/access-admin-employee/admin-rbac.md",
+      "exists": true,
+      "sha256": "beda723c4568da637b10a88c9b0d9c3c33f6c2c44f77d3fb1fad1aeec4d856dc"
+    },
+    {
+      "path": "docs/archive/access-admin-employee/contacts-workspace.md",
+      "exists": true,
+      "sha256": "40da460708ae1b776950aed6744e62c86a54de989407fe5e3f2590f7b51c7fc2"
+    },
+    {
+      "path": "docs/archive/access-admin-employee/employee-workspace.md",
+      "exists": true,
+      "sha256": "90573ff7a412f4146fd035c9700ed1c17bcc245e9a186a4cc8c7a9422b59612f"
+    },
+    {
+      "path": "docs/archive/access-admin-employee/live-user-management.md",
+      "exists": true,
+      "sha256": "1f7db7a1a2b1db7f834e8a583ba577b22183ddcb102ab7109155147b759666ff"
+    },
+    {
+      "path": "docs/archive/access-admin-employee/user-management-design.md",
+      "exists": true,
+      "sha256": "ce065905ff9b4c532d87e80bfbf37672423e11bcffb2a075dd4f371eabcf7e19"
+    },
+    {
+      "path": "docs/archive/checkpoints/2026-10-27-fabric.md",
+      "exists": true,
+      "sha256": "007aaa982a39ec39b13d0993f50c4253346aa06aa92b5244a9fc767537aa432d"
+    },
+    {
+      "path": "docs/archive/checkpoints/2026-10-27-inventory.md",
+      "exists": true,
+      "sha256": "bc982fe2b2d0d39be23c44ac196f577dcf84fb2b8550abd27a244a56518d1ba6"
+    },
+    {
+      "path": "docs/archive/checkpoints/checkpoint-2026-10-28.md",
+      "exists": true,
+      "sha256": "b40ad4348cd58398529e63757320f194d51d072a7e57faba4008b3dc6559d0e0"
+    },
+    {
+      "path": "docs/archive/checkpoints/er-review-2026-10-29.md",
+      "exists": true,
+      "sha256": "3c1c62bea79bf3c62243f8d60d7128eab46682391a0a8703c72caa5bd9eacc72"
+    },
+    {
+      "path": "docs/archive/experiments/spreadsheet-prototypes.md",
+      "exists": true,
+      "sha256": "7f26f39440275b3c739c36d0d52947ca71f81197fd0135a320a1b402b4a730d5"
+    },
+    {
+      "path": "docs/archive/fabric-colours-inventory/colours-ui.md",
+      "exists": true,
+      "sha256": "b02bffec699d0602467ace23e3072fb2d015fa5643e3d69ab170226c6b789cd1"
+    },
+    {
+      "path": "docs/archive/fabric-colours-inventory/fabric-data-map.md",
+      "exists": true,
+      "sha256": "9ee1d5f554e35519cd321837e3304e226461a3218bc965c946dc19d2492ec2a9"
+    },
+    {
+      "path": "docs/archive/fabric-colours-inventory/fabric-database-alignment.md",
+      "exists": true,
+      "sha256": "db630b77c65316eec96b67abccc953b3f1f3e44f710c52e26508f1fb7a0ce142"
+    },
+    {
+      "path": "docs/archive/fabric-colours-inventory/fabric-live-readiness-2026-10-30.md",
+      "exists": true,
+      "sha256": "de764af47b116dd1469addd54931fda7d43eafb5f60b15f64e842c638adca35f"
+    },
+    {
+      "path": "docs/archive/fabric-colours-inventory/fabric-reference-sync-2026-10-30.md",
+      "exists": true,
+      "sha256": "d27ccd39b78b3f30635b9403a790cdc495ff60af629c92caafd6b6cb8ff2e72b"
+    },
+    {
+      "path": "docs/archive/fabric-colours-inventory/lab-dip-editions.md",
+      "exists": true,
+      "sha256": "9b285ced93792c5d0093404ce6b96e8ba45adf64f7a78b074bd689532c03441c"
+    },
+    {
+      "path": "docs/archive/fabric-colours-inventory/live-fabric-connection.md",
+      "exists": true,
+      "sha256": "7d035734167f33476a86229a1a216a352f207f80cd921b7d9e12e0f967539db8"
+    },
+    {
+      "path": "docs/archive/fabric-colours-inventory/raw-material-inventory.md",
+      "exists": true,
+      "sha256": "f8dc3d224315bc445f37f939eb2f9f32f4a2aee2911be6122fe852a64d4409e2"
+    },
+    {
+      "path": "docs/archive/infrastructure-ci-releases/ci-audit.md",
+      "exists": true,
+      "sha256": "d8a51e7f034d857130fc3ac6f3ea6b01620840a0ba0baa564a96f3e8883ed919"
+    },
+    {
+      "path": "docs/archive/infrastructure-ci-releases/cloudflare-workers.md",
+      "exists": true,
+      "sha256": "2bb39b245ea08bdca806be1238328d33d0f73cc127d39e317fdf87377a03a050"
+    },
+    {
+      "path": "docs/archive/infrastructure-ci-releases/common-modules-production-release.md",
+      "exists": true,
+      "sha256": "585c2a6a9dbeca9a5482a5cb7b8b6daa027930ea2349b48504298e8c386f9328"
+    },
+    {
+      "path": "docs/archive/infrastructure-ci-releases/common-modules-production-rollout.md",
+      "exists": true,
+      "sha256": "d4ba46ec8a3a6de5cdf0302d34a88a8556c93d96a86cabc60ea0498ae8a58829"
+    },
+    {
+      "path": "docs/archive/infrastructure-ci-releases/file-storage.md",
+      "exists": true,
+      "sha256": "3ec70c0b67666c976d07c48b38352861fd287c80b0201a739c72b56900fde38b"
+    },
+    {
+      "path": "docs/archive/infrastructure-ci-releases/gmail-worker-setup.md",
+      "exists": true,
+      "sha256": "a99c6c9ad46fc057d575ca4cadbd7118873b6f1b0c35e31f6a97d366d0c70c67"
+    },
+    {
+      "path": "docs/archive/infrastructure-ci-releases/secure-ci-setup.md",
+      "exists": true,
+      "sha256": "e2ad2e685511fd4f68f67900ff8de6d074ed27ca2d8fd3f71584dcacef5057f0"
+    },
+    {
+      "path": "docs/archive/production-common-modules/common-modules-completion.md",
+      "exists": true,
+      "sha256": "4a9c1f089d2229b51820ffb871a6861a6232b4dc9b62348aa5351d1a297e1656"
+    },
+    {
+      "path": "docs/archive/production-common-modules/common-modules-readiness-2026-10-31.md",
+      "exists": true,
+      "sha256": "b1e8824774c9b5425b7ee5d03067ba49c4dea2e155a381eeeb89e2662cb31f59"
+    },
+    {
+      "path": "docs/archive/production-common-modules/miscellaneous.md",
+      "exists": true,
+      "sha256": "73cf2033854d7055b57742954caae7129509b6a525216428ca12251d75e95788"
+    },
+    {
+      "path": "docs/archive/production-common-modules/production-corrections-2026-10-29.md",
+      "exists": true,
+      "sha256": "666dae5a87677eea4226a82a13ab870222658060030d5f3919cda53420908d04"
+    },
+    {
+      "path": "docs/archive/production-common-modules/production.md",
+      "exists": true,
+      "sha256": "7eaae7dfb4427480262de93790da194dca7ac86ebe780c1332ce7c1a4173910f"
+    },
+    {
+      "path": "docs/archive/setup-architecture-quality/architecture.md",
+      "exists": true,
+      "sha256": "e9d6e1ae108916724d7f08fab07cc60bc438b87c08aae44c4a60b1f7d1a316f7"
+    },
+    {
+      "path": "docs/archive/setup-architecture-quality/code-quality.md",
+      "exists": true,
+      "sha256": "8f3b2241354f36d29d6a18a383438a7e504c551fd793dca59d883ab3e3092bbe"
+    },
+    {
+      "path": "docs/archive/setup-architecture-quality/coherence-service.md",
+      "exists": true,
+      "sha256": "4e6888603cd5e3dadb534eb60aac140d31f4fc4d51882db74a7118001b489036"
+    },
+    {
+      "path": "docs/archive/setup-architecture-quality/setup.md",
+      "exists": true,
+      "sha256": "e757273f4e513bfbb4feba400a062d1b510fb9029a0186cdb91167c4bc3d9997"
+    },
+    {
+      "path": "docs/archive/setup-architecture-quality/timestamps-and-timeline.md",
+      "exists": true,
+      "sha256": "fe6183926f3d27ae35e7f3af2389b12987cbabfb370362bc0ffbf25a25924782"
+    },
+    {
+      "path": "docs/authentication-security.md",
+      "exists": true,
+      "sha256": "4aa03affe1ee30e50106859a2fe84987f56ea0a910dd73f05312782762195b24"
+    },
+    {
+      "path": "docs/checkpoint-2026-10-28.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/checkpoints/2026-10-27-fabric.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/checkpoints/2026-10-27-inventory.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/ci-audit.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/cloudflare-workers.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/code-quality.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/coherence-service.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/colours-ui.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/common-modules-completion.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/common-modules-production-release.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/common-modules-production-rollout.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/common-modules-readiness-2026-10-31.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/contacts-workspace.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/database-conventions.md",
+      "exists": true,
+      "sha256": "cae83cbfb15cbce8c9e7dd73569979392def06bc436147d7b00ddf8a7af46503"
+    },
+    {
+      "path": "docs/deployment-ci.md",
+      "exists": true,
+      "sha256": "c792127afb84872fbd85b2d378f54abe5427d57b7eb3964472dc39b09b200e78"
+    },
+    {
+      "path": "docs/design-system.md",
+      "exists": true,
+      "sha256": "4e18ddc1b6421c9ccc47551332f04ea2bf8dcb6f73dc410e069a0138cbb4e691"
+    },
+    {
+      "path": "docs/employee-workspace.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/er-review-2026-10-29.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/fabric-data-map.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/fabric-database-alignment.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/fabric-live-readiness-2026-10-30.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/fabric-reference-sync-2026-10-30.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/file-storage.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/gmail-worker-setup.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/item-costing-audit.md",
+      "exists": true,
+      "sha256": "a62ed3bd5c8e353e91f547eb3528eade4cfa078cb2e05069d58eb53326776279"
+    },
+    {
+      "path": "docs/lab-dip-editions.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/live-fabric-connection.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/live-user-management.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/miscellaneous.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/modules/administration.md",
+      "exists": true,
+      "sha256": "280224025988942a0b314562a800517774a53621ea57b1891b1f8aa6b79c29c1"
+    },
+    {
+      "path": "docs/modules/colours.md",
+      "exists": true,
+      "sha256": "2d7cb2f9955e1de7b87d5c22717881b549b47dd030a70ceabae4d697ac7825a2"
+    },
+    {
+      "path": "docs/modules/contacts.md",
+      "exists": true,
+      "sha256": "1add272476cd152663c55c724750d7baa39dc97e77e66e5fcf47853402c4188a"
+    },
+    {
+      "path": "docs/modules/employee.md",
+      "exists": true,
+      "sha256": "639e00ae837fd39069bcb5469a9277eecafef2e127b58f94289b7d426effbcb3"
+    },
+    {
+      "path": "docs/modules/fabric.md",
+      "exists": true,
+      "sha256": "b8e044e3b33e70f174c24ffc45f0a3157139c1306429bb57f8966d7218613a77"
+    },
+    {
+      "path": "docs/modules/finished-goods.md",
+      "exists": true,
+      "sha256": "3714e9883dc30555b32a0e64d36dfa3707363384bc22b81da2dea39c6ab9079c"
+    },
+    {
+      "path": "docs/modules/inventory.md",
+      "exists": true,
+      "sha256": "422420c83525a2cde8a22150c3540d0ca8c3db108eddc1686674b24a33290095"
+    },
+    {
+      "path": "docs/modules/production-prototype.md",
+      "exists": true,
+      "sha256": "660e8cd9fa5f7e555e75dbe8971f8789585d55327ea22dac104adf3317438715"
+    },
+    {
+      "path": "docs/production-corrections-2026-10-29.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/production-database-release.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/production.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/raw-material-inventory.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/runbooks/employee-contacts-database-release.md",
+      "exists": true,
+      "sha256": "d493e7649f1d2d6bdedce1419f805abdcac5f515e079d09d3ec89e8c2a18c070"
+    },
+    {
+      "path": "docs/runbooks/recovery-mailer.md",
+      "exists": true,
+      "sha256": "c09fd20a1b3e43230c1bf334969dd109287276aedb2751f60b59a32aa1c60a87"
+    },
+    {
+      "path": "docs/secure-ci-setup.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/setup.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/timestamps-and-timeline.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/user-management-design.md",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "fabric-poc/README.md",
+      "exists": true,
+      "sha256": "06d331b0588b6dcbbb0c5b22e881ef28dfaea8479458af27ee9c588613b257f7"
+    },
+    {
+      "path": "fabric-poc/e2e/billing-buyer-po.spec.js",
+      "exists": true,
+      "sha256": "73852711e1c2b3566751e5894804a2851d47b091fd8f3133650f28d4f98d19e4"
+    },
+    {
+      "path": "fabric-poc/e2e/billing-workflow-local.spec.js",
+      "exists": true,
+      "sha256": "c954635cbab5a5f444e3b7f3f41d4cbc42fb3badc1e8c764383d115b67d54c8a"
+    },
+    {
+      "path": "fabric-poc/e2e/challan-live.spec.js",
+      "exists": true,
+      "sha256": "c08af3de91be97429088739065ff1ec33249862a6cb2a1e6ab70e10733151bae"
+    },
+    {
+      "path": "fabric-poc/e2e/contacts.spec.js",
+      "exists": true,
+      "sha256": "739a7b378ee9339086e59618d47db1712002e8afbde3d0cebf78296bf424d15d"
+    },
+    {
+      "path": "fabric-poc/e2e/employees.spec.js",
+      "exists": true,
+      "sha256": "9ed101c803fe4af4d6cd7147639359b29e12829ff583955f3617976e10fabf21"
+    },
+    {
+      "path": "fabric-poc/e2e/finished-goods-live.spec.js",
+      "exists": true,
+      "sha256": "0f34e67d0aad796b6edd0bc83f7012083e4b7722844c5c302d93962c14451700"
+    },
+    {
+      "path": "fabric-poc/e2e/navigation-preferences.spec.js",
+      "exists": true,
+      "sha256": "a7521c50cd04ae5729225e76dabcbccb3ed56b58a12d9e06c3b556ae8619df23"
+    },
+    {
+      "path": "fabric-poc/e2e/production-live.spec.js",
+      "exists": true,
+      "sha256": "e4c1c56af92fadf6695f16289da4da882959a3f90528f4883282bf912602cb98"
+    },
+    {
+      "path": "fabric-poc/e2e/production-portal.spec.js",
+      "exists": true,
+      "sha256": "75bb614d40d384cec708c2a4815c6b04ff2413c0351eb3f1a3d8a230d29f50a6"
+    },
+    {
+      "path": "fabric-poc/e2e/production-prototype.spec.js",
+      "exists": true,
+      "sha256": "94ad6d28cd12eb10dca8d5211fccc06077e6b160ad55efa92e0a599f75d410f6"
+    },
+    {
+      "path": "fabric-poc/e2e/worksheet-actions.spec.js",
+      "exists": true,
+      "sha256": "a243b3c8e9b60d86581a606c995478a7b13b6747db0f17fc55b658a6f0ea6677"
+    },
+    {
+      "path": "fabric-poc/integration/attachment-browser.mjs",
+      "exists": true,
+      "sha256": "550cf31a945bbdf8e0ba515d4868bc5e3f486ed1f2ee27c143efb2e96747d465"
+    },
+    {
+      "path": "fabric-poc/integration/attachment-fixture.png",
+      "exists": true,
+      "sha256": "b35a651756d8010025f90e4b395c20b20732739ba4286f7c329c352e7ec19b8a"
+    },
+    {
+      "path": "fabric-poc/src/access/app.js",
+      "exists": true,
+      "sha256": "bac6b3e6b677ad3182a889c544d6f963d3cdc4299f5f5e60b3b758cdaff09457"
+    },
+    {
+      "path": "fabric-poc/src/admin/account-lifecycle.js",
+      "exists": true,
+      "sha256": "d253e1b73bbf66b36c9f0d9ffce23824eb7458d632f43cdd886805b2514e325a"
+    },
+    {
+      "path": "fabric-poc/src/admin/panel.js",
+      "exists": true,
+      "sha256": "8bb71975938fbf570fc99542dfe953e74b00bea479a6b49c74b485c51a75089b"
+    },
+    {
+      "path": "fabric-poc/src/billing/buyer-po.js",
+      "exists": true,
+      "sha256": "9d1715e4e655232755e329e4ed4e7bcabcdc550ec41d0447a61ee7f1ec26e06e"
+    },
+    {
+      "path": "fabric-poc/src/billing/cartons.js",
+      "exists": true,
+      "sha256": "6513c3e33e1c72192f02503f3ea769d80658a1b7bf9a877b765da02f28d2424d"
+    },
+    {
+      "path": "fabric-poc/src/billing/dispatch.js",
+      "exists": true,
+      "sha256": "3baeee3ca0916c88b8c6ce4b97a673c27d660a41aaee78ae29d77650906a469e"
+    },
+    {
+      "path": "fabric-poc/src/billing/invoice-editor.js",
+      "exists": true,
+      "sha256": "97b8220165e02ac2192b4c3088272200914528d17ed457f06dd9edd5d2cdbf4d"
+    },
+    {
+      "path": "fabric-poc/src/billing/invoices.js",
+      "exists": true,
+      "sha256": "12e997f9fd84d1b9fa19ea31f7ba65d5ca05b0a6d8f9150d3795ea3561b46805"
+    },
+    {
+      "path": "fabric-poc/src/billing/returns.js",
+      "exists": true,
+      "sha256": "ccea516ce29e87dfc5d5dfbc00268e8ed17f19e19a68602bcd7f9498788bfa80"
+    },
+    {
+      "path": "fabric-poc/src/colours/cards.js",
+      "exists": true,
+      "sha256": "d0b76214e2eacb7f3e39eee466e604ddc96290fa9a5d8941288356469b347081"
+    },
+    {
+      "path": "fabric-poc/src/colours/editor.js",
+      "exists": true,
+      "sha256": "086309d405f5d516d57e1f157276d3ddf3d59e26820e7a6f0fa45f77ceae8f27"
+    },
+    {
+      "path": "fabric-poc/src/fabric/app.js",
+      "exists": true,
+      "sha256": "962636caa2d40f395ed0e8c956d787dafc1cfa4323cb27c2d7be8adc98c222e1"
+    },
+    {
+      "path": "fabric-poc/src/fabric/catalog.js",
+      "exists": true,
+      "sha256": "5ff01230a5bb6f273552adabf448e5748953b723f57c9e2bb38acda0931ea789"
+    },
+    {
+      "path": "fabric-poc/src/fabric/editor.js",
+      "exists": true,
+      "sha256": "f2f5a6a85815511506879d932edcb0a1304d5f3f1dd4fbc7f09598b936946dc2"
+    },
+    {
+      "path": "fabric-poc/src/fabric/grid-toolbar.js",
+      "exists": true,
+      "sha256": "ca58f0cdcedeedfda0f8bbaed408027d5be0631969a114ca1d060cf28a33292b"
+    },
+    {
+      "path": "fabric-poc/src/fabric/record-page.js",
+      "exists": false,
+      "sha256": null
+    },
+    {
+      "path": "fabric-poc/src/fabric/save-review.js",
+      "exists": true,
+      "sha256": "7efe5dde55245afe010e2c74f468aae3606d815043e4a13b1d4b731e92a2a21f"
+    },
+    {
+      "path": "fabric-poc/src/fabric/sheet.js",
+      "exists": true,
+      "sha256": "4669565eaf0552152dc3b18e75ccdbff043696e5be2a13522a7a62bfc39965a7"
+    },
+    {
+      "path": "fabric-poc/src/fabric/styles.css",
+      "exists": true,
+      "sha256": "445be953312204540c8047bbbda68ef153c1020fad19bc405a2bdaef6e734ff2"
+    },
+    {
+      "path": "fabric-poc/src/files/live.js",
+      "exists": true,
+      "sha256": "da91da1e85fb0e4da716fdb6ab0f2ef9452742dfa8fd435b79876b8cb02a4488"
+    },
+    {
+      "path": "fabric-poc/src/files/panel.js",
+      "exists": true,
+      "sha256": "57992760de6c75c88d816428ee31ec229229a0f7e198c352e842eff841036858"
+    },
+    {
+      "path": "fabric-poc/src/files/record-attachments.js",
+      "exists": true,
+      "sha256": "061f2ad13985681260ffa733474009997338bf0cfa7dfcf1262dad6658452c1a"
+    },
+    {
+      "path": "fabric-poc/src/finished-goods/catalogue.js",
+      "exists": true,
+      "sha256": "9820390a2668abca6de858e330bfcb9622155798cd48288751bffa19dba349e2"
+    },
+    {
+      "path": "fabric-poc/src/finished-goods/item-costing.js",
+      "exists": true,
+      "sha256": "69e284e7898593891ded4a1eb3af6b2fd514dc34ffd5df79dc99d3eb98fd7cbc"
+    },
+    {
+      "path": "fabric-poc/src/finished-goods/sheet-view.js",
+      "exists": true,
+      "sha256": "f02bf353fa114944e26ac838bc488615da30c515ec1af2ba41f6c0f08243756b"
+    },
+    {
+      "path": "fabric-poc/src/finished-goods/stock-form.js",
+      "exists": true,
+      "sha256": "7e48e9c2d2baf1efc2c8d9958a920087243ca76083077e82716d5612ac1d5834"
+    },
+    {
+      "path": "fabric-poc/src/hr/editor.js",
+      "exists": true,
+      "sha256": "94e8e91d39f1844c2500ab42c23d1fea93ec60d7dccdf8ceda0b7aed0ac26fbc"
+    },
+    {
+      "path": "fabric-poc/src/hr/panel.js",
+      "exists": true,
+      "sha256": "3e7573aacf09a8c7ad99cb29e7ffd8ae419c9bb0beb6cedc068b9af6a200a0ce"
+    },
+    {
+      "path": "fabric-poc/src/hr/styles.css",
+      "exists": true,
+      "sha256": "2da83a16097886297cff32ca19ce10f1a32162edbc7cd4a10994297517ba4e5a"
+    },
+    {
+      "path": "fabric-poc/src/miscellaneous/catalog.js",
+      "exists": true,
+      "sha256": "e62e701c2dc2a5a077f01fb876dde958c4ac96badf05df0d95dc0f7e08ae223d"
+    },
+    {
+      "path": "fabric-poc/src/miscellaneous/contact-editor.js",
+      "exists": true,
+      "sha256": "72807306eceb040a4b2d83efa650b4c54e6569fe89aef7b83d52357b6c3e3d83"
+    },
+    {
+      "path": "fabric-poc/src/miscellaneous/contact-model.js",
+      "exists": true,
+      "sha256": "060901962e57b12fe2a93ece5ebded3de8247e6980704261a2281a19fd4921b3"
+    },
+    {
+      "path": "fabric-poc/src/miscellaneous/domain.js",
+      "exists": true,
+      "sha256": "1b4917d102d411fe5f1d09eefb77054275a78d0c4bc7d9f747d5c8b8e620de2b"
+    },
+    {
+      "path": "fabric-poc/src/miscellaneous/live.js",
+      "exists": true,
+      "sha256": "b13c291b7d80a91b856c006b17ea0f08e5507610f8e1ab6fa3b75a6ae8afbc3f"
+    },
+    {
+      "path": "fabric-poc/src/production-documents/app.js",
+      "exists": true,
+      "sha256": "da6d23634e4f8fb9ddc2c78831cce59b904ea887ce11377aba74fcda94bb0022"
+    },
+    {
+      "path": "fabric-poc/src/production-documents/live.js",
+      "exists": true,
+      "sha256": "5052dfe574c853b03c26fe98ac2949f2c5d83ef7872fba9389cafdf50541f02e"
+    },
+    {
+      "path": "fabric-poc/src/production-task-board/handover.tsx",
+      "exists": true,
+      "sha256": "d99a01faac240e86c73164f88b0fa3a381080aa8f10143f589768b9b1d289461"
+    },
+    {
+      "path": "fabric-poc/src/production-task-board/item-editor.js",
+      "exists": true,
+      "sha256": "3fccb8908fbd846078eae91e9348e94b0200eb4a2ccacfec742ec5e536192866"
+    },
+    {
+      "path": "fabric-poc/src/production-task-board/start-production.tsx",
+      "exists": true,
+      "sha256": "22975a205958f89e3e4e58529f7818b86ab35d037ea3955e91c3fe39ddafa154"
+    },
+    {
+      "path": "fabric-poc/src/production-task-board/studio.tsx",
+      "exists": true,
+      "sha256": "8206271ad9c0b9374670a04b698b336e6b558fa0b7670cebed5a201992723812"
+    },
+    {
+      "path": "fabric-poc/tests/files.test.js",
+      "exists": true,
+      "sha256": "a0db86502874f8c9dd4cde71c3017eb8441d90bee2b9803c25a4ac8955086b1c"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/README.md",
+      "exists": true,
+      "sha256": "dddf7fc90b422d4ba6f9dec63a95f1e709030e09bc60406185dd0cfb2a08a401"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/architecture-live-metadata.json",
+      "exists": true,
+      "sha256": "d670c5e67b99aede03b55d1d5160a99a4cdb5a2b65ac52382c691cb536e4e6d5"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/architecture.md",
+      "exists": true,
+      "sha256": "372336adbc1bb20edfd64678dee2a51dcbd0dd73c45e1d6408220e3a24b48098"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/er-and-workflows.md",
+      "exists": true,
+      "sha256": "2296340b45a770045a1c58a43671d62359b533a60cd9ec340330363d733363e8"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/er-live-metadata.json",
+      "exists": true,
+      "sha256": "b117f03be911e2a97e93568a8539253a2ea87ef065389cbfc73094a9fba58616"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/preview/_headers",
+      "exists": true,
+      "sha256": "4c8ed12bf191b5e7f0de7f5211c1218dfc5197c9dcf3a068eabe72eff41343f8"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/preview/assets/review-workspace-CW3AVz8i.js",
+      "exists": true,
+      "sha256": "7cd672e130b1e61b4405a5aad563c5d236dc65115d53ea9f4fcf3cc7c0eb1cb5"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/preview/assets/review-workspace-D_1Gax_o.css",
+      "exists": true,
+      "sha256": "5600cea7391d93651dc74b21b6d6e2de735059d8b215e497fb3820c8f28be204"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/preview/finished-goods-preview.html",
+      "exists": true,
+      "sha256": "263f48a519b6a0082aa2a28efa4938c73f66035bac956677a2f71ff01244dc9d"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/preview/review-workspace.html",
+      "exists": true,
+      "sha256": "b64c403f4028c20e1e6cc86c82c27d12310c2b29928f261dee274e10b173e312"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/read-save-live-metadata.json",
+      "exists": true,
+      "sha256": "f03f68d85893889eaa49bc8350fba30a605709b60d242516b574e1fa144ecbaf"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/research.md",
+      "exists": true,
+      "sha256": "6b31904f691aa3be1b253a44cef2cb54bdc8310c3d5924b052e834fe1d6a38a2"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/failure.png",
+      "exists": true,
+      "sha256": "b7ef6463f9d63e79c55cb4ea44c1b3a17b708f97c7d294fb2854d4d167ec9992"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/historical.png",
+      "exists": true,
+      "sha256": "dcb9bbde3a1fd67a03e36998d732aecc3cc8d23296bc2fe9a983a5692b4073c2"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-A-1024.png",
+      "exists": true,
+      "sha256": "1e5b038c11aea27366f42478c02a2683180bc4fcd429cd178f518ede486de341"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-A-1440.png",
+      "exists": true,
+      "sha256": "0c569136fc601c52f7fbd5cce55b685a00591b0d0cfc1ebf1794e1b43c64fbf1"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-A-390.png",
+      "exists": true,
+      "sha256": "90a4fc8ad5c2d3d55adb5e9b7c9910f09bd2e646bfc446ed89c9828ca1c1ff32"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-A-detail.png",
+      "exists": true,
+      "sha256": "6092a20e4ebc4ec77203674c54a8bf2a9ecb17d57b9506e20f3b56887a444c34"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-A-editing.png",
+      "exists": true,
+      "sha256": "c1fc9c577eb539c2a0216af7b59891ba8b4dcdd7772dd66cf9e5bcfc348b4ec6"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-A-listing.png",
+      "exists": true,
+      "sha256": "375d4c88a029f611ca0b8d25827bd6237b745308b544267ce652f492ec63d3ca"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-A-review.png",
+      "exists": true,
+      "sha256": "20cfb65c9f621a16fd18d337383f62c5db80e27426ca15b30fa104d17a9d9aeb"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-B-1024.png",
+      "exists": true,
+      "sha256": "5dca0ff2e11c8ce6c17ad7cf07f2bbbc84384c9993489d9c499b6aa424d7715f"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-B-1440.png",
+      "exists": true,
+      "sha256": "4bff48585cb966706f113217a166aa9c0242948613da2cc9e3aabcf0c094204d"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-B-390.png",
+      "exists": true,
+      "sha256": "831ed81a2f887376376879de374b9723ec59babd71024c885872dc6a5d06b37a"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-B-detail.png",
+      "exists": true,
+      "sha256": "d34d2dc3054616d9ca14a4abd99159987a3fd7b1f70808470c2c1d4ce5e5a013"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-B-editing.png",
+      "exists": true,
+      "sha256": "61698c292870d74aaeee3603d6acc3085623275f65497834dd1aef21d6586385"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-B-listing.png",
+      "exists": true,
+      "sha256": "d34d2dc3054616d9ca14a4abd99159987a3fd7b1f70808470c2c1d4ce5e5a013"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/items-B-review.png",
+      "exists": true,
+      "sha256": "7f744abae69c927a54fad68f0ace15f7dfe5709f06c150647e7cc4ea7570c9e5"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/large-linked-requirements.png",
+      "exists": true,
+      "sha256": "fb7457424b954b3e82e059eb8ef5d4e698751bdcb117f8f21f4b400dd3c71f45"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/large-search.png",
+      "exists": true,
+      "sha256": "e89b4c0ca12acd4a164fc664b8688a89e8c3b5d48838a0ca6b7538fb81eaef93"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/permission-viewer.png",
+      "exists": true,
+      "sha256": "3f0f77b9a28dbbbfeda3fade11f4c3c8d89a3ef047baec71065ba22effe0b775"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/program-multiple-colours.png",
+      "exists": true,
+      "sha256": "c5d146134e4175e5d5e978bae89efd635ded0232966e8e0f98d45e4d349f69ad"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-A-1024.png",
+      "exists": true,
+      "sha256": "9a283bb15091afda8d033edb8aebbc120ebdc1a183a8706af697a3608cf665ce"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-A-1440.png",
+      "exists": true,
+      "sha256": "b8c0bc8ba15ff5e69932d34bd485dc0f88627935998b845b76712c88edb12579"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-A-390.png",
+      "exists": true,
+      "sha256": "cf200bad7be7ab5de7288c0b6cd9c64d417f4eb6c4c95f938de8e7d405506ec6"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-A-draft-review.png",
+      "exists": true,
+      "sha256": "cb6c3f34019941cb2267489ff46864791ebd11a2737772f6d4cda84a530ac4ba"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-A-editing.png",
+      "exists": true,
+      "sha256": "0d91a51cfc41280d1a4a62092d37df7d35c0b882d5683370e71d00b03553f142"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-A-final-review.png",
+      "exists": true,
+      "sha256": "2c2fc526e7bd2d746625dc212f3d42dae8b12ed235f92197b6955b567c63ff00"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-A-listing.png",
+      "exists": true,
+      "sha256": "7886a813598ca384a40cad75950681a206b2e661eccaabfaa6871d7c13497ede"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-B-1024.png",
+      "exists": true,
+      "sha256": "bacb67d4309f85e138e1c7c66fd635d016328ac0df04b617468e654359fd6304"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-B-1440.png",
+      "exists": true,
+      "sha256": "090aeeaa67280e99b180826c7a3c4836598e6ceedf0dddb89ce92ee4bfdaf73b"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-B-390.png",
+      "exists": true,
+      "sha256": "4970a0d6731db3f7cc718a0117ff3dc8457a6e8fd586be36b7db6d68d97b8969"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-B-draft-review.png",
+      "exists": true,
+      "sha256": "d55f1809ad6408c1f4eb33c5c0598d19b4e1620a543a1faf68b05bf71f2dabd1"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-B-editing.png",
+      "exists": true,
+      "sha256": "5d871a2c28c5cd21e5333901b629cea7f5b313cf112d67e53b6bdf424a77d1e2"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-B-final-review.png",
+      "exists": true,
+      "sha256": "ff09dfd4120e10ebf8775c5260d3634b2352e5f80f951388e3f03d9d3fd93590"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/programs-B-listing.png",
+      "exists": true,
+      "sha256": "c40d1a94e3aea303639691c4cc78f0bce054dd72f89cfaac7a275e47f63e067b"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/variant-A-review.png",
+      "exists": true,
+      "sha256": "c67fd5a76b3b924581020460a64641af80c041e7009b713d2bd1145f451c4bd5"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/screenshots/variant-B-review.png",
+      "exists": true,
+      "sha256": "5641718ed54ec96063c5e8e9cb39ef9f34a8c6e206ea60e95de5705a39bf19a3"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/source/review-workspace.html",
+      "exists": true,
+      "sha256": "7984ea05a51657ce68398be0a2ae96bae50866df0ab7735a23054fb6dd6e9178"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/source/review-workspace/app.jsx",
+      "exists": true,
+      "sha256": "963da9439e66c5244f7156a9af30e57ee43a5c9dede934c36083e3c5f5b28753"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/source/review-workspace/data.js",
+      "exists": true,
+      "sha256": "f145ba93d3610fde40cbff043935ad55b71c68cdca8dd1da10ec1765ae30037c"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/source/review-workspace/verify.mjs",
+      "exists": true,
+      "sha256": "0afd5435d84ec582c974d8bab0ff072c82a8ed4f91122c2ec95f58e70dad54c1"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/source/review-workspace/workspace.css",
+      "exists": true,
+      "sha256": "66f5b967c6ae00171abd3c40e22a83a01ed8f158d9d0bbf15dabea9a186569a4"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/test-results.json",
+      "exists": true,
+      "sha256": "f6dc429b23eb82e16c12aabb47170df01f7ccc3541647d0c908a05115564f394"
+    },
+    {
+      "path": "review-artifacts/2026-11-22-v2/verification.md",
+      "exists": true,
+      "sha256": "ee138a479dafa3006af5c080ca5058246486fc75c40449c3d75245d2008483a2"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/README.md",
+      "exists": true,
+      "sha256": "7a37ee798cc8b28230690dd5f4cabf6a1e380a8f77c86dbb304ea549a7547691"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/acceptance.md",
+      "exists": true,
+      "sha256": "16c7a4b15d352743d354d0abb9e49add7394b35e19fa19eb1f717de852a6652a"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/architecture.md",
+      "exists": true,
+      "sha256": "a4e1db067d532e12bb3d97db0fc253777451ccbc18363229411ba107707a2a9f"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/baseline-productionItems.png",
+      "exists": true,
+      "sha256": "85d88fe65538972f1f250cca2712ed5520b624d7971f972372d0200500de0bd9"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/baseline-programs.png",
+      "exists": true,
+      "sha256": "7fc05c6223673813e12d1b619e73178b6879778ce15a6e4a88a0db81cf67dda6"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/catalogue-controls.json",
+      "exists": true,
+      "sha256": "9ee2318cd65935c6be39eded88fb37651d630dce1c6b878cb7c7efb85b19cf86"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/dependency-matrix.md",
+      "exists": true,
+      "sha256": "602afebb74cdbcb75f50091e252622f8392e6c9a8bf5ac094a15176173d0af43"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/edit-1024.png",
+      "exists": true,
+      "sha256": "758ef27fcf3afd5c61405a00c99715ac0d72009050d8bf1d16e545319d720199"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/edit-1440.png",
+      "exists": true,
+      "sha256": "3b68148fd4ece978716490719dad2986840080310c6880d0c86214885f7cdc99"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/edit-390.png",
+      "exists": true,
+      "sha256": "93ac8a7389a9092203a4d76996afa5eb3548c6ad3f2d8ab0ddc01e75aeb16771"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/editor-a.png",
+      "exists": true,
+      "sha256": "3b68148fd4ece978716490719dad2986840080310c6880d0c86214885f7cdc99"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/editor-b.png",
+      "exists": true,
+      "sha256": "77567ec3628a7bd1ec3824c6b7982f16939c6fd1db5e24bc80a4e218944de728"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/historical.png",
+      "exists": true,
+      "sha256": "1e7cf12a5f8d2518691e46bbdbda0e3bcf1b32583ed78bf982143327536a92d8"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/item-detail.png",
+      "exists": true,
+      "sha256": "336b994c258e9fa75a770c9eb24307e87765aa56fdba30db494053f5bf80dc31"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/item-review.png",
+      "exists": true,
+      "sha256": "98b1bef8415a5eb19cc581287a83ca6d82cd6cf0069ae64a81c4d7ef0c67e4e4"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/items-1024.png",
+      "exists": true,
+      "sha256": "d2d104f678d8e30ff46e8d89d046f341f5976b05bece36d5b6c6b5425b1f5c55"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/items-1440.png",
+      "exists": true,
+      "sha256": "8330fe062666e7ddf61e67bab4ce84e44936b729c1d76b7cfd65c02eddba41ba"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/items-390.png",
+      "exists": true,
+      "sha256": "530688005d5af51f748b43c507836ef97c5a609e64588d016ff74fa4bb2be74d"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/items-a.png",
+      "exists": true,
+      "sha256": "8330fe062666e7ddf61e67bab4ce84e44936b729c1d76b7cfd65c02eddba41ba"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/items-b.png",
+      "exists": true,
+      "sha256": "2f942df8a9fb69d32f467b4f0a1b3de8bb4d61c46735c2c894d76471e4625ecc"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/mock-test-results.json",
+      "exists": true,
+      "sha256": "76e10a022928be9ecba2637b5efedef40072222c8af9dee6793af0fcff9eba26"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/preview/assets/review-architecture-BmZS-sVb.css",
+      "exists": true,
+      "sha256": "4b0c9363c561eaaa803fbbc9e250d2f8a07aa96cbd9c881e34320017cab5ce50"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/preview/assets/review-architecture-CHik-5Sr.js",
+      "exists": true,
+      "sha256": "e60861fb7de97a68375b80a72d0598ee29480a160712eee3f1ed46846c77a9da"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/preview/review-architecture.html",
+      "exists": true,
+      "sha256": "46d078248fd36df05582381db26799772fbc36e8a72502bc103009d6e1048a92"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/program-1024.png",
+      "exists": true,
+      "sha256": "7391931dd941c407dfb1bca17883b93c3d6a046aff0680b26275614385c68d65"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/program-1440.png",
+      "exists": true,
+      "sha256": "d9c43cbc4fba9648ac9fa86c2941bd045199b8f575cde65bc21bbb7495e78382"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/program-390.png",
+      "exists": true,
+      "sha256": "45c6ce054a6622a216119bd534c7e8239eccbb05fbf6b5d9aad267fa1d3ad5d9"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/program-a.png",
+      "exists": true,
+      "sha256": "0024cf0b02c17bad2179f4e9a3118db69c109e744e102b14cf7634b49140095c"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/program-b.png",
+      "exists": true,
+      "sha256": "97bc221717e80eb6f51782c77a3adba2c3f8a2352688f38b00e94f4b5d26dced"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/program-review.png",
+      "exists": true,
+      "sha256": "0a2d8b4c44669e85058a902f1016c0f5aa20be4fe3cf6d810391bc3e11a15c6c"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/research.md",
+      "exists": true,
+      "sha256": "eab481840fee1cda77843f6f2e887225edaf1593323203420ed983515efd227e"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/source/app.jsx",
+      "exists": true,
+      "sha256": "c2d3763ea3fdc880121078bf93e24ed83e03e6a8a5df280a75d76247fe69c029"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/source/fixtures.js",
+      "exists": true,
+      "sha256": "8d4a2a2330dc2073c8c6d21a0ca55a4413d822110b059c7ff8180b63ea528093"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/source/review-architecture.html",
+      "exists": true,
+      "sha256": "326b6c12391900cfbbc626166ee9065ebed257130feda3e0811deead24632972"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/source/review.css",
+      "exists": true,
+      "sha256": "c9dd055cfad8757b7af5b750b77afccb3c0aec01c5d0895b82770e95f966b34c"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/source/verify.mjs",
+      "exists": true,
+      "sha256": "1e0791fbcc54ee89903ef3378607cd3c14daf79d2a08d173a071dc9969f8c341"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/target-evidence.json",
+      "exists": true,
+      "sha256": "77424e8da5f0a4f5b2d79a8c32b491eefbafe19180a1652a9ea6ff2ad994cd9b"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/target-schema.json",
+      "exists": true,
+      "sha256": "b4624125a9b99ea52665097b696371e29186570355108af45bb4e6ef895a7046"
+    },
+    {
+      "path": "review-artifacts/2026-11-22/verification.md",
+      "exists": true,
+      "sha256": "6b6d77ef9cc62503c55b5345c8cc2bacd6bb1f29eade6bc47edc4d425c117501"
+    },
+    {
+      "path": "review-artifacts/dyeing-edition-implementation-2026-11-24/complete-links.png",
+      "exists": true,
+      "sha256": "2e905a8149dc59e54190335a53b02b2344fdf87aac91a45306946b1d5ae4deaf"
+    },
+    {
+      "path": "review-artifacts/dyeing-edition-implementation-2026-11-24/edition-sheet.png",
+      "exists": true,
+      "sha256": "1faf413bdc5d78ffde4369e8efb2e0ef6757addbd6d2346d6d8f90b6a934e091"
+    },
+    {
+      "path": "review-artifacts/dyeing-edition-implementation-2026-11-24/six-editions.png",
+      "exists": true,
+      "sha256": "bb78e30e673a2cff18298d57997e2c58c1c277c47a4da1e618e4ea93ad6442ee"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/README.md",
+      "exists": true,
+      "sha256": "f930adc6c03a0478068d57c7072782f142dec8b50029df704caabbe233affc88"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/audit.md",
+      "exists": true,
+      "sha256": "443e6b821a623cfa105beaef91ce6df4d9758ad800347c3b9548ec6b02ed3888"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/browser-extra-results.txt",
+      "exists": true,
+      "sha256": "a4fdc364e740c67bce9bb6b80282a7a7b9ace0e04fb87773289a2e2ab32ebd0a"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/browser-results.txt",
+      "exists": true,
+      "sha256": "eef316e42837a9e44f8f401364733fa0cd015da3171bcc84571112ae8c364ac2"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/browser-revision-results.txt",
+      "exists": true,
+      "sha256": "36e76ed792115f280b11208892a2bd6594b10412bd591e47882c72688cd0f345"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/build-results.txt",
+      "exists": true,
+      "sha256": "671f55a7bbbbbc564a6efd92f89a1bff6c5fdadb5cfc0991d60420986b5cc8b1"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/coherence-results.txt",
+      "exists": true,
+      "sha256": "38df4cd62eedbf982ac44bc4bac9a6bd1084aff694a1bcf80703777acca99a50"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/complete-link-review.png",
+      "exists": true,
+      "sha256": "dabf53b0695b6c1af05cd30ed483e452973190c6d75bb27839d5fa8f825c39d6"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/link-removal-review.png",
+      "exists": true,
+      "sha256": "b90fe7ef9261cceba3402fdccba5435f28b86dc204d01ec7d60418be076fcfe4"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/manage-program-rows.png",
+      "exists": true,
+      "sha256": "f6e426a61e78e2eb2b97d0f9c0b8fbbb7c7119a1597718f33fca94a91c2a2461"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mobile-rows.png",
+      "exists": true,
+      "sha256": "1c7907114608dcec7d74df24a8d7c2eb9f1ca453aad82269bdc88f183f39a031"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/app.jsx",
+      "exists": true,
+      "sha256": "028a55eda75e196049bdb7f496d6f196b56dbadd20584ac0b4be29c83d1d5cd4"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/browser-extra.mjs",
+      "exists": true,
+      "sha256": "7cdeab7880a5e5abcc7bcc608d00be1a583c691a8b625a96e775818b45f3ddcb"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/browser-revision.mjs",
+      "exists": true,
+      "sha256": "4f55aeceb59ce6d9d07bda940dd15a1968537c06d08e303439db1071ea071337"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/browser.mjs",
+      "exists": true,
+      "sha256": "ab6ca322a7e6c87534ad834e5922f813071485ad078bb851b5732798a5ebdec8"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/build.mjs",
+      "exists": true,
+      "sha256": "a800144e4a59eb49d66c342f59e3ffa829428d638d898e90765874d8ada92e53"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/model.js",
+      "exists": true,
+      "sha256": "2b5cfe29cb5c0a3da0e857aab2c08bb60e60dd325c54645bf30f07140fde7de2"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/model.test.mjs",
+      "exists": true,
+      "sha256": "a49df384d6cb35aca536ee4bd6da2fae33c050a9ddbe9817df6a162b41678409"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/review-dyeing.html",
+      "exists": true,
+      "sha256": "c342bbe3b4e5a98353205024313bc0cfc4a06e1f6ad3d108c0cdb9b57772e884"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/mockup-source/style.css",
+      "exists": true,
+      "sha256": "14388f935e1e6c2725b62811ca9d8af9e27515ffca62d7c04d7d0d640b308899"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/model-results.txt",
+      "exists": true,
+      "sha256": "39bb14953bfe97238221c3704d0ac8715499920480bcc6e1983eb225b323867b"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/planner-selection.png",
+      "exists": true,
+      "sha256": "904d871c703ce7cb32d6a9121a57c040193ed24a6fb9bdfb67db075bff4dd7af"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/preview/_headers",
+      "exists": true,
+      "sha256": "4c8ed12bf191b5e7f0de7f5211c1218dfc5197c9dcf3a068eabe72eff41343f8"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/preview/assets/review-dyeing-DwzB9TZ_.js",
+      "exists": true,
+      "sha256": "1302fb062ce1a1c92f16efb083cf2f1bea6fcf12a69fa2fbfaa52100a3711e14"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/preview/assets/review-dyeing-lSx9KdsZ.css",
+      "exists": true,
+      "sha256": "7d11d4abd091365ec28271ed71f1ba810f24f8baaec3c56950bbb675e5876e2d"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/preview/finished-goods-preview.html",
+      "exists": true,
+      "sha256": "263f48a519b6a0082aa2a28efa4938c73f66035bac956677a2f71ff01244dc9d"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/preview/review-dyeing.html",
+      "exists": true,
+      "sha256": "b4dc08d4a75dbabe3f4705afdf8887410d8271f86bf257378d4b3941de7002b4"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/screenshots/complete-link-review.png",
+      "exists": true,
+      "sha256": "28e9ad8087d61a6a1c619259fff14e41cfd7d6a34f2cb89e41f5dda3d843cd37"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/screenshots/mobile.png",
+      "exists": true,
+      "sha256": "d5542378c8ff46253fc5a2382e18b088fab19e592ff1c456b0f40574f6014c38"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/screenshots/overview.png",
+      "exists": true,
+      "sha256": "6ffee10f0f6ef3a5c77def107693732c599b96fa7afa64a7359caeade0f4f09d"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/screenshots/planner-selection.png",
+      "exists": true,
+      "sha256": "a680f1fd372b7fb6e5af516b095b10f8061b63e63208d400bc5aea2b8db95617"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/screenshots/program-list.png",
+      "exists": true,
+      "sha256": "8dbf2957e158800b8f2ff47b90f27f6fb40a8a257aae7c4bedd4f384dc3c475d"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/screenshots/sheet.png",
+      "exists": true,
+      "sha256": "b8ce223cdbdd4a9988c96d5a0000d303a459da501d3abae6f7f5b86c2e57dd66"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/screenshots/six-colour-limit.png",
+      "exists": true,
+      "sha256": "7c208b187b08998c492f4f5b304c9d6fd6b76f690b7299fca24b57a8f3c50a0a"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/sheet.png",
+      "exists": true,
+      "sha256": "62cd4ea29b52bca195ce31102f2c5bccb610768a2d41c3a65ea3781c36d67a7f"
+    },
+    {
+      "path": "review-artifacts/dyeing-program-2026-11-23/unit-results.txt",
+      "exists": true,
+      "sha256": "2a3960476bd07b016d58d5bcd3074c756719f04bf7566ecafcf1e84622d5ecb9"
+    },
+    {
+      "path": "review-artifacts/fabric-er-remediation-2026-11-24/changed-files.txt",
+      "exists": true,
+      "sha256": "c48dc2c4f3060612aafa3452e67e12399cbf6f76ee4622bb0c1fb4b82950eeb4"
+    },
+    {
+      "path": "review-artifacts/fabric-er-remediation-2026-11-24/complete-links.png",
+      "exists": true,
+      "sha256": "9c8d895e17efe1fb22cb75e742eec7b7df8f651b00fec42bbc706e5a843a8ac0"
+    },
+    {
+      "path": "review-artifacts/fabric-er-remediation-2026-11-24/edition-sheet.png",
+      "exists": true,
+      "sha256": "ce3d1c5615f3abca0a142c00a372286299f58d7a9fc765731ed9df8b2e5a0ce3"
+    },
+    {
+      "path": "review-artifacts/fabric-er-remediation-2026-11-24/github-pr-ci-jobs.json",
+      "exists": true,
+      "sha256": "34f000c333f72aa9922b765d1a9bf1b4b703189614e95df892db7cc4eafe9aac"
+    },
+    {
+      "path": "review-artifacts/fabric-er-remediation-2026-11-24/hosted-security-advisors.json",
+      "exists": true,
+      "sha256": "31a75869e2739a4c635f82a1bc006852fe18f18a98782428492fbc2b256f261c"
+    },
+    {
+      "path": "review-artifacts/fabric-er-remediation-2026-11-24/implementation.patch",
+      "exists": true,
+      "sha256": "80917a94f0c68830706e6ce220aebd8c5413b85f67303ee7a0f3292b0e009098"
+    },
+    {
+      "path": "review-artifacts/fabric-er-remediation-2026-11-24/release-preparation.json",
+      "exists": true,
+      "sha256": "b79ffe4a384e77a2c13ccfd8dad4ea0287ad390cd6fb58326129545bef8aba85"
+    },
+    {
+      "path": "review-artifacts/fabric-er-remediation-2026-11-24/verification.json",
+      "exists": true,
+      "sha256": "f1d262b9f4926625a8a865955c0f7c18eba9d187717384c60e0d36a320ebd6fd"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/ARCHITECTURE.md",
+      "exists": true,
+      "sha256": "98a5b2ff9ddf24a88f912c3a4ec0b4b3ef218dc9acf731f6ebbe7cbf74caffef"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/CONTROL_REUSE_REVIEW.md",
+      "exists": true,
+      "sha256": "298547f8551d8d4a45bacade05999e18224a60d08b6fe9630fea8b43e0f7a4cb"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/FINAL_REVIEW.md",
+      "exists": true,
+      "sha256": "1c01f476a420bef5844c8f91e34f57a3dc9948a21d42a80b8dcc75b6dab6f825"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/README.md",
+      "exists": true,
+      "sha256": "2abd71f6fba9d0d021c1d77b047537361df28910c0d75918c35da7c4bb96b373"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/controls-verification.json",
+      "exists": true,
+      "sha256": "cfab9b6724042e1a6c373396f4db87c641ff0da0a4d280abb6fedbafc415e3c8"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/implementation/fabric-planner-implementation-audit.md",
+      "exists": true,
+      "sha256": "97729d8b47ed932a149203f6a14f7f81e2861bbfad7063b25c810ba8745f4e2d"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/implementation/planner-columns.png",
+      "exists": true,
+      "sha256": "7f225c51bd6571db58a64ab42c20f46c2db8f7991dc005767a0060b92cfddbab"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/implementation/planner-overview.png",
+      "exists": true,
+      "sha256": "780ee2929ada151d6e7b2129b60816ad2bd7d81cf763e78ad78f7c5238040db5"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/implementation/planner-sheet.png",
+      "exists": true,
+      "sha256": "711d2f303b3047fe8c07f767c1676ce4feac76228bf65230e82d00574b22f144"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/implementation/verification.json",
+      "exists": true,
+      "sha256": "e6905ccb25500e9e6fc0a0ba6f5ccda8adc9e65a2f71f0572c6a9a4ff116eec2"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/live-catalog-controls-audit.json",
+      "exists": true,
+      "sha256": "75c689a3e43b6dc835844b5d7faeb8e20a3ee9e192ae09f8b037897262efe298"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/live-catalog-evidence.json",
+      "exists": true,
+      "sha256": "7c89aaefab78ecf52d03cb503d36600b6998273df8da6ada117b96cbd585d024"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/_headers",
+      "exists": true,
+      "sha256": "4c8ed12bf191b5e7f0de7f5211c1218dfc5197c9dcf3a068eabe72eff41343f8"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/assets/fabric-SKfD8-h1.js",
+      "exists": true,
+      "sha256": "eff15a1441005299029ec7933509146c6515dc8e086983c9c678fe3b708e7daa"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/assets/fabric-dVsTYeYH.css",
+      "exists": true,
+      "sha256": "cd6ead74c52097142b0f50bf4a696ce8ba9c8e31da17061ef7bebeb3255191c0"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/assets/jsx-runtime-CLNZn49o.js",
+      "exists": true,
+      "sha256": "8dc1b42f7885e15edb66c90a6ef6e51f9ad464a2f437773af009961c178c68c0"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/assets/jsx-runtime-ChFbUCyb.css",
+      "exists": true,
+      "sha256": "d7e02e65265f632cbcfedc7a72c3c91a9b2ad7954a09b09000e935467d3fbe17"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/assets/review-planner-D7BpUHUa.js",
+      "exists": true,
+      "sha256": "0667a4d80c8f8c508b407dce9efc5ad2a2b7f201e526b6f8e3dd6b7e7785962b"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/assets/review-planner-D8M3YsYY.css",
+      "exists": true,
+      "sha256": "50d7e13e3d9804a3ef26061616860f144a9c591825c63f534bcc9f08ebdef3bf"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/fabric.html",
+      "exists": true,
+      "sha256": "19600b1aa979da4070361c936ed1ea702c74fd67dc2a211b3efd3bf34c56a2c7"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/finished-goods-preview.html",
+      "exists": true,
+      "sha256": "263f48a519b6a0082aa2a28efa4938c73f66035bac956677a2f71ff01244dc9d"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/preview/review-planner.html",
+      "exists": true,
+      "sha256": "c707050df34a8bdc081ff956ccb70787bb913fae6ba6859d7864a2382bc17590"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/reuse-verification.json",
+      "exists": true,
+      "sha256": "656ede20bb3faeea3eee5bcae705d00b99b094fc1b628fd8007f8d4fb4a3d69a"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/colours-overview-reference.png",
+      "exists": true,
+      "sha256": "a8ee63b39b4692dab008d8dd3aaddd3bce4ffe819414c92c6aae190448c33b5b"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/colours-sheet-reference.png",
+      "exists": true,
+      "sha256": "21fb29e1c787872f204d60a73c715995ede7d52fe1e860552fd5f290d821d679"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/customize-columns-reused.png",
+      "exists": true,
+      "sha256": "4b69f4c91fbf579bd4b167e590ec37b15fadff7efca27ad884d1e2db377396af"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/overview-identity.png",
+      "exists": true,
+      "sha256": "1b8f6bfdb85ce9f0667c2a1e6d4c59d372a7693cea4fab123cdfa00dedc7aaa4"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/overview-polished-1024.png",
+      "exists": true,
+      "sha256": "1147f2c95e683c605fa55c10b842a5798ddd0eaf765ec21735db877de7c6bb20"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/overview-polished-1440.png",
+      "exists": true,
+      "sha256": "3b177195520d85a2a2c27e089a36e1be109e264180823cca4cb5e7031d6000a2"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/overview-polished-1920.png",
+      "exists": true,
+      "sha256": "cacfb9a43836f51f67f4a3d1d983850836f99bbff6ff3b4df8c48560a3c0bf68"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/overview-polished-390.png",
+      "exists": true,
+      "sha256": "92565ab596575e9f75eb749f9474f8feb58e80940adb15a260fc869fc250a297"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/overview-reused-1920.png",
+      "exists": true,
+      "sha256": "350a9782c5aeb3db50bfe1146ab7eeb872df113590cfb02082238a8d7167f453"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/planner-1024.png",
+      "exists": true,
+      "sha256": "cb22167ca2dcd884f0c7d762a7fc989c32dd783ac7a7d2a01b7a7063fb956b22"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/planner-1440.png",
+      "exists": true,
+      "sha256": "359d5525e4cc807bc84002c0c33bd6df8b1cf197857d3028bcc419da34ba5748"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/planner-390.png",
+      "exists": true,
+      "sha256": "ac51e8a2ca270c0f9d571d6d9d71647744aeaebcdc0ac14664bde45e550f4b6a"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/planner-desktop.png",
+      "exists": true,
+      "sha256": "8435a8311a1054cfb3332e1e1efe67e066553f32223c3cdea755feaec6ce8e82"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/planner-filtered.png",
+      "exists": true,
+      "sha256": "f16feba5e9d3fe767cdeacd0a9ac7e4a42a7f5bde7c116363447ca4a3a7ca1f2"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/planner-source.png",
+      "exists": true,
+      "sha256": "f2f06a4514ceb5a00c9275d4f63582ac24d95ab3ee1208dfa9687af85af62713"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-1024.png",
+      "exists": true,
+      "sha256": "635136a20d39738f3f5d4edf607d9f163b6d9a8a4752cb82357058ed70739433"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-1440.png",
+      "exists": true,
+      "sha256": "2aa8f23ec250ddc52a8b4c89e68f23fab271881205e3d1e671cb85b6e8d96521"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-390.png",
+      "exists": true,
+      "sha256": "03cfa573eeb0f78e0870b538f886d83e8fa5452da63178b96b7d404296213e60"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-filtered.png",
+      "exists": true,
+      "sha256": "4eaf33a27ba7df496f1957e5c22559726ef4e79538ca2c2aace27c71847d7bbd"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-identity.png",
+      "exists": true,
+      "sha256": "97a7a9700db180967a0d474023a009b9cd015402b95e01b14b166737a8e146e9"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-polished-1024.png",
+      "exists": true,
+      "sha256": "ab0498011c1b02771fb388664ec7d4f7afbc65d120666fcdb8f30905b6a511f1"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-polished-1440.png",
+      "exists": true,
+      "sha256": "75017d364c7c6c56d61b42cb174b1f310fb0d41ddcb646b7a178af403284f11c"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-polished-1920.png",
+      "exists": true,
+      "sha256": "3afcd5f85727e929fd012df798eda2152440080df8d22b68425652f148603728"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-polished-390.png",
+      "exists": true,
+      "sha256": "ea0b6628c130a1f4083582827c161ea88ae7cd8e6e9690f96d1e3fa75b67ae9c"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/sheet-reused-1920.png",
+      "exists": true,
+      "sha256": "b6bd8c2000264e8b0028194a563466b250b12f3454e87c04632eb0ecdd8b7058"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/source-current.png",
+      "exists": true,
+      "sha256": "3fd95e6a753c4a78fe75e5ab986b21a34ff1bebe56780e7db2b9b0621bb0b724"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/table-1024.png",
+      "exists": true,
+      "sha256": "b98740f31a7b1be59952764e4d8884c802470ad9d3a964fd7bf189328baafd8f"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/table-1440.png",
+      "exists": true,
+      "sha256": "95f970d43585127101803936d723fffbf7f5b5dc93f0f1091dfab41e51a19223"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/table-390.png",
+      "exists": true,
+      "sha256": "e1c25b21448b6616be3e9eb368856681f403691ffe61f1b50205cef06fd09420"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/screenshots/table-filtered.png",
+      "exists": true,
+      "sha256": "4aca6cdffb178fd28cd26469477c5f04d2bef1ad25ceadc5a52f5b84638dadc6"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/source/review-planner.html",
+      "exists": true,
+      "sha256": "1a5bc7a8561ccb8cf4ce3b6b035d44355f9dc83fe7ab0df170c0cad5c22f68f8"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/source/review-planner/app.jsx",
+      "exists": true,
+      "sha256": "2cb85f6df5f8c4b1fc37d3ba76563b36a761c8bb4f5d76d969e6ac596ae9a301"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/source/review-planner/build.mjs",
+      "exists": true,
+      "sha256": "d5c91fcfc2f0f5477446c78b4e84802907f70806c7673724965ebd2c15e66bf7"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/source/review-planner/style.css",
+      "exists": true,
+      "sha256": "89f6e07b744ff67db249916738b21a89421a609fde512845c478338c33533aa8"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/source/review-planner/verify-controls.mjs",
+      "exists": true,
+      "sha256": "863af4f0af9224fcb79ce209f4120efaf16f056a348c7a4aae9168c405ab84bb"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/source/review-planner/verify-reuse.mjs",
+      "exists": true,
+      "sha256": "5d9f27a9fbaf2388ea14dcaf23dfee02293680bdb6ca808b48c2dc22fae9d76e"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/source/review-planner/verify.mjs",
+      "exists": true,
+      "sha256": "a8472976e4c707904fd042c9bcdfd4b9d978fdf45d3d4499e8cec8bfd43d117a"
+    },
+    {
+      "path": "review-artifacts/fabric-planner-review/verification.json",
+      "exists": true,
+      "sha256": "8c195e9e9cf841580affc273b35878c32625cf891d8c3f658802fc7a8c417f83"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/DEPENDENCIES.md",
+      "exists": true,
+      "sha256": "6feedce3723a455e2807d8e67221fafdef0e16933e321c1bfc955e8da386917c"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/FRONTEND-CONTRACTS.md",
+      "exists": true,
+      "sha256": "f405c9a345b847c6bc95b6ac6c2000496ddb428085add6f97e926a934feb2c91"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/README.md",
+      "exists": true,
+      "sha256": "ea922462afe3e28020c53abcac586235c36f202a00085a567c7d05191f584702"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/after.mmd",
+      "exists": true,
+      "sha256": "f410d27d1fef398d3f727086da52bdbaa297ac8cbdf72f7b6ef00380fd428b81"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/before.mmd",
+      "exists": true,
+      "sha256": "7858a229241100558153dc42165cce405fbca99f0f0e29eb4a00b31306e199a3"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/access.json",
+      "exists": true,
+      "sha256": "4a8de4982cc148490c4276ea89e66fc17ed72885ebaa98bc0428e1d0ca0d81b7"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/capture-manifest.json",
+      "exists": true,
+      "sha256": "fb5c7377d64dea3a4603a87042ee047aaa63dc3c5efc950c9340f25543e830d2"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/dependencies.json",
+      "exists": true,
+      "sha256": "a95f662b4244ec60a7de90a6b9152d92882cde5e3f503ee9222fd22ddd2404db"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/held-mockup-sha256.json",
+      "exists": true,
+      "sha256": "7dc4042b9537277d31ef766c8dde261d7925ede8f509510a0ce05bfbb739b7da"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/hosted-catalog.json",
+      "exists": true,
+      "sha256": "ecb3bf0ed21e5acd0a758eac59320d4371d6a96951ebb3c9c1dd885b7c3e094e"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/hosted-migrations.json",
+      "exists": true,
+      "sha256": "5ea08fa6218baa43a91cdf944ceb04ef19fdf8724e20d469d174b7a3a920ded2"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/impact.json",
+      "exists": true,
+      "sha256": "611d53aef6a009036f96e39e131d9b10f6f62fe187959b0dde19377842f38f6d"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/read-only-queries.sql",
+      "exists": true,
+      "sha256": "1f7005973a422b5d8ea14088900ef5482b6330862e5be11915f7419199923de0"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/board-corrected-detail.png",
+      "exists": true,
+      "sha256": "350e3cda99b8f042fce5cbce21f83efbbd3274de0d0c74c87a54f3586fff4602"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/board-corrected-kanban.png",
+      "exists": true,
+      "sha256": "a9d6e82e4309ef32c4ede78e7991f0e8e465de8523788ba0b47d0adc40077c1a"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/board-corrected-list.png",
+      "exists": true,
+      "sha256": "0e53d2831e96510e12fa711c5ed40878f3f66225cada13cb5d2c82cd28b87714"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/board-corrected-table.png",
+      "exists": true,
+      "sha256": "9c5fb6e8d56cceeb8af35898718cdda362663d712c49538e3811983bc78db5a3"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/board-corrected-unstarted.png",
+      "exists": true,
+      "sha256": "f4d27eced09cc97c936471fa132f82c22c199a461b9a7671bb186aee3fc4ec65"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/variant-add-part.png",
+      "exists": true,
+      "sha256": "63ceb7e5e3644d1c2dab3408e5552bea968fadf37609ebf7abc6e2107e7f7a4b"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/variant-create.png",
+      "exists": true,
+      "sha256": "9d459aa4ec589a71edf93d098ffb04c6e89bb04afdd3ebb7fafe8580148b11f4"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/variant-edit.png",
+      "exists": true,
+      "sha256": "c40dcbaad7e24628aa4f40e4dac927305adacd01b39ff5c23d7457314bd14627"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/variant-part-add-fabric.png",
+      "exists": true,
+      "sha256": "d660aede3f696ed268a71942d48305e07216dd61d1c501ec7489e8e55ff9c07d"
+    },
+    {
+      "path": "review-artifacts/item-hierarchy-audit-2026-11-25/evidence/screenshots/variant-part-fabric.png",
+      "exists": true,
+      "sha256": "893bf24fd92bb97737ceedd92b3414c3f35de2d0d757a3d29ca74d3d316e4783"
+    },
+    {
+      "path": "scripts/ci/database-release.test.mjs",
+      "exists": true,
+      "sha256": "3bc5847e3906503cc8e3aa013ceb4938363eb0ba9c537855b08e90490de93c43"
+    },
+    {
+      "path": "scripts/ci/serve-files-local.ts",
+      "exists": true,
+      "sha256": "0fe858773816c1a73bb40ce66ee4b8077c50efdf28740d13f36d215f24427a19"
+    },
+    {
+      "path": "scripts/ci/test-attachments-browser.sh",
+      "exists": true,
+      "sha256": "787158d7ffb910b36edac688d27c9ad158e5959bbf14532526e7cc5603ef0a57"
+    },
+    {
+      "path": "scripts/coherence-boundaries.mjs",
+      "exists": true,
+      "sha256": "544e6c90380d9a20f9af85893a050f378e10d67eb2ccece2c7261e0c93f98045"
+    },
+    {
+      "path": "supabase/migrations/20261108120000_finished_goods_production_summary.sql",
+      "exists": true,
+      "sha256": "2702983af4b307aedc6b21193972b954be25cc86184a2ba465904244311fd651"
+    },
+    {
+      "path": "supabase/migrations/20261112193350_contacts_workspace.sql",
+      "exists": true,
+      "sha256": "e1e3061818a71c0a7dd57a81268728b58cbd5a9d3a1cf69179fe28b48a322162"
+    },
+    {
+      "path": "supabase/migrations/20261113100000_record_save_receipts_and_contact_categories.sql",
+      "exists": true,
+      "sha256": "c08437fa41cd96dc40390d9c51131a5c945f103ec4540be8536a9a01ce6b0fd9"
+    },
+    {
+      "path": "supabase/migrations/20261113110000_dispatch_docket_attachment_receipt.sql",
+      "exists": true,
+      "sha256": "a577fddfd50774b862bf1f6931feb175ae255eb86a490e71fbb5c3862664a925"
+    }
+  ],
+  "stagedPaths": [],
+  "branches": [
+    {
+      "ref": "refs/heads/codex/approved-item-creator",
+      "sha": "8f561586a4c151c0c2c9ccf223c96694a182c155",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/contact-purpose-linked-contacts",
+      "sha": "4a4fc66d308d9aaad2f1958165e977dc2483bfcd",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/contact-purpose-modal",
+      "sha": "8c69d3da99fb7660dceef031cccb27ad935c2e83",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/employee-document-type-correction",
+      "sha": "12bbc0b138ca593fcb5202f26e9704aeb2ba079e",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/employee-document-types",
+      "sha": "5020e290f7943f6b453691a9e3d2a3878718d0ce",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/grid-preferences-release",
+      "sha": "6cc77185d1687367106aa0c1718330c8f8ae18d4",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/item-editor-independent-sections",
+      "sha": "144be4ffa37bcc0b6785045479bb804baf81919c",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/item-migration-detail-repair",
+      "sha": "69dc16dcc156be539d28971cd909b9cdef4c4444",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/reporting-gateway",
+      "sha": "2d92179df08daba9d0eda969507739dbdb015184",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/resolve-production-dependencies",
+      "sha": "422297fc8e8f92642f8ffd5ad42b6a7a86412deb",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/shared-item-structure-lock",
+      "sha": "a544cefd8a95d4d52609d781fd1355c463cf0cef",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/codex/verified-attachment-fixes",
+      "sha": "a352b957c6e538db6f809410f9bf423ce550da17",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/dev",
+      "sha": "d044cddad7cd31376ac14aa33e84b90f46116dfb",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/heads/main",
+      "sha": "861001638f1a546f1ce0199673c7c4bfc752e5de",
+      "commitsOutsideDev": 0
+    },
+    {
+      "ref": "refs/remotes/origin/codex/approved-item-creator",
+      "sha": "8f561586a4c151c0c2c9ccf223c96694a182c155",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/bounded-workspace-performance",
+      "sha": "620df7e57f46a6390c07aa3d0ab16ef79ca3b7ae",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/contact-purpose-linked-contacts",
+      "sha": "4a4fc66d308d9aaad2f1958165e977dc2483bfcd",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/contact-purpose-modal",
+      "sha": "8c69d3da99fb7660dceef031cccb27ad935c2e83",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/employee-document-type-correction",
+      "sha": "12bbc0b138ca593fcb5202f26e9704aeb2ba079e",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/employee-document-types",
+      "sha": "5020e290f7943f6b453691a9e3d2a3878718d0ce",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/item-editor-independent-sections",
+      "sha": "144be4ffa37bcc0b6785045479bb804baf81919c",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/item-hierarchy-produced",
+      "sha": "53561209ab94b35183e58391cf95e153b40b801e",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/item-integrity-followup",
+      "sha": "447e8b0130392da77a998e2632f34676fd2eb420",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/item-migration-detail-repair",
+      "sha": "69dc16dcc156be539d28971cd909b9cdef4c4444",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/item-qr-workflows",
+      "sha": "c4d0de1cbc156f17e19be0e1e161dd9d20091ca6",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/owner-readiness-criteria",
+      "sha": "caa6935500a5a09bbbf1e5a285c190a6c90de414",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-baseline-audit",
+      "sha": "0407fb48743ba302c69dc21a4a7c1ba25eb76bb4",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-browser-corrections",
+      "sha": "4601a678bd292d5ad15dde74d911271bf512e99e",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-docs-navigation",
+      "sha": "a2bb1c49e94a20c766b4b5e56c5aabad0a006004",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-files-release",
+      "sha": "f3f7f81a14242c35246b996f629f73fdebd0a255",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-http-diagnosis",
+      "sha": "b5f4b6321c70dab47d165d4bbdaffee14567b590",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-recovery-preparation",
+      "sha": "1c1ecc63972d065678b5b611337bcaf7aa7b89f6",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-remediation-integration",
+      "sha": "2d2b6e12a54237e6916cc25cbaee7143b2f440a9",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-sandbox-boundary",
+      "sha": "90f79b7ef4799f728b23b04da5109c78dd098229",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-targeted-security",
+      "sha": "b9ed9bedebf0f63645f98d52881284bb51fc0719",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/readiness-testing",
+      "sha": "e1c58c2f72339bc2905b7d9f9b49db7d565d93d4",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/reporting-gateway",
+      "sha": "2d92179df08daba9d0eda969507739dbdb015184",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/shared-item-structure-lock",
+      "sha": "a544cefd8a95d4d52609d781fd1355c463cf0cef",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/unified-erp-qr-auth",
+      "sha": "b1761bd61cee6084945b823a6cd47293486ab257",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/codex/verified-remediation-consolidation",
+      "sha": "166267160e82a3aaae492ab9bf84760639b0f143",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/github_actions/actions/checkout-7.0.1",
+      "sha": "27f6533d981010b82f7a9797e0cb7fbb62ecb5b8",
+      "commitsOutsideDev": 28,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/github_actions/actions/upload-artifact-7.0.2",
+      "sha": "c3e06b2befc6c6b5b1005d262008ca73edfb14d8",
+      "commitsOutsideDev": 28,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/github_actions/github/codeql-action/analyze-9b3254085494b55a0f7c4c2b3d2d52cc712ce370",
+      "sha": "5b97d2be928efaf3528a5d1cd1c8151619b5f68c",
+      "commitsOutsideDev": 1,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/deploy/cloudflare-mailer/nodemailer-10.5.0",
+      "sha": "151989912b707741a3f9848060679082b9c0b693",
+      "commitsOutsideDev": 31,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/deploy/cloudflare-mailer/wrangler-4.160.1",
+      "sha": "98c6fbc583742f625edb581474170d60a5f97797",
+      "commitsOutsideDev": 59,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/deploy/cloudflare/wrangler-4.172.1",
+      "sha": "6206ca8733a5bb7715a37af651ef60f73fd5b28e",
+      "commitsOutsideDev": 67,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/multi-75c0a8599d",
+      "sha": "21c0307c829fd0d92625d08c84ec189b829209a0",
+      "commitsOutsideDev": 2,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/multi-b1658bdecd",
+      "sha": "e720108c148e9286007be2ec88a3bca9747ec35f",
+      "commitsOutsideDev": 2,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/radix-ui/react-scroll-area-1.4.0",
+      "sha": "a10c08b1731b9cccb8dd0efa84bb5aa76d6f3d01",
+      "commitsOutsideDev": 31,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/react-19.3.1",
+      "sha": "da62de227c1f3d52972dda52153b5d4374c25e3b",
+      "commitsOutsideDev": 1,
+      "existsOnRemote": false
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/react-dom-19.3.1",
+      "sha": "8c9226aae9b91506e04a994ed068a094eb2d3e04",
+      "commitsOutsideDev": 1,
+      "existsOnRemote": false
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/tabulator-tables-6.7.1",
+      "sha": "14c4d4a87b710c5e7749f84fa8ef112afc3e5478",
+      "commitsOutsideDev": 1,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/test-tooling-30999e23e3",
+      "sha": "e43b75bc6a3caeb59ebd6f827c626f8cb9b65b90",
+      "commitsOutsideDev": 67,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/test-tooling-65fb40ecf7",
+      "sha": "6d3a6cdd00ee789251610244054d1fe01406d801",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/univerjs/preset-sheets-core-1.3.1",
+      "sha": "3228d87b93865c5193d4a673e50d4552240b00c6",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dependabot/npm_and_yarn/fabric-poc/univerjs/preset-sheets-core-1.4.0",
+      "sha": "7cbfcb9538eaee24b82a460590fa4aa06e912730",
+      "commitsOutsideDev": 31,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/dev",
+      "sha": "51fc58172749457b7a22f95d0b7c7b8d7f080524",
+      "commitsOutsideDev": 0,
+      "existsOnRemote": true
+    },
+    {
+      "ref": "refs/remotes/origin/main",
+      "sha": "52a49d2ef418828cb90727224df12f81deea019e",
+      "commitsOutsideDev": 66,
+      "existsOnRemote": true
+    }
+  ],
+  "stash": {
+    "ref": "stash@{0}",
+    "sha": "5188b52aa3663f919de20e016791cd824c3d4d42",
+    "disposition": "Retain: approved Contact Purpose revisions; not assumed redundant from merged branch ancestry"
+  },
+  "staleWorktreeRegistrations": [
+    {
+      "path": "/private/tmp/garments-billing-push-6cc7718",
+      "head": "d9f84353fc9d7ce1a65d9fd311305dccb7e3a814",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-contact-purpose",
+      "head": "8c69d3da99fb7660dceef031cccb27ad935c2e83",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-dependency-merge",
+      "head": "422297fc8e8f92642f8ffd5ad42b6a7a86412deb",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-dev-push.Sd2V20",
+      "head": "830a684eb7f7307125d5e9d7a4697690b5c1e6d8",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-document-state",
+      "head": "1176bcdc70923e623467c351d30ebfe0e0a828b5",
+      "directoryExists": false,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-employee-document-correction",
+      "head": "12bbc0b138ca593fcb5202f26e9704aeb2ba079e",
+      "directoryExists": false,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-employee-document-types",
+      "head": "5020e290f7943f6b453691a9e3d2a3878718d0ce",
+      "directoryExists": false,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-grid-preferences-release",
+      "head": "6cc77185d1687367106aa0c1718330c8f8ae18d4",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-item-creator-integration",
+      "head": "8f561586a4c151c0c2c9ccf223c96694a182c155",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-item-migration-repair",
+      "head": "69dc16dcc156be539d28971cd909b9cdef4c4444",
+      "directoryExists": false,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-overview-pilot",
+      "head": "6485ee68bab8f7c0eb2971dc91513f5255ea43df",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-reporting-gateway",
+      "head": "2d92179df08daba9d0eda969507739dbdb015184",
+      "directoryExists": false,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-shared-item-lock",
+      "head": "144be4ffa37bcc0b6785045479bb804baf81919c",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-transferable-implementation",
+      "head": "001eddd7f856d6d7a7c327e26c38f24e020a9553",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-v5-implementation",
+      "head": "eaf08f53ac7565bc6e01151b7e4fd3557105d5bc",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    },
+    {
+      "path": "/private/tmp/garments-verified-attachment",
+      "head": "a352b957c6e538db6f809410f9bf423ce550da17",
+      "directoryExists": true,
+      "residualFiles": [],
+      "disposition": "Prune invalid registration only; retain residual directory contents and branch",
+      "commitsOutsideDev": 0
+    }
+  ]
+}

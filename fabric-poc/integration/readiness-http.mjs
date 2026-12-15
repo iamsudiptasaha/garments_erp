@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { cpus, availableParallelism, totalmem } from 'node:os';
 import { createClient } from '@supabase/supabase-js';
 import { totp } from './billing-totp.mjs';
-import { summarize } from '../../scripts/ci/readiness-metrics.mjs';
+import { summarize, capacityAcceptance } from '../../scripts/ci/readiness-metrics.mjs';
 import '../../scripts/ci/assert-test-db.mjs';
 
 const runtime = JSON.parse(readFileSync('/tmp/erp-test-runtime.json', 'utf8'));
@@ -587,15 +587,12 @@ try {
       });
     }
   }
+  evidence.acceptancePolicy = 'owner-approved-user-paced-2026-12-06';
+  evidence.acceptance = capacityAcceptance(results, thinkMs, evidence.resourceSamplingErrors);
   report();
   assert.ok(
-    !evidence.resourceSamplingErrors &&
-      results.every(
-        (phase) =>
-          Object.values(phase.metrics).every((m) => m.pass) &&
-          Object.values(phase.reconciliation).every((value) => value === 0),
-      ),
-    'HTTP workload thresholds/errors failed; sanitized evidence retained',
+    evidence.acceptance.operationalPass,
+    'HTTP operational latency/integrity/recovery acceptance failed; strict diagnostics retained',
   );
 } catch (error) {
   evidence.fatal = {
