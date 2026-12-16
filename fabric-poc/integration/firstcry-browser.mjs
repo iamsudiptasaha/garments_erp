@@ -157,6 +157,8 @@ async function processBatch(page, fixture, name, expected) {
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download Output ZIP' }).click();
   await (await download).saveAs(output + '/' + name + '-Output.zip');
+  await idle(page, 1);
+  await page.goto(app + '/fabric.html#colours');
   await idle(page);
   context.off('request', listener);
   const writes = requests.filter(
