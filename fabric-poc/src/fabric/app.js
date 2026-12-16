@@ -44,6 +44,7 @@ import { WorkspaceGate, sessionAccessModel } from '../access/workspace-gate.js';
 import { ItemEditor } from '../production/item-editor.js';
 import { JobEditor } from '../production/editor.js';
 import { ProductionOverview } from '../production/cards.js';
+import { FirstcryPOValidator } from '../process-documents/firstcry.js';
 import { TransferableMaterials } from '../inventory/transferable.js';
 import { InventoryCard } from '../inventory/cards.js';
 import { samplePurposeContacts } from '../miscellaneous/purpose-model.js';
@@ -266,7 +267,7 @@ const recordOverviewLinks = {
 };
 
 function isManagementPage(page, live) {
-  return live && workspacePath(page);
+  return live && (workspacePath(page) || page === 'firstcryPOValidator');
 }
 
 function App({ live, refreshWorkspaceAccess }) {
@@ -1794,6 +1795,31 @@ function App({ live, refreshWorkspaceAccess }) {
         admin: page === 'files-admin',
         navigate,
       });
+    if (page === 'firstcryPOValidator')
+      return can('view', page)
+        ? h(FirstcryPOValidator, {
+            key: actor + ':' + can('export', page),
+            canExport: can('export', page),
+            authorize: async (action) => {
+              if (!live) return can(action, 'firstcryPOValidator');
+              const client = getAccessClient();
+              const security = await client.rpc('erp_account_security');
+              if (security.error || !security.data?.enabled || !security.data.ready) return false;
+              const snapshot = await client.rpc('erp_access_snapshot');
+              if (snapshot.error || !snapshot.data?.enabled) return false;
+              return allowed(
+                sessionAccessModel(snapshot.data),
+                snapshot.data.actor,
+                'firstcryPOValidator',
+                action,
+              );
+            },
+          })
+        : h(
+            'section',
+            { className: 'access-denied' },
+            h('h1', null, 'Firstcry PO Validator access restricted'),
+          );
     if (!floor && !documentPage) {
       return h(
         React.Fragment,
@@ -2173,7 +2199,10 @@ function App({ live, refreshWorkspaceAccess }) {
                                     referenceMetadata &&
                                     h(
                                       'div',
-                                      { className: 'fabric-actions', 'aria-label': 'Record pages' },
+                                      {
+                                        className: 'fabric-actions',
+                                        'aria-label': 'Record pages',
+                                      },
                                       h(
                                         'span',
                                         { role: 'status' },

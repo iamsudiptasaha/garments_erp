@@ -241,6 +241,12 @@ export function WorkspaceSidebar({
           ),
         ),
       live && section('billing', 'Billing', 'Billing pages', pageButtons('billing')),
+      section(
+        'processDocuments',
+        'Process Documents',
+        'Process Documents pages',
+        pageButtons('processDocuments'),
+      ),
       otherModules
         .filter((name) => name !== 'Billing' || !live)
         .map((name) =>

@@ -62,6 +62,21 @@
     "accountLifecycle": "garments_access.change_account_lifecycle",
     "scope": "An Administrator with Employee edit access archives another employee. Account removal and unfinished invitation retirement reuse the protected Auth lifecycle. Attachments, Contacts and historical references retain their ownership."
   },
+  "statelessDocumentUtilities": {
+    "firstcryPOValidator": {
+      "section": "processDocuments",
+      "actions": [
+        "view",
+        "export"
+      ],
+      "readTables": [],
+      "writableTables": [],
+      "storage": null,
+      "processing": "Dedicated browser worker; in-memory files only; no per-run RPC, records or history. Existing Auth/access snapshot reads authorize View and Export.",
+      "engine": "integrations/firstcry/browser-engine.zip",
+      "owner": "User-selected input File; temporary Output ZIP released on download, reset, navigation, cancellation or failure."
+    }
+  },
   "readOnlyScreens": {
     "finishedProducts": {
       "readFunction": "public.erp_warehouse_stock",

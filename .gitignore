@@ -28,3 +28,6 @@ reports/
 *~
 *.orig
 *.rej
+
+# Generated pinned browser Python assets (never document data).
+/fabric-poc/public/firstcry/

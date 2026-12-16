@@ -4,6 +4,7 @@ import { coherenceGuard } from '../scripts/coherence-vite.mjs';
 export default defineConfig({
   plugins: [coherenceGuard()],
   envDir: process.env.DEPLOY_BUILD === '1' ? false : undefined,
+  worker: { format: 'es' },
   build: {
     rollupOptions: {
       input: {

@@ -638,6 +638,24 @@
       "route": "/fabric.html#billingTransporters",
       "sort_order": 69,
       "admin_only": false
+    },
+    {
+      "key": "section:processDocuments",
+      "name": "Process Documents",
+      "resource_type": "section",
+      "parent": null,
+      "route": null,
+      "sort_order": 100,
+      "admin_only": false
+    },
+    {
+      "key": "firstcryPOValidator",
+      "name": "Firstcry PO Validator",
+      "resource_type": "screen",
+      "parent": "section:processDocuments",
+      "route": "/fabric.html#firstcryPOValidator",
+      "sort_order": 101,
+      "admin_only": false
     }
   ],
   "tables": [
