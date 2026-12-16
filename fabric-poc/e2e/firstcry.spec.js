@@ -3,8 +3,23 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 const fixture = fileURLToPath(new URL('./fixtures/firstcry-synthetic.zip', import.meta.url));
 
-test('FirstCry ERP page runs the shared engine and releases its download', async ({ page }) => {
+test('FirstCry ERP page retains repeat downloads until a new run starts', async ({ page }) => {
   test.setTimeout(90000);
+  await page.addInitScript(() => {
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    const urls = new Set();
+    window.firstcryDownloadURLs = urls;
+    URL.createObjectURL = (blob) => {
+      const url = create(blob);
+      urls.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => {
+      urls.delete(url);
+      revoke(url);
+    };
+  });
   await page.goto('/fabric.html#firstcryPOValidator');
   await expect(
     page.getByRole('heading', { name: 'Firstcry PO Validator', exact: true }),
@@ -19,8 +34,29 @@ test('FirstCry ERP page runs the shared engine and releases its download', async
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download Output ZIP' }).click();
   expect((await download).suggestedFilename()).toBe('Output.zip');
-  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
+  const results = page.getByRole('region', { name: 'Validation results' });
+  await expect(results.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible();
   await expect(page.getByLabel('Input ZIP', { exact: true })).toHaveValue('');
+  const firstPath = await (await download).path();
+  const again = page.waitForEvent('download');
+  await results.getByRole('button', { name: 'Download Output ZIP' }).click();
+  expect(readFileSync(await (await again).path()).equals(readFileSync(firstPath))).toBe(true);
+  expect(await page.evaluate(() => window.firstcryDownloadURLs.size)).toBe(1);
+  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
+  expect(await page.evaluate(() => window.firstcryDownloadURLs.size)).toBe(1);
+  await expect(results.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible();
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const button = await results.getByRole('button', { name: 'Download Output ZIP' }).boundingBox();
+    expect(button.x).toBeGreaterThanOrEqual(0);
+    expect(button.x + button.width).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `/tmp/firstcry-download-${width}.png`, fullPage: true });
+  }
+  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
+  expect(await page.evaluate(() => window.firstcryDownloadURLs.size)).toBe(0);
+  await page.getByRole('button', { name: 'Cancel processing' }).click();
+  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
 });
 
 test('shared ERP engine accounts for ambiguous inputs and preserves every validation rule', async ({

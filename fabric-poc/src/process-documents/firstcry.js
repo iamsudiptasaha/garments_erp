@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useId, useRef, useState } from 'react';
 import { RecordPageHeading } from '../fabric/record-page.js';
 import { createDocumentRun } from './controller.js';
+import './styles.css';
 
 export function FirstcryPOValidator({ canExport, authorize }) {
   const inputId = useId(),
@@ -107,11 +108,7 @@ export function FirstcryPOValidator({ canExport, authorize }) {
       link.href = download.current;
       link.download = 'Output.zip';
       link.click();
-      const url = download.current;
-      download.current = null;
-      setOutput(null);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice('Output ZIP downloaded. Select a ZIP to start another independent run.');
+      setNotice('Output ZIP downloaded. You can download it again until you start another run.');
     } catch (e) {
       releaseDownload();
       setOutput(null);
@@ -146,12 +143,7 @@ export function FirstcryPOValidator({ canExport, authorize }) {
             disabled: busy,
             'aria-describedby': inputId + '-help',
             onChange: () => {
-              generation.current++;
-              releaseDownload();
-              setOutput(null);
-              setCounts(null);
               setError('');
-              setNotice('');
             },
           }),
         ),
@@ -166,11 +158,10 @@ export function FirstcryPOValidator({ canExport, authorize }) {
         { className: 'editor-actions' },
         h(
           'button',
-          { type: 'submit', className: 'primary', disabled: busy },
+          { type: 'submit', className: output ? '' : 'primary', disabled: busy },
           busy ? 'Processing…' : 'Process and validate',
         ),
         busy && h('button', { type: 'button', onClick: cancel }, 'Cancel processing'),
-        output && h('button', { type: 'button', onClick: saveOutput }, 'Download Output ZIP'),
       ),
     ),
     progress &&
@@ -190,30 +181,55 @@ export function FirstcryPOValidator({ canExport, authorize }) {
         ),
       ),
     error && h('p', { role: 'alert', className: 'form-error' }, error),
-    notice && h('p', { role: 'status' }, notice),
+    notice && !counts && h('p', { role: 'status' }, notice),
     counts &&
       h(
         'div',
         {
-          className: 'lab-record-table-wrap',
           role: 'region',
-          'aria-label': 'Validation summary',
+          'aria-label': 'Validation results',
+          className: 'firstcry-results',
           tabIndex: 0,
         },
         h(
-          'table',
-          { className: 'lab-record-table' },
-          h('caption', null, 'Validation summary'),
+          'div',
+          { className: 'fabric-line firstcry-result-heading' },
           h(
-            'thead',
+            'div',
             null,
-            h('tr', null, h('th', { scope: 'col' }, 'Measure'), h('th', { scope: 'col' }, 'Count')),
+            h('h2', null, 'Validation complete'),
+            h('p', { role: 'status', className: 'phase-note' }, notice),
           ),
+          output &&
+            h(
+              'button',
+              { type: 'button', className: 'primary', onClick: saveOutput },
+              'Download Output ZIP',
+            ),
+        ),
+        h(
+          'div',
+          { className: 'lab-record-table-wrap' },
           h(
-            'tbody',
-            null,
-            Object.entries(counts).map(([label, value]) =>
-              h('tr', { key: label }, h('th', { scope: 'row' }, label), h('td', null, value)),
+            'table',
+            { className: 'lab-record-table' },
+            h('caption', null, 'Validation summary'),
+            h(
+              'thead',
+              null,
+              h(
+                'tr',
+                null,
+                h('th', { scope: 'col' }, 'Measure'),
+                h('th', { scope: 'col' }, 'Count'),
+              ),
+            ),
+            h(
+              'tbody',
+              null,
+              Object.entries(counts).map(([label, value]) =>
+                h('tr', { key: label }, h('th', { scope: 'row' }, label), h('td', null, value)),
+              ),
             ),
           ),
         ),
