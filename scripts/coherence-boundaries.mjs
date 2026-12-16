@@ -24,6 +24,12 @@ export function inspectBoundaries({schema,catalogue,policy,functions,links=emplo
    if (!contract.referenceTables.includes(mapping.table_name)) errors.push(`${screen}: unreviewed read mapping to ${mapping.table_name}`);
   }
  }
+ for (const [screen, contract] of Object.entries(policy.statelessDocumentUtilities || {})) {
+  if (catalogue.mappings.some(m => m.resource_key === screen) || contract.readTables.length || contract.writableTables.length || contract.storage !== null ||
+      JSON.stringify(contract.actions) !== JSON.stringify(['view','export']) ||
+      !catalogue.resources.some(r => r.key === screen && r.parent === 'section:' + contract.section))
+   errors.push(`${screen}: stateless document utility cannot acquire storage or business-table access`);
+ }
  const documents = policy.productionDocuments;
  if (documents) {
   const read = functions.get(documents.readFunction);

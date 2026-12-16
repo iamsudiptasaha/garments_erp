@@ -25,6 +25,8 @@ Use current code, contracts and verified release evidence to interpret status. O
 - [Billing Transporters master and acceptance](reviews/transporters-master-2026-12-15/README.md)
 - [Source module boundaries](../fabric-poc/src/): Billing, Finished Goods/costing, production documents and other implemented modules. No comprehensive current module acceptance is implied by this index.
 
+- [Firstcry PO Validator](modules/firstcry-validator.md): shared browser engine, access, stateless lifecycle, limits and acceptance.
+
 ## Operations and history
 
 - [Cloudflare hosting](cloudflare-workers.md), [mailer setup](gmail-worker-setup.md)

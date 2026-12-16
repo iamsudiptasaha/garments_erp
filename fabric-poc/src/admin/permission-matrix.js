@@ -4,6 +4,7 @@ import { pages } from '../fabric/catalog.js';
 const h = React.createElement;
 export const permissionFlags = ['view', 'create', 'edit', 'delete', 'format', 'export', 'print'];
 const sections = {
+  processDocuments: 'Process Documents',
   fabric: 'Fabric',
   colours: 'Colours',
   production: 'Production',
@@ -21,9 +22,16 @@ const standalone = {
   employees: 'hr',
 };
 
+function supportsAction(key, action) {
+  return (
+    pages[key]?.section !== 'processDocuments' || pages[key].permissionActions.includes(action)
+  );
+}
+
 export function updateScreenPermissions(permissions, screens, action, checked) {
   const next = { ...permissions };
   for (const { key } of screens) {
+    if (!supportsAction(key, action)) continue;
     next[key] =
       action === 'view' && !checked
         ? {}
@@ -46,6 +54,7 @@ export function PermissionMatrix({ resources, permissions, onChange }) {
     }))
     .filter(({ children }) => children.length);
   function master(label, children, action) {
+    children = children.filter(({ key }) => supportsAction(key, action));
     const selected = children.filter(({ key }) => permissions[key]?.[action]).length;
     const checked = children.length > 0 && selected === children.length;
     return h('input', {
@@ -141,7 +150,9 @@ export function PermissionMatrix({ resources, permissions, onChange }) {
                         type: 'checkbox',
                         'aria-label': `${name}: ${action}`,
                         disabled:
-                          action === 'delete' || (action !== 'view' && !permissions[key]?.view),
+                          action === 'delete' ||
+                          !supportsAction(key, action) ||
+                          (action !== 'view' && !permissions[key]?.view),
                         checked: !!permissions[key]?.[action],
                         onChange: (e) => onChange([{ key }], action, e.target.checked),
                       }),

@@ -13,6 +13,16 @@ const amountFields = [
 ];
 const invoiceColumns = [column('bill', 'Bill'), column('date', 'Date')];
 export const pages = {
+  firstcryPOValidator: {
+    section: 'processDocuments',
+    title: 'Firstcry PO Validator',
+    subtitle: 'Independent browser-only document validation',
+    workspace: true,
+    readonly: true,
+    permissionActions: ['view', 'export'],
+    header: [],
+    columns: [],
+  },
   ...productionPages,
   billingTransporters: {
     ...productionPages.productionWorkers,

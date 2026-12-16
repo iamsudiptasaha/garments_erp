@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {pages} from '../fabric-poc/src/fabric/catalog.js';
 const catalogue=JSON.parse(readFileSync(new URL('./catalogue/screen-table-map.json',import.meta.url),'utf8'));
 const {resources,mappings}=catalogue;
@@ -19,4 +20,13 @@ assert.ok(!mappings.some(m=>m.resource_key==='materialContacts'&&m.table_name===
 assert.ok(!mappings.some(m=>m.schema_name==='auth'),'Auth identities are handled by protected commands');
 for(const table_name of ['knitting_bill','knitting_bill_item'])assert.ok(mappings.some(m=>m.resource_key==='knitting'&&m.table_name===table_name&&m.can_edit));
 assert.ok(mappings.some(m=>m.resource_key==='knitting'&&m.table_name==='yarn_bill_item'&&!m.can_edit));
+assert.equal(resources.find(r=>r.key==='firstcryPOValidator').parent,'section:processDocuments');
+assert.ok(!mappings.some(m=>m.resource_key==='firstcryPOValidator'),'Stateless processing has no database mappings');
+assert.deepEqual(pages.firstcryPOValidator.permissionActions,['view','export']);
 console.log(`Catalogue checks passed: ${resources.length} resources, ${mappings.length} mappings`);
+
+// Regeneration must cover every current page without changing reviewed output.
+const generated=['screen-table-map.json','register-screen-table-mappings.sql'];
+const before=generated.map(name=>readFileSync(new URL('./catalogue/'+name,import.meta.url),'utf8'));
+execFileSync(process.execPath,[new URL('./build-access-catalogue.mjs',import.meta.url).pathname]);
+for(const [index,name] of generated.entries())assert.equal(readFileSync(new URL('./catalogue/'+name,import.meta.url),'utf8'),before[index], 'Catalogue regeneration drift: '+name);

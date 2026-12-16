@@ -1,10 +1,14 @@
-import {writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {pages} from '../fabric-poc/src/fabric/catalog.js';
 const fabricChain=['contacts','yarn_supplier','yarn_type','yarn_purchase_order','yarn_purchase_order_item','yarn_bill','yarn_bill_item','knitter','fabric_type','knitting_bill','knitting_bill_item'];
 const labChain=['lab_dip','lab_dip_version','lab_dip_version_status','batch_no_lab_dip_version_map'];
 const dyeChain=[...labChain,...fabricChain,'dyer','dyeing_program','dyeing_program_lab_dip','dyeing_program_item','color_map','color_map_by_brand','brand_list','dyed_fabric_bill','dyed_fabric_item'];
 const stockChain=['raw_material_check_in','raw_material_check_out','raw_material_item','category_list','unit_of_measure','raw_material_supplier_list','contacts','raw_material_purchase_order','raw_material_purchase_order_item',...dyeChain];
 const definitions={
+ firstcryPOValidator:{},
+ // Billing uses guarded RPCs, not generic table access.
+ billingSummary:{},billingBuyerPO:{},billingInvoices:{},billingPacking:{},billingCartons:{},billingDispatch:{},billingReturns:{},
+ transferableMaterials:{createOnly:true,write:['transferable_item_movement'],read:['transferable_item_movement_type','raw_material_check_in','raw_material_item','job_worker','item','employee']},
  // Finished Goods uses guarded RPCs and has no generic table mappings.
  finishedProducts:{},
  productionTaskBoard:{report:['job','item','item_part','part_list','variant','variant_item','variant_item_per_job','stage_pieces','item_size_list','size_list','item_cut_ratio','production_checklist','stage','employee','flags_list']},
@@ -19,7 +23,7 @@ const definitions={
  productionDesigns:{write:['variant']},productionStages:{write:['stage'],read:['stage_type']},
  productionStageTypes:{write:['stage_type']},productionPartTypes:{write:['part_list']},productionSizes:{write:['size_list']},
  productionProductTypes:{write:['product_type_list'],read:['gender']},productionStatuses:{write:['item_status_list']},
- yarnTypes:{write:['yarn_type'],read:['yarn_purchase_order_item']},fabricTypes:{write:['fabric_type'],read:['knitting_bill_item','dyeing_program_item']},brands:{write:['brand_list'],read:['color_map_by_brand']},
+ yarnTypes:{write:['yarn_type'],read:['yarn_purchase_order_item']},fabricTypes:{write:['fabric_type'],read:['knitting_bill_item','dyeing_program_item','dyeing_program_lab_dip']},brands:{write:['brand_list'],read:['color_map_by_brand']},
  labDips:{write:['lab_dip','lab_dip_version'],read:['color_map_by_brand','color_map','brand_list','dyer','contacts','lab_dip_version_status','attachments']},
  colours:{write:['color_map'],read:['color_map_by_brand']},colourMappings:{write:['color_map_by_brand'],read:['color_map','brand_list','dyer','contacts']},
  suppliers:{write:['contacts','yarn_supplier','knitter','dyer'],read:['contact_purpose','yarn_purchase_order','knitting_bill','dyeing_program']},
@@ -42,14 +46,21 @@ const definitions={
  adminAudit:{report:['garments_access.app_activity_log','garments_access.app_user','employee','contacts','garments_access.app_resource']}
 };
 for(const key of Object.keys(pages))if(!definitions[key])throw Error(`Missing reviewed table mapping for ${key}`);
-const sections=[['fabric','Fabric'],['colours','Colours'],['production','Production'],['inventory','Raw Material Inventory'],['miscellaneous','Miscellaneous'],['hr','Employee / HR'],['admin','Administration'],['finishedGoods','Finished Goods']];
+const sections=[['fabric','Fabric'],['colours','Colours'],['production','Production'],['inventory','Raw Material Inventory'],['miscellaneous','Miscellaneous'],['hr','Employee / HR'],['admin','Administration'],['finishedGoods','Finished Goods'],['billing','Billing'],['processDocuments','Process Documents']];
 const resources=sections.map(([key,name],sort_order)=>({key:'section:'+key,name,resource_type:'section',parent:null,route:null,sort_order,admin_only:key==='admin'}));
 const plannedMisc={materialContacts:'Contacts',contactPeople:'Contact people',contactDetails:'Contact details',contactBankAccounts:'Bank accounts',contactCategories:'Contact categories',bankAccountTypes:'Bank account types'};
 const currentPages={...pages,yarnTypes:{...pages.yarnTypes,section:undefined},fabricTypes:{...pages.fabricTypes,section:undefined},brands:{...pages.brands,section:'production'},...Object.fromEntries(Object.entries(plannedMisc).map(([key,title])=>[key,{...pages[key],title,section:'miscellaneous'}]))};
 const screenEntries=[...Object.entries(currentPages).filter(([key])=>definitions[key]),['employees',{title:'Employees',section:'hr'}],['adminAccess',{title:'Account permissions',section:'admin'}],['adminRoles',{title:'Roles & permissions',section:'admin'}],['adminAudit',{title:'Activity log',section:'admin'}]];
 for(const [key,p] of screenEntries)resources.push({key,name:p.title,resource_type:'screen',parent:'section:'+(p.section||'fabric'),route:'/fabric.html#'+(key==='adminAccess'?'adminRoles':key),sort_order:resources.length,admin_only:p.section==='admin'});
-const mappings=[];for(const [key]of screenEntries){const def=definitions[key],seen=new Set();for(const [kind,tables] of [['write',def.write||[]],['read',def.read||[]],['report',def.report||[]]])for(const [i,t]of tables.entries()){if(seen.has(t))continue;seen.add(t);const [schema_name,table_name]=t.includes('.')?t.split('.'):['garments_erp',t];mappings.push({resource_key:key,schema_name,table_name,relation_type:kind==='write'?(i===0?'primary':'detail'):kind==='report'?'report_source':'lookup',can_view:true,can_create:kind==='write',can_edit:kind==='write',can_delete:false});}}
+const mappings=[];for(const [key]of screenEntries){const def=definitions[key],seen=new Set();for(const [kind,tables] of [['write',def.write||[]],['read',def.read||[]],['report',def.report||[]]])for(const [i,t]of tables.entries()){if(seen.has(t))continue;seen.add(t);const [schema_name,table_name]=t.includes('.')?t.split('.'):['garments_erp',t];mappings.push({resource_key:key,schema_name,table_name,relation_type:kind==='write'?(i===0?'primary':'detail'):kind==='report'?'report_source':'lookup',can_view:true,can_create:kind==='write',can_edit:kind==='write'&&!def.createOnly,can_delete:false});}}
 const tables=[...new Map(mappings.map(m=>[m.schema_name+'.'+m.table_name,{schema_name:m.schema_name,table_name:m.table_name}])).values()];
+// Preserve reviewed catalogue ordering and stable sort values on regeneration.
+const previous=JSON.parse(readFileSync(new URL('./catalogue/screen-table-map.json',import.meta.url)));
+for(const resource of resources){const old=previous.resources.find(r=>r.key===resource.key);if(old){resource.sort_order=old.sort_order;if(resource.key==='transferableMaterials')resource.route=old.route;}}
+const stableOrder=(items,old,key)=>{const ranks=new Map(old.map((v,i)=>[key(v),i]));items.sort((a,b)=>(ranks.get(key(a))??1e9)-(ranks.get(key(b))??1e9));};
+stableOrder(resources,previous.resources,r=>r.key);
+stableOrder(tables,previous.tables,t=>t.schema_name+'.'+t.table_name);
+stableOrder(mappings,previous.mappings,m=>m.resource_key+'.'+m.schema_name+'.'+m.table_name);
 const catalogue={resources,tables,mappings};
 writeFileSync(new URL('./catalogue/screen-table-map.json',import.meta.url),JSON.stringify(catalogue,null,2)+'\n');
 const literal=v=>"'"+JSON.stringify(v).replaceAll("'","''")+"'::jsonb";
