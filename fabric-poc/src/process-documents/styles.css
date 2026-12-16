@@ -1,0 +1,32 @@
+.firstcry-results {
+  border: 1px solid #d9e4ee;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.firstcry-result-heading.fabric-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0;
+  border-radius: 0;
+}
+.firstcry-result-heading h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+.firstcry-result-heading p {
+  margin: 0;
+}
+.firstcry-result-heading button {
+  flex-shrink: 0;
+}
+.firstcry-results > .lab-record-table-wrap {
+  margin: 20px 22px;
+}
+@media (max-width: 700px) {
+  .firstcry-result-heading.fabric-line {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
