@@ -32,6 +32,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert manifest['repository']=='iamsudiptasaha/Firstcry_PO_Reader_Prod'
     assert manifest['revision']==sys.argv[2] and manifest['version']==sys.argv[3]
     assert len(manifest['revision'])==40
+    assert manifest['browser_dependencies']==json.loads(sys.argv[4])
     assert set(z.namelist())==set(manifest['files'])|{'ENGINE.json'}
     for name,digest in manifest['files'].items():
         assert '/' not in name and name.endswith('.py')
@@ -40,6 +41,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   enginePath,
   lock.revision,
   lock.version,
+  JSON.stringify(lock.browserDependencies),
 ]);
 await writeFile(resolve(target, 'engine-' + lock.sha256 + '.zip'), engineBytes);
 const packageLock = JSON.parse(await readFile(resolve(runtime, 'pyodide-lock.json'), 'utf8'));
@@ -65,7 +67,17 @@ function include(name) {
   packages.add(name);
   for (const dependency of packageLock.packages[name].depends) include(dependency);
 }
-for (const name of ['python-calamine', 'pillow', 'charset-normalizer']) include(name);
+const versions = Object.fromEntries(lock.browserDependencies.map((value) => value.split('==')));
+for (const name of ['python-calamine', 'pillow', 'charset-normalizer']) {
+  if (packageLock.packages[name].version !== versions[name])
+    throw Error('Compiled dependency differs from engine manifest: ' + name);
+  include(name);
+}
+for (const wheel of lock.wheels) {
+  const [name, version] = wheel.filename.split('-');
+  if (versions[name.replaceAll('_', '-')] !== version)
+    throw Error('Pure dependency differs from engine manifest: ' + name);
+}
 const downloads = [
   ...lock.wheels.map((wheel) => ({
     ...wheel,
