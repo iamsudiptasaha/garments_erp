@@ -160,6 +160,9 @@ async function processBatch(page, fixture, name, expected) {
   await idle(page, 1);
   await page.goto(app + '/fabric.html#colours');
   await idle(page);
+  // Leave the helper ready for the caller's next validator scenario.
+  await page.goto(app + '/fabric.html?live=1#firstcryPOValidator');
+  await expect(page.getByLabel('Input ZIP', { exact: true })).toBeVisible();
   context.off('request', listener);
   const writes = requests.filter(
     (r) =>
