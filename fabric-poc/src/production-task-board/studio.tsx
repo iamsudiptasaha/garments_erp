@@ -142,22 +142,22 @@ function ItemImage({ task }: { task: Task }) {
   const [url, setUrl] = useState(task.imageUrl);
   useEffect(() => {
     let active = true;
-    const load = () => {
-      if (task.resolveImage)
-        void task
-          .resolveImage()
-          .then((value) => {
-            if (active) setUrl(value);
-          })
-          .catch(() => {
-            if (active) setUrl(undefined);
-          });
-    };
-    load();
-    const timer = setInterval(load, 50000);
+    let allocated: string | undefined;
+    if (task.resolveImage)
+      void task
+        .resolveImage()
+        .then((value) => {
+          if (active) {
+            allocated = value;
+            setUrl(value);
+          } else if (value.startsWith('blob:')) URL.revokeObjectURL(value);
+        })
+        .catch(() => {
+          if (active) setUrl(undefined);
+        });
     return () => {
       active = false;
-      clearInterval(timer);
+      if (allocated?.startsWith('blob:')) URL.revokeObjectURL(allocated);
     };
   }, [task.resolveImage]);
   if (url)

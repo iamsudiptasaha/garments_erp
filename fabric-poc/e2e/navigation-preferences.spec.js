@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { expect, test } from '@playwright/test';
 import { sameRendering } from './same-rendering.js';
 
@@ -25,6 +26,7 @@ test('navigation disclosures survive refresh, sign-out and separate sessions per
     const context = await browser.newContext({ viewport });
     contexts.push(context);
     await context.route('https://example.invalid/**', async (route) => {
+      if (await sessionObservation(route)) return;
       const request = route.request();
       const name = new URL(request.url()).pathname.split('/').at(-1);
       const args = request.postDataJSON();

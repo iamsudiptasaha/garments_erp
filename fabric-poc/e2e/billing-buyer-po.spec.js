@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { test, expect } from '@playwright/test';
 
 test('Buyer PO entry saves mixed modes with a protected recipe and opens the saved detail', async ({
@@ -30,6 +31,7 @@ test('Buyer PO entry saves mixed modes with a protected recipe and opens the sav
   const records = [];
   let saved;
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const method = new URL(route.request().url()).pathname.split('/').at(-1);
     const args = route.request().postDataJSON();
     const responses = {

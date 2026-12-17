@@ -1,0 +1,13 @@
+Isolated database target verified
+PASS SQL account guards, verified TOTP, retired recovery RPCs and disabled-account password write denial
+PASS activity throttle: 50 repeated observations, zero metadata updates, 2.3 ms locally
+PASS session SQL registration/throttle, isolated revocation, stale claims, admin permissions and audit attribution
+PASS concurrent native logout/account-disable lock order without a history FK deadlock
+PASS access-schema-boundary SQL contract
+PASS private-file-storage SQL contract
+PASS file-upload-routes SQL contract
+PASS reviewed-attachments SQL contract
+PASS bucket-lifecycle SQL contract
+PASS grid-preferences SQL contract
+PASS real-session desktop/tablet/mobile layout, current device, refresh, confirmation cancellation and real confirmed revocation
+PASS real multi-device password/TOTP, stable refresh session ID, individual revocation, unaffected sibling refresh, stale JWT denial, refresh-token denial, expiry, account-wide revocation and disabled-account denial

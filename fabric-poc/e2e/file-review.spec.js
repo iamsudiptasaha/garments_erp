@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { test, expect } from '@playwright/test';
 
 test('private attachment review retains the file after failure and respects view-only access', async ({
@@ -29,6 +30,7 @@ test('private attachment review retains the file after failure and respects view
   let reads = 0;
   let reviewedRequest;
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const name = new URL(route.request().url()).pathname.split('/').at(-1);
     if (name === 'erp-files') {
       const body = route.request().postData();

@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { test, expect } from '@playwright/test';
 
 test('Finished Goods Sheet and Fabric Overview restore private grid settings across browsers', async ({
@@ -35,6 +36,7 @@ test('Finished Goods Sheet and Fabric Overview restore private grid settings acr
       { token, actor, exp },
     );
     await context.route('https://example.invalid/**', async (route) => {
+      if (await sessionObservation(route)) return;
       const request = route.request();
       const name = new URL(request.url()).pathname.split('/').at(-1);
       const args = request.postDataJSON();
@@ -286,6 +288,7 @@ test('Administration and Files keep actions available when a saved column is hid
   );
   const preferences = new Map();
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const request = route.request();
     const name = new URL(request.url()).pathname.split('/').at(-1);
     if (name === 'erp_grid_preferences') {

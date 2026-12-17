@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { test, expect } from '@playwright/test';
 const hosted = !!process.env.E2E_BASE_URL;
 test('portable root has a usable landing page or production sign-in', async ({ page }) => {
@@ -71,6 +72,7 @@ test('successful sign-in lands on Overview using a mocked transport, never a rea
     roles: ['Production operator'],
   };
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const url = route.request().url();
     let body = {};
     if (url.includes('/auth/v1/token'))
@@ -200,6 +202,7 @@ test('email password login stops at Authenticator without loading business data'
   };
   const business = [];
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const url = route.request().url();
     let body = {};
     if (url.includes('/auth/v1/token')) {
@@ -295,6 +298,7 @@ test('native invitation requires a deliberate click before setting a password', 
   };
   const requests = [];
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (path === '/auth/v1/verify') {
@@ -403,6 +407,7 @@ test('Administration invites an active employee with selected roles and no mobil
   let revision = originalRevision;
   let enabled = true;
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const name = new URL(route.request().url()).pathname.split('/').at(-1);
     if (name === 'erp-accounts') {
       const input = route.request().postDataJSON();

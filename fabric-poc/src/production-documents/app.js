@@ -1025,7 +1025,10 @@ function mountDocuments(root, editor, billing, changes, update, updateSelection)
       tab.opener = null;
       try {
         const file = await api.openAttachment(bill.key, bill.attachment);
-        tab.location.replace(file.url);
+        if (!(file instanceof Blob)) throw Error('An authorised file could not be opened.');
+        const url = URL.createObjectURL(file);
+        tab.location.replace(url);
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
       } catch (error) {
         tab.close();
         window.alert(error.message);

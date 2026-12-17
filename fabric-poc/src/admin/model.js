@@ -53,6 +53,12 @@ export const resources = [
     group: 'Administration',
     actions: ['view', 'create', 'edit'],
   },
+  {
+    id: 'adminSessions',
+    label: 'Session Monitor',
+    group: 'Administration',
+    actions: ['view', 'edit'],
+  },
   { id: 'adminAudit', label: 'Activity log', group: 'Administration', actions: ['view'] },
 ];
 const permissions = (fn) =>
@@ -314,4 +320,8 @@ export function archiveRole(state, actor, roleId, expected) {
   return record(next, actor, 'Archived role', role.name);
 }
 
-export const adminPages = { adminRoles: 'Roles & permissions', adminAudit: 'Activity log' };
+export const adminPages = {
+  adminRoles: 'Roles & permissions',
+  adminAudit: 'Activity log',
+  adminSessions: 'Session Monitor',
+};
