@@ -160,9 +160,13 @@ function RecordFilePanel({
         const url = URL.createObjectURL(result),
           link = document.createElement('a');
         link.href = url;
-        link.download = row.filename;
+        if (download) link.download = row.filename;
+        else {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
         link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
       } else {
         const url = new URL(result?.url);
         const isLoopback = (host) => ['localhost', '127.0.0.1', '[::1]'].includes(host);

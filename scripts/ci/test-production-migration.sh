@@ -19,7 +19,7 @@ cleanup() {
 trap cleanup EXIT
 # ERP Auth triggers depend on application functions installed by the migration replay.
 docker exec "$container" pg_dump -U postgres -d "$source_database" --schema-only -n auth -n storage -n extensions |
-  awk '!(/^CREATE TRIGGER / && / ON auth.users / && /EXECUTE FUNCTION garments_access[.]/)' > "$work/auth.sql"
+  awk '!(/^CREATE TRIGGER / && / ON auth.users / && /EXECUTE FUNCTION garments_access[.]/ || /^CREATE TRIGGER erp_session_end BEFORE DELETE ON auth[.]sessions FOR EACH ROW EXECUTE FUNCTION garments_access[.]capture_session_end[(][)];$/)' > "$work/auth.sql"
 docker exec "$container" createdb -U postgres "$database"
 created_database=true
 docker exec "$container" dropdb -U postgres --if-exists "$database" > "$work/replay.log" 2>&1

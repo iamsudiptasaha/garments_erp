@@ -63,9 +63,13 @@ Deno.serve(async(req:Request)=>{
    const path=input.targetKey
     ? await rpc('read_linked_file',{p_key:input.targetKey,p_record_id:String(input.recordId),p_id})
     : await rpc('file_read',{p_id});
-   const {data,error}=await service.storage.from(path.bucket_id).createSignedUrl(
-    path.storage_path,60,{download:input.download===true});if(error)throw error;
-   return json({url:data.signedUrl});
+   // Bytes are returned only after current-session + record authorization. Never issue
+   // reusable bearer URLs: each new network read must pass the same guard.
+   const {data,error}=await service.storage.from(path.bucket_id).download(path.storage_path);if(error)throw error;
+   // Recheck after fetching Storage bytes in case access changed while it was in flight.
+   if(input.targetKey) await rpc('read_linked_file',{p_key:input.targetKey,p_record_id:String(input.recordId),p_id});
+   else await rpc('file_read',{p_id});
+   return new Response(data,{headers:{...headers,'Content-Type':'application/octet-stream','X-File-Content-Type':data.type || 'application/octet-stream','Access-Control-Expose-Headers':'X-File-Content-Type','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff'}});
   }
   if(input.action==='cleanup'){
    const pending=await rpc('file_cleanup'),results=[];
@@ -76,6 +80,6 @@ Deno.serve(async(req:Request)=>{
  }catch(error){
   let cleanupPending=false;
   if(ticket){try{const result=await rpc('cancel_file_upload',{p_ticket:ticket.id});if(!result.ready)await removePending(ticket)}catch{cleanupPending=true}}
-  return json({error:cleanupPending?'Upload did not finish. An Administrator must retry file cleanup.':error instanceof Error?error.message:'File operation failed'},400);
+  return json({error:cleanupPending?'Upload did not finish. An Administrator must retry file cleanup.':error instanceof Error?error.message:'File operation failed'},error instanceof Error && 'code' in error && error.code==='42501'?403:400);
  }
 });

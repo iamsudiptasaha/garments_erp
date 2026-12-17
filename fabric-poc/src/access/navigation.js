@@ -21,6 +21,7 @@ const adminDestinations = {
   adminAccess: 'User Access',
   adminRoles: 'Roles & Permissions',
   adminAudit: adminPages.adminAudit,
+  adminSessions: 'Session Monitor',
 };
 const productionPriority = ['productionTaskBoard', 'productionUpdateTaskStatus'];
 const productionRank = (key) =>

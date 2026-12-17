@@ -1,5 +1,10 @@
 export const adminPath = '/access.html';
-export const adminTabs = { adminRoles: 'roles', adminAccess: 'accounts', adminAudit: 'audit' };
+export const adminTabs = {
+  adminRoles: 'roles',
+  adminAccess: 'accounts',
+  adminAudit: 'audit',
+  adminSessions: 'sessions',
+};
 
 const filePaths = { files: '/files.html', 'files-admin': '/files-admin.html' };
 

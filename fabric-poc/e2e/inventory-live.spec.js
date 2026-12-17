@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { test, expect } from '@playwright/test';
 
 test('signed-in Inventory saves a receipt and issues stock against the saved receipt', async ({
@@ -49,6 +50,7 @@ test('signed-in Inventory saves a receipt and issues stock against the saved rec
   };
   const calls = [];
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const name = new URL(route.request().url()).pathname.split('/').at(-1);
     const args = route.request().postDataJSON();
     let body;

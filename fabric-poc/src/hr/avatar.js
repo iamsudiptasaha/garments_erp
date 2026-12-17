@@ -8,15 +8,20 @@ export function EmployeeAvatar({ name, photoId, className }) {
   const [image, setImage] = useState(null);
   useEffect(() => {
     if (!photoId) return;
-    let active = true;
+    let active = true,
+      objectUrl;
     Promise.resolve()
       .then(() => liveFileCommands(getAccessClient()).open(photoId))
-      .then(({ url }) => {
-        if (active) setImage({ photoId, url });
+      .then((blob) => {
+        if (active) {
+          objectUrl = URL.createObjectURL(blob);
+          setImage({ photoId, url: objectUrl });
+        }
       })
       .catch(() => {});
     return () => {
       active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [photoId]);
   const initials = (name || 'Employee')

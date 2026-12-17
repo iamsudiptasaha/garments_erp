@@ -867,6 +867,7 @@ function App({ live, refreshWorkspaceAccess }) {
     }
   }
   function navigate(key, finishedGoods, floorUrl) {
+    window.dispatchEvent(new Event('erp-navigation'));
     if (window.matchMedia('(max-width:700px)').matches) setSidebarOpen(false);
     const path = live && workspacePath(key);
     if (path || Object.hasOwn(productionDocumentRoutes, key) || floorUrl) {

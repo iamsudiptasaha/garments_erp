@@ -1,3 +1,4 @@
+import { startSessionActivity } from './session-activity.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { getAccessClient } from './client.js';
 import { accountReturnPath, adminPath } from './workspace-routes.js';
@@ -38,6 +39,10 @@ export function WorkspaceGate({ render }) {
   const [state, setState] = useState(null),
     [error, setError] = useState('');
   const refresh = useRef(null);
+  useEffect(
+    () => (state?.enabled ? startSessionActivity(getAccessClient()) : undefined),
+    [state?.actor, state?.enabled],
+  );
   useEffect(() => {
     let active = true,
       revision = 0,

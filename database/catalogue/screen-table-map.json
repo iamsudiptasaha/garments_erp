@@ -656,6 +656,15 @@
       "route": "/fabric.html#firstcryPOValidator",
       "sort_order": 101,
       "admin_only": false
+    },
+    {
+      "key": "adminSessions",
+      "name": "Session Monitor",
+      "resource_type": "screen",
+      "parent": "section:admin",
+      "route": "/access.html#adminSessions",
+      "sort_order": 61,
+      "admin_only": true
     }
   ],
   "tables": [

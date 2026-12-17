@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { test, expect } from '@playwright/test';
 import { sameRendering } from './same-rendering.js';
 
@@ -83,6 +84,7 @@ test('signed-in Finished Goods keeps manual price independent of costing and fin
   const history = [oldVersion];
   let permission = { view: true, create: true, format: true, export: true, print: true };
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const name = new URL(route.request().url()).pathname.split('/').at(-1);
     const args = route.request().postDataJSON();
     let body;
