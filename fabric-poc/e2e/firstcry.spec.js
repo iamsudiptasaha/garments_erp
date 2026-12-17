@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { verifyFirstcryDiagnostics } from '../../scripts/ci/verify-firstcry-diagnostics.mjs';
 const fixture = fileURLToPath(new URL('./fixtures/firstcry-synthetic.zip', import.meta.url));
 
 test('FirstCry ERP page retains repeat downloads until a new run starts', async ({ page }) => {
@@ -38,6 +39,7 @@ test('FirstCry ERP page retains repeat downloads until a new run starts', async 
   await expect(results.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible();
   await expect(page.getByLabel('Input ZIP', { exact: true })).toHaveValue('');
   const firstPath = await (await download).path();
+  expect(verifyFirstcryDiagnostics(firstPath, 1).replay).toBe(true);
   const again = page.waitForEvent('download');
   await results.getByRole('button', { name: 'Download Output ZIP' }).click();
   expect(readFileSync(await (await again).path()).equals(readFileSync(firstPath))).toBe(true);
