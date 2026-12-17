@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { expect, test } from '@playwright/test';
 
 for (const [route, title, add, edit, form] of [
@@ -92,6 +93,7 @@ async function documentFixtures(page, referencePages = {}) {
   let beforeRead = () => {};
   const date = '2026-11-11';
   await page.route('https://example.invalid/**', async (request) => {
+    if (await sessionObservation(request)) return;
     const name = new URL(request.request().url()).pathname.split('/').at(-1);
     const args = request.request().postDataJSON();
     let json;

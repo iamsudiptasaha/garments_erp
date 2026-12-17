@@ -6,7 +6,7 @@ export function liveFileCommands(client) {
     return data;
   }
   async function invoke(body) {
-    const { data, error } = await client.functions.invoke('erp-files', { body });
+    const { data, error, response } = await client.functions.invoke('erp-files', { body });
     if (error) {
       let message = error.message;
       try {
@@ -15,6 +15,16 @@ export function liveFileCommands(client) {
         /* A network failure may have no JSON body. */
       }
       throw Error(message);
+    }
+    if (body?.action === 'read' && !(data instanceof Blob))
+      throw Error('An authorised file could not be read.');
+    if (body?.action === 'read') {
+      const mime = response?.headers.get('X-File-Content-Type');
+      return new Blob([data], {
+        type: ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'].includes(mime)
+          ? mime
+          : 'application/octet-stream',
+      });
     }
     if (data?.error) throw Error(data.error);
     return data;

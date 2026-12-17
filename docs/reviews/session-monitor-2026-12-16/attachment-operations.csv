@@ -1,0 +1,256 @@
+slot_key,record_state,operation,result
+buyerPO,new,Select File,PASS
+buyerPO,new,Review,PASS
+buyerPO,new,Confirm Save,PASS
+buyerPO,new,Upload,PASS
+buyerPO,existing,Download after creation,PASS
+buyerPO,existing,Clear creation upload,PASS
+buyerPO,existing,Select File,PASS
+buyerPO,existing,Review,PASS
+buyerPO,existing,Confirm Save,PASS
+buyerPO,existing,Upload,PASS
+buyerPO,existing,Download,PASS
+buyerPO,existing,Replace: Select File,PASS
+buyerPO,existing,Replace: Review,PASS
+buyerPO,existing,Replace: Confirm Save,PASS
+buyerPO,existing,Replace: Upload,PASS
+buyerPO,existing,Download replacement,PASS
+buyerPO,existing,Remove,PASS
+contactBankDocument,new,Select File,PASS
+contactBankDocument,new,Review,PASS
+contactBankDocument,new,Confirm Save,PASS
+contactBankDocument,new,Upload,PASS
+contactBankDocument,existing,Download after creation,PASS
+contactBankDocument,existing,Clear creation upload,PASS
+contactBankDocument,existing,Select File,PASS
+contactBankDocument,existing,Review,PASS
+contactBankDocument,existing,Confirm Save,PASS
+contactBankDocument,existing,Upload,PASS
+contactBankDocument,existing,Download,PASS
+contactBankDocument,existing,Replace: Select File,PASS
+contactBankDocument,existing,Replace: Review,PASS
+contactBankDocument,existing,Replace: Confirm Save,PASS
+contactBankDocument,existing,Replace: Upload,PASS
+contactBankDocument,existing,Download replacement,PASS
+contactBankDocument,existing,Remove,PASS
+returnBill,new,Select File,PASS
+returnBill,new,Review,PASS
+returnBill,new,Confirm Save,PASS
+returnBill,new,Upload,PASS
+returnBill,existing,Download after creation,PASS
+returnBill,existing,Clear creation upload,PASS
+returnBill,existing,Select File,PASS
+returnBill,existing,Review,PASS
+returnBill,existing,Confirm Save,PASS
+returnBill,existing,Upload,PASS
+returnBill,existing,Download,PASS
+returnBill,existing,Replace: Select File,PASS
+returnBill,existing,Replace: Review,PASS
+returnBill,existing,Replace: Confirm Save,PASS
+returnBill,existing,Replace: Upload,PASS
+returnBill,existing,Download replacement,PASS
+returnBill,existing,Remove,PASS
+transportBill,new,Select File,PASS
+transportBill,new,Review,PASS
+transportBill,new,Confirm Save,PASS
+transportBill,new,Upload,PASS
+transportBill,existing,Download after creation,PASS
+transportBill,existing,Clear creation upload,PASS
+transportBill,existing,Select File,PASS
+transportBill,existing,Review,PASS
+transportBill,existing,Confirm Save,PASS
+transportBill,existing,Upload,PASS
+transportBill,existing,Download,PASS
+transportBill,existing,Replace: Select File,PASS
+transportBill,existing,Replace: Review,PASS
+transportBill,existing,Replace: Confirm Save,PASS
+transportBill,existing,Replace: Upload,PASS
+transportBill,existing,Download replacement,PASS
+transportBill,existing,Remove,PASS
+transportDocket,new,Select File,PASS
+transportDocket,new,Review,PASS
+transportDocket,new,Confirm Save,PASS
+transportDocket,new,Upload,PASS
+transportDocket,existing,Download after creation,PASS
+transportDocket,existing,Clear creation upload,PASS
+transportDocket,existing,Select File,PASS
+transportDocket,existing,Review,PASS
+transportDocket,existing,Confirm Save,PASS
+transportDocket,existing,Upload,PASS
+transportDocket,existing,Download,PASS
+transportDocket,existing,Replace: Select File,PASS
+transportDocket,existing,Replace: Review,PASS
+transportDocket,existing,Replace: Confirm Save,PASS
+transportDocket,existing,Replace: Upload,PASS
+transportDocket,existing,Download replacement,PASS
+transportDocket,existing,Remove,PASS
+labDipShade,new,Select File,PASS
+labDipShade,new,Review,PASS
+labDipShade,new,Confirm Save,PASS
+labDipShade,new,Upload,PASS
+labDipShade,existing,Download after creation,PASS
+labDipShade,existing,Clear creation upload,PASS
+labDipShade,existing,Select File,PASS
+labDipShade,existing,Review,PASS
+labDipShade,existing,Confirm Save,PASS
+labDipShade,existing,Upload,PASS
+labDipShade,existing,Download,PASS
+labDipShade,existing,Replace: Select File,PASS
+labDipShade,existing,Replace: Review,PASS
+labDipShade,existing,Replace: Confirm Save,PASS
+labDipShade,existing,Replace: Upload,PASS
+labDipShade,existing,Download replacement,PASS
+labDipShade,existing,Remove,PASS
+yarnBill,new,Select File,PASS
+yarnBill,new,Review,PASS
+yarnBill,new,Confirm Save,PASS
+yarnBill,new,Upload,PASS
+yarnBill,existing,Download after creation,PASS
+yarnBill,existing,Clear creation upload,PASS
+yarnBill,existing,Select File,PASS
+yarnBill,existing,Review,PASS
+yarnBill,existing,Confirm Save,PASS
+yarnBill,existing,Upload,PASS
+yarnBill,existing,Download,PASS
+yarnBill,existing,Replace: Select File,PASS
+yarnBill,existing,Replace: Review,PASS
+yarnBill,existing,Replace: Confirm Save,PASS
+yarnBill,existing,Replace: Upload,PASS
+yarnBill,existing,Download replacement,PASS
+yarnBill,existing,Remove,PASS
+knittingBill,new,Select File,PASS
+knittingBill,new,Review,PASS
+knittingBill,new,Confirm Save,PASS
+knittingBill,new,Upload,PASS
+knittingBill,existing,Download after creation,PASS
+knittingBill,existing,Clear creation upload,PASS
+knittingBill,existing,Select File,PASS
+knittingBill,existing,Review,PASS
+knittingBill,existing,Confirm Save,PASS
+knittingBill,existing,Upload,PASS
+knittingBill,existing,Download,PASS
+knittingBill,existing,Replace: Select File,PASS
+knittingBill,existing,Replace: Review,PASS
+knittingBill,existing,Replace: Confirm Save,PASS
+knittingBill,existing,Replace: Upload,PASS
+knittingBill,existing,Download replacement,PASS
+knittingBill,existing,Remove,PASS
+dyedBill,new,Select File,PASS
+dyedBill,new,Review,PASS
+dyedBill,new,Confirm Save,PASS
+dyedBill,new,Upload,PASS
+dyedBill,existing,Download after creation,PASS
+dyedBill,existing,Clear creation upload,PASS
+dyedBill,existing,Select File,PASS
+dyedBill,existing,Review,PASS
+dyedBill,existing,Confirm Save,PASS
+dyedBill,existing,Upload,PASS
+dyedBill,existing,Download,PASS
+dyedBill,existing,Replace: Select File,PASS
+dyedBill,existing,Replace: Review,PASS
+dyedBill,existing,Replace: Confirm Save,PASS
+dyedBill,existing,Replace: Upload,PASS
+dyedBill,existing,Download replacement,PASS
+dyedBill,existing,Remove,PASS
+workerBill,new,Select File,PASS
+workerBill,new,Review,PASS
+workerBill,new,Confirm Save,PASS
+workerBill,new,Upload,PASS
+workerBill,existing,Download after creation,PASS
+workerBill,existing,Clear creation upload,PASS
+workerBill,existing,Select File,PASS
+workerBill,existing,Review,PASS
+workerBill,existing,Confirm Save,PASS
+workerBill,existing,Upload,PASS
+workerBill,existing,Download,PASS
+workerBill,existing,Replace: Select File,PASS
+workerBill,existing,Replace: Review,PASS
+workerBill,existing,Replace: Confirm Save,PASS
+workerBill,existing,Replace: Upload,PASS
+workerBill,existing,Download replacement,PASS
+workerBill,existing,Remove,PASS
+itemImage,new,Select File,PASS
+itemImage,new,Review,PASS
+itemImage,new,Confirm Save,PASS
+itemImage,new,Upload,PASS
+itemImage,existing,Download after creation,PASS
+itemImage,existing,Clear creation upload,PASS
+itemImage,existing,Select File,PASS
+itemImage,existing,Review,PASS
+itemImage,existing,Confirm Save,PASS
+itemImage,existing,Upload,PASS
+itemImage,existing,Download,PASS
+itemImage,existing,Replace: Select File,PASS
+itemImage,existing,Replace: Review,PASS
+itemImage,existing,Replace: Confirm Save,PASS
+itemImage,existing,Replace: Upload,PASS
+itemImage,existing,Download replacement,PASS
+itemImage,existing,Remove,PASS
+rawMaterialBill,new,Select File,PASS
+rawMaterialBill,new,Review,PASS
+rawMaterialBill,new,Confirm Save,PASS
+rawMaterialBill,new,Upload,PASS
+rawMaterialBill,existing,Download after creation,PASS
+rawMaterialBill,existing,Clear creation upload,PASS
+rawMaterialBill,existing,Select File,PASS
+rawMaterialBill,existing,Review,PASS
+rawMaterialBill,existing,Confirm Save,PASS
+rawMaterialBill,existing,Upload,PASS
+rawMaterialBill,existing,Download,PASS
+rawMaterialBill,existing,Replace: Select File,PASS
+rawMaterialBill,existing,Replace: Review,PASS
+rawMaterialBill,existing,Replace: Confirm Save,PASS
+rawMaterialBill,existing,Replace: Upload,PASS
+rawMaterialBill,existing,Download replacement,PASS
+rawMaterialBill,existing,Remove,PASS
+employeePhoto,new,Select File,PASS
+employeePhoto,new,Review,PASS
+employeePhoto,new,Confirm Save,PASS
+employeePhoto,new,Upload,PASS
+employeePhoto,existing,Download after creation,PASS
+employeePhoto,existing,Clear creation upload,PASS
+employeePhoto,existing,Select File,PASS
+employeePhoto,existing,Review,PASS
+employeePhoto,existing,Confirm Save,PASS
+employeePhoto,existing,Upload,PASS
+employeePhoto,existing,Download,PASS
+employeePhoto,existing,Replace: Select File,PASS
+employeePhoto,existing,Replace: Review,PASS
+employeePhoto,existing,Replace: Confirm Save,PASS
+employeePhoto,existing,Replace: Upload,PASS
+employeePhoto,existing,Download replacement,PASS
+employeePhoto,existing,Remove,PASS
+employeeDocument1,new,Select File,PASS
+employeeDocument1,new,Review,PASS
+employeeDocument1,new,Confirm Save,PASS
+employeeDocument1,new,Upload,PASS
+employeeDocument1,existing,Download after creation,PASS
+employeeDocument1,existing,Clear creation upload,PASS
+employeeDocument1,existing,Select File,PASS
+employeeDocument1,existing,Review,PASS
+employeeDocument1,existing,Confirm Save,PASS
+employeeDocument1,existing,Upload,PASS
+employeeDocument1,existing,Download,PASS
+employeeDocument1,existing,Replace: Select File,PASS
+employeeDocument1,existing,Replace: Review,PASS
+employeeDocument1,existing,Replace: Confirm Save,PASS
+employeeDocument1,existing,Replace: Upload,PASS
+employeeDocument1,existing,Download replacement,PASS
+employeeDocument1,existing,Remove,PASS
+employeeDocument2,new,Select File,PASS
+employeeDocument2,new,Review,PASS
+employeeDocument2,new,Confirm Save,PASS
+employeeDocument2,new,Upload,PASS
+employeeDocument2,existing,Download after creation,PASS
+employeeDocument2,existing,Clear creation upload,PASS
+employeeDocument2,existing,Select File,PASS
+employeeDocument2,existing,Review,PASS
+employeeDocument2,existing,Confirm Save,PASS
+employeeDocument2,existing,Upload,PASS
+employeeDocument2,existing,Download,PASS
+employeeDocument2,existing,Replace: Select File,PASS
+employeeDocument2,existing,Replace: Review,PASS
+employeeDocument2,existing,Replace: Confirm Save,PASS
+employeeDocument2,existing,Replace: Upload,PASS
+employeeDocument2,existing,Download replacement,PASS
+employeeDocument2,existing,Remove,PASS

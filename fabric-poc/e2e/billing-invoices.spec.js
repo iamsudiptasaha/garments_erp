@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { test, expect } from '@playwright/test';
 
 test('Billing invoice list filters, opens the shared sheet and loads invoice totals', async ({
@@ -39,6 +40,7 @@ test('Billing invoice list filters, opens the shared sheet and loads invoice tot
   let allowed = true;
   let invoicePreferences = {};
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     const name = new URL(route.request().url()).pathname.split('/').at(-1);
     const args = route.request().postDataJSON();
     if (name === 'erp_grid_preferences' && args?.p_grid === 'overview-billing-invoices') {

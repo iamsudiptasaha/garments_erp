@@ -17,7 +17,7 @@ cleanup() {
 }
 trap cleanup EXIT
 docker exec "$container" pg_dump -U postgres -d "$source_database" --schema-only -n auth -n storage -n extensions |
- awk '!(/^CREATE TRIGGER / && / ON auth.users / && /EXECUTE FUNCTION garments_(access|erp)[.]/)' > "$work/auth.sql"
+ awk '!(/^CREATE TRIGGER / && / ON auth.users / && /EXECUTE FUNCTION garments_(access|erp)[.]/ || /^CREATE TRIGGER erp_session_end BEFORE DELETE ON auth[.]sessions FOR EACH ROW EXECUTE FUNCTION garments_access[.]capture_session_end[(][)];$/)' > "$work/auth.sql"
 docker exec "$container" createdb -U postgres "$database"
 docker exec -i "$container" psql -U supabase_admin -d "$database" -v ON_ERROR_STOP=1 < "$work/auth.sql" > "$work/replay.log" 2>&1
 docker exec "$container" psql -U supabase_admin -d "$database" -v ON_ERROR_STOP=1 -c 'create extension if not exists pgcrypto with schema extensions; create extension if not exists "uuid-ossp" with schema extensions;' >> "$work/replay.log" 2>&1

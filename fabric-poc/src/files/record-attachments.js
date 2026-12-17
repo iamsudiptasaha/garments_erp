@@ -9,8 +9,11 @@ async function openRecordFile(client, targetKey, recordId, id) {
   if (!tab) throw Error('Allow pop-ups to view the private file.');
   tab.opener = null;
   try {
-    const { url } = await liveFileCommands(client).store([]).open({ id }, { targetKey, recordId });
+    const blob = await liveFileCommands(client).store([]).open({ id }, { targetKey, recordId });
+    if (!(blob instanceof Blob)) throw Error('An authorised file could not be opened.');
+    const url = URL.createObjectURL(blob);
     tab.location.replace(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (failure) {
     tab.close();
     throw failure;
@@ -174,17 +177,22 @@ export function RecordAttachmentField({
       return () => URL.revokeObjectURL(url);
     }
     if (!savedImageId || !files) return;
-    let active = true;
+    let active = true,
+      objectUrl;
     files.store
       .open({ id: savedImageId }, { targetKey, recordId })
-      .then(({ url }) => {
-        if (active) setPreview({ source: savedImageId, url });
+      .then((blob) => {
+        if (active) {
+          objectUrl = URL.createObjectURL(blob);
+          setPreview({ source: savedImageId, url: objectUrl });
+        }
       })
       .catch((failure) => {
         if (active) setError(failure.message);
       });
     return () => {
       active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [previewImage, selectedFile, savedImageId, files, targetKey, recordId]);
   useEffect(() => {

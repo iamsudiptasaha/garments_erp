@@ -30,6 +30,21 @@
     "linkFunction": "garments_access.save_account_access",
     "scope": "A verified Administrator reserves access for an active employee and active roles. Native Supabase Auth binds the reservation to the invited Auth identity. Employee and Contact records remain owned by their existing workflows."
   },
+  "sessionMonitor": {
+    "permissionScreen": "adminSessions",
+    "commands": [
+      "public.erp_session_monitor",
+      "public.erp_revoke_sessions",
+      "public.erp_observe_session"
+    ],
+    "writableTables": [
+      "garments_access.session_history",
+      "auth.sessions",
+      "auth.refresh_tokens",
+      "garments_access.app_activity_log"
+    ],
+    "scope": "Verified administrators monitor/revoke native sessions; each enabled employee may observe only their current native session. Native refresh-token cascade remains authoritative. No Contact or Employee writes."
+  },
   "accountLifecycle": {
     "permissionScreen": "adminAccess",
     "command": "public.erp_change_account_lifecycle",

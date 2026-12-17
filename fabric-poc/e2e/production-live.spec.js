@@ -1,3 +1,4 @@
+import { sessionObservation } from './fixtures/session-observation.js';
 import { test, expect } from '@playwright/test';
 import { productionContract } from '../src/production-task-board/live-contract.js';
 import { productionFixture } from '../tests/fixtures/production-live.js';
@@ -43,6 +44,7 @@ async function liveWorkspace(
   const receipts = new Map();
   const requests = [];
   await page.route('https://example.invalid/**', async (route) => {
+    if (await sessionObservation(route)) return;
     let name = new URL(route.request().url()).pathname.split('/').at(-1);
     let args = route.request().postDataJSON();
     const requestId = name === 'erp_production_command' ? args.p_request : null;
