@@ -1,3 +1,4 @@
+import { isSessionObservation } from './session-observation.mjs';
 // Real local Auth/RBAC and the actual ERP page. Production fixtures are opt-in paths,
 // never copied into Git. No mocked authentication, engine or validation results.
 import assert from 'node:assert/strict';
@@ -164,13 +165,21 @@ async function processBatch(page, fixture, name, expected) {
   await page.goto(app + '/fabric.html?live=1#firstcryPOValidator');
   await expect(page.getByLabel('Input ZIP', { exact: true })).toBeVisible();
   context.off('request', listener);
+  const sharedAuth = new Set(
+    requests.filter((r) => isSessionObservation(r, 'https://erp-local.invalid')),
+  );
   const writes = requests.filter(
     (r) =>
       r.method !== 'GET' &&
+      !sharedAuth.has(r) &&
       !(r.url.endsWith('/rpc/erp_grid_preferences') && r.body?.p_patch === null) &&
       !/\/rest\/v1\/rpc\/erp_(account_security|access_snapshot)$/.test(r.url),
   );
-  assert.deepEqual(writes, [], 'Document run must not send any document or write request');
+  assert.deepEqual(
+    writes,
+    [],
+    'Document processing must not upload documents or issue business writes',
+  );
   assert.ok(
     requests.every((r) => r.size < 1000),
     'No document bytes in requests',

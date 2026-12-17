@@ -18,3 +18,45 @@ test('device labels remain generic and unsupported agents remain unknown', () =>
     'Edge',
   );
 });
+
+import { isSessionObservation } from '../integration/session-observation.mjs';
+test('stateless document checks permit only exact shared Auth observation, never document data', () => {
+  const request = {
+    url: 'https://erp-local.invalid/rest/v1/rpc/erp_observe_session',
+    method: 'POST',
+    body: { p_type: 'computer', p_os: 'Linux', p_browser: 'Chrome' },
+  };
+  assert.equal(isSessionObservation(request, 'https://erp-local.invalid'), true);
+  for (const body of [
+    { ...request.body, filename: 'input.zip' },
+    { ...request.body, bytes: 'document bytes' },
+    { ...request.body, p_browser: 'arbitrary document content' },
+    {},
+  ])
+    assert.throws(
+      () => isSessionObservation({ ...request, body }, 'https://erp-local.invalid'),
+      /document data is forbidden/,
+    );
+  assert.throws(
+    () =>
+      isSessionObservation(
+        { ...request, url: request.url + '?filename=input.zip' },
+        'https://erp-local.invalid',
+      ),
+    /document data is forbidden/,
+  );
+  assert.equal(
+    isSessionObservation(
+      { ...request, url: 'https://elsewhere.invalid/rest/v1/rpc/erp_observe_session' },
+      'https://erp-local.invalid',
+    ),
+    false,
+  );
+  assert.equal(
+    isSessionObservation(
+      { ...request, url: 'https://erp-local.invalid/rest/v1/rpc/erp_save_document' },
+      'https://erp-local.invalid',
+    ),
+    false,
+  );
+});

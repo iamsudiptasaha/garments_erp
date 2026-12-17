@@ -88,6 +88,12 @@
       "writableTables": [],
       "storage": null,
       "processing": "Dedicated browser worker; in-memory files only; no per-run RPC, records or history. Existing Auth/access snapshot reads authorize View and Export.",
+      "sharedAuthenticationMaintenance": {
+        "owner": "sessionMonitor",
+        "command": "public.erp_observe_session",
+        "payload": ["p_type", "p_os", "p_browser"],
+        "scope": "Shared workspace entry/return security observation, throttled per native session; never document names, bytes, run IDs, results or business writes. Independent of the processing worker."
+      },
       "engine": "integrations/firstcry/browser-engine.zip",
       "owner": "User-selected input File; temporary Output ZIP released on download, reset, navigation, cancellation or failure."
     }

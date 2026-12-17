@@ -20,7 +20,7 @@ Implementation references: [architecture](../../modules/session-monitor.md), [mi
 
 | Check | Result |
 | --- | --- |
-| Full quality: coherence, types, lint, formatting, unused/duplicate checks, unit tests and production build | PASS; 22 coherence and 203 domain tests |
+| Full quality: coherence, types, lint, formatting, unused/duplicate checks, unit tests and production build | PASS; 22 coherence and 204 domain tests |
 | CI/security/release script tests | PASS; 35 tests, including preservation of unrelated Auth security triggers in replay |
 | Deterministic access catalogue and reporting documentation/registry | PASS; 74 resources, 481 mappings |
 | Fresh schema replay and original account-security/last-administrator assertions | PASS |
@@ -38,7 +38,7 @@ Implementation references: [architecture](../../modules/session-monitor.md), [mi
 
 [Native acceptance output](native-acceptance.txt), [file revocation output](file-revocation.txt), [attachment inventory and per-operation evidence](attachment-inventory.md), [desktop](desktop.png), [mobile](mobile.png).
 
-Browser transport fixtures explicitly validate the auxiliary activity RPC; business assertions and authorization checks were preserved. Disposable database targets require a proven local Docker image/port and dedicated database name. The replay excludes only the exact new application session-end trigger before migrations recreate it, preserving unrelated native/session security triggers. No test credentials or bearer tokens are committed in evidence.
+FirstCry also validates shared Auth observation separately from document processing: exact origin/path/method and three closed-set labels only, with negative tests rejecting document fields, query payloads and arbitrary business writes. No document-processing state, data or ownership was added. Browser transport fixtures explicitly validate the auxiliary activity RPC; business assertions and authorization checks were preserved. Disposable database targets require a proven local Docker image/port and dedicated database name. The replay excludes only the exact new application session-end trigger before migrations recreate it, preserving unrelated native/session security triggers. No test credentials or bearer tokens are committed in evidence.
 
 ## Known limits and release requirements
 
