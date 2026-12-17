@@ -30,3 +30,23 @@
     align-items: stretch;
   }
 }
+
+.firstcry-console {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 220px;
+  overflow: auto;
+  resize: vertical;
+  font-family: ui-monospace, monospace;
+  white-space: pre;
+  margin: 8px 0 16px;
+  border: 1px solid var(--erp-border);
+  color: var(--erp-text);
+  background: var(--erp-surface);
+}
+.firstcry-diagnostic-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

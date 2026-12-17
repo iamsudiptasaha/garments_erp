@@ -17,6 +17,7 @@ import { chromium, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
 import { totp } from './billing-totp.mjs';
+import { verifyFirstcryDiagnostics } from '../../scripts/ci/verify-firstcry-diagnostics.mjs';
 
 const runtime = JSON.parse(
   readFileSync(process.env.TEST_RUNTIME_FILE || '/tmp/erp-test-runtime.json'),
@@ -70,6 +71,7 @@ async function open(session) {
   await context.addInitScript(() => {
     window.documentLifecycle = { workers: 0, urls: 0 };
     window.documentProgress = 0;
+    window.documentEvidenceCount = 0;
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
       constructor(...args) {
@@ -77,6 +79,12 @@ async function open(session) {
         window.documentLifecycle.workers++;
         this.addEventListener('message', ({ data }) => {
           if (data.type === 'progress') window.documentProgress++;
+          if (data.type === 'diagnostic') {
+            const document = JSON.parse(data.text);
+            const evidence = document.diagnostics;
+            if (Array.isArray(evidence.documents))
+              window.documentEvidenceCount = evidence.documents.length;
+          }
         });
         this.released = false;
       }
@@ -108,7 +116,7 @@ async function idle(page, urls = 0) {
     .poll(() => page.evaluate(() => window.documentLifecycle))
     .toEqual({ workers: 0, urls });
 }
-async function processBatch(page, fixture, name, expected) {
+async function processBatch(page, fixture, name, expected, diagnosticMode = true) {
   const context = page.context();
   const requests = [];
   let peakRSSMiB = 0;
@@ -138,6 +146,7 @@ async function processBatch(page, fixture, name, expected) {
       body: req.postDataJSON(),
     });
   context.on('request', listener);
+  await page.getByLabel('Generate diagnostic log file').setChecked(diagnosticMode);
   await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
   const previousProgress = await page.evaluate(() => window.documentProgress);
   const started = performance.now();
@@ -145,9 +154,32 @@ async function processBatch(page, fixture, name, expected) {
   await expect
     .poll(() => page.evaluate(() => window.documentProgress))
     .toBeGreaterThan(previousProgress);
-  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible({
-    timeout: 180000,
-  });
+  try {
+    await expect(
+      page.getByRole('button', { name: 'Download Output ZIP' }).or(page.getByRole('alert')),
+    ).toBeVisible({ timeout: 180000 });
+    if (await page.getByRole('alert').count())
+      throw Error(await page.getByRole('alert').textContent());
+  } catch {
+    clearInterval(sampler);
+    await cdp.detach();
+    const detail = {
+      name,
+      peakRSSMiB,
+      log: (await page.getByLabel('Processing log', { exact: true }).inputValue())
+        .split('\n')
+        .slice(-30),
+      error: (await page.getByRole('alert').count())
+        ? await page.getByRole('alert').textContent()
+        : '',
+    };
+    writeFileSync(output + '/' + name + '-failure.json', JSON.stringify(detail, null, 2));
+    throw Error(
+      'Integrated batch failed: ' +
+        name +
+        '. See local failure.json for retained log and resource evidence.',
+    );
+  }
   const seconds = (performance.now() - started) / 1000;
   await sample();
   clearInterval(sampler);
@@ -164,6 +196,8 @@ async function processBatch(page, fixture, name, expected) {
   // Leave the helper ready for the caller's next validator scenario.
   await page.goto(app + '/fabric.html?live=1#firstcryPOValidator');
   await expect(page.getByLabel('Input ZIP', { exact: true })).toBeVisible();
+  // A fresh authenticated page can render before its final Auth/access reads settle.
+  await page.waitForLoadState('networkidle');
   context.off('request', listener);
   const sharedAuth = new Set(
     requests.filter((r) => isSessionObservation(r, 'https://erp-local.invalid')),
@@ -184,12 +218,23 @@ async function processBatch(page, fixture, name, expected) {
     requests.every((r) => r.size < 1000),
     'No document bytes in requests',
   );
+  const diagnostics = diagnosticMode
+    ? verifyFirstcryDiagnostics(output + '/' + name + '-Output.zip', expected)
+    : null;
+  if (!diagnosticMode)
+    execFileSync('python3', [
+      '-c',
+      'import sys,zipfile; assert "Validation Diagnostics.json" not in zipfile.ZipFile(sys.argv[1]).namelist()',
+      output + '/' + name + '-Output.zip',
+    ]);
   metrics.push({
+    diagnostics,
     name,
     seconds,
     peakAggregateBrowserRSSMiB: peakRSSMiB,
     requests: requests.length,
   });
+  writeFileSync(output + '/metrics.json', JSON.stringify(metrics, null, 2));
   console.log('PASS integrated ' + name + ': ' + seconds.toFixed(2) + 's');
 }
 try {
@@ -266,84 +311,128 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const fixture = process.env.FIRSTCRY_FIXTURE;
   assert.ok(fixture, 'FIRSTCRY_FIXTURE must point to an external regression ZIP');
-  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
-  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
-  await page.getByRole('button', { name: 'Cancel processing' }).click();
-  await expect(page.getByText('Processing cancelled. Temporary data released.')).toBeVisible();
-  await idle(page);
-  console.log('PASS cancel and worker cleanup');
-  const oversized = output + '/resource-limit.zip';
-  const fd = openSync(oversized, 'w');
-  ftruncateSync(fd, 385 * 1024 ** 2);
-  closeSync(fd);
-  try {
-    await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(oversized);
+  const controlFixture = process.env.FIRSTCRY_CONTROL_FIXTURE || fixture;
+  if (process.env.FIRSTCRY_ONLY_CONCURRENT !== '1') {
+    await page.getByLabel('Generate diagnostic log file').check();
+    const productionCancellation = Number(process.env.FIRSTCRY_EXPECTED || 1) >= 10;
+    await page
+      .getByLabel('Input ZIP', { exact: true })
+      .setInputFiles(productionCancellation ? fixture : controlFixture);
     await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('384 MiB input limit');
+    if (productionCancellation)
+      await expect
+        .poll(() => page.evaluate(() => window.documentEvidenceCount), { timeout: 60000 })
+        .toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Cancel processing' }).click();
+    await expect(
+      page.getByText(
+        'Processing cancelled. Temporary documents released. Available diagnostic evidence can be downloaded.',
+      ),
+    ).toBeVisible();
     await idle(page);
-  } finally {
-    unlinkSync(oversized);
-  }
-  console.log('PASS oversized ZIP rejected before worker allocation');
+    await expect(
+      page.getByRole('button', { name: 'Download Validation Diagnostics.json' }),
+    ).toBeVisible();
+    const cancelledDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download Validation Diagnostics.json' }).click();
+    const cancelledEvidence = JSON.parse(readFileSync(await (await cancelledDownload).path()));
+    assert.equal(cancelledEvidence.termination.reason, 'cancelled');
+    if (productionCancellation) assert.ok(cancelledEvidence.diagnostics.documents.length > 0);
+    console.log('PASS cancel, independent partial diagnostics and worker cleanup');
+    const oversized = output + '/resource-limit.zip';
+    const fd = openSync(oversized, 'w');
+    ftruncateSync(fd, 385 * 1024 ** 2);
+    closeSync(fd);
+    try {
+      await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(oversized);
+      await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+      await expect(page.getByRole('alert')).toContainText('384 MiB input limit');
+      await idle(page);
+    } finally {
+      unlinkSync(oversized);
+    }
+    console.log('PASS oversized ZIP rejected before worker allocation');
 
-  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles({
-    name: 'bad.zip',
-    mimeType: 'application/zip',
-    buffer: Buffer.from('corrupt'),
-  });
-  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible({ timeout: 60000 });
-  await idle(page);
-  console.log('PASS malformed ZIP and failure cleanup');
-  await permission(false, false);
-  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
-  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('no longer has access');
-  await idle(page);
-  await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await expect(
-    page.getByRole('heading', { name: 'Firstcry PO Validator access restricted' }),
-  ).toBeVisible();
-  console.log('PASS live View revocation and route denial');
-  await permission(true, true);
-  await page.reload();
-  await processBatch(
-    page,
-    fixture,
-    process.env.FIRSTCRY_LABEL || 'production-10',
-    Number(process.env.FIRSTCRY_EXPECTED || 10),
-  );
-  // Revoke Export after processing, before download: live RPC must deny it.
-  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
-  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible({
-    timeout: 180000,
-  });
-  await permission(true, false);
-  await page.getByRole('button', { name: 'Download Output ZIP' }).click();
-  await expect(page.getByRole('alert')).toContainText('Export permission is required');
-  await idle(page);
-  await page.reload();
-  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
-  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
-  await expect(
-    page.getByText(
-      'Validation complete. Export permission is required to download the Output ZIP.',
-    ),
-  ).toBeVisible({ timeout: 180000 });
-  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
-  await idle(page);
-  console.log('PASS Export revocation, View-only summary and output cleanup');
-  await permission(true, true);
-  await page.reload();
-  if (process.env.FIRSTCRY_FIXTURE_100)
-    await processBatch(page, process.env.FIRSTCRY_FIXTURE_100, 'production-100', 100);
-  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
-  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
-  await expect(page.getByRole('progressbar')).toBeVisible();
-  await page.goto(app + '/fabric.html?live=1#firstcryPOValidator');
-  await idle(page);
-  console.log('PASS navigation interrupts processing and releases worker');
+    await page.getByLabel('Input ZIP', { exact: true }).setInputFiles({
+      name: 'bad.zip',
+      mimeType: 'application/zip',
+      buffer: Buffer.from('corrupt'),
+    });
+    await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible({ timeout: 60000 });
+    await idle(page);
+    console.log('PASS malformed ZIP and failure cleanup');
+    await permission(false, false);
+    await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(controlFixture);
+    await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('no longer has access');
+    await idle(page);
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await expect(
+      page.getByRole('heading', { name: 'Firstcry PO Validator access restricted' }),
+    ).toBeVisible();
+    console.log('PASS live View revocation and route denial');
+    await permission(true, true);
+    await page.reload();
+    await processBatch(
+      page,
+      fixture,
+      process.env.FIRSTCRY_LABEL || 'production-10',
+      Number(process.env.FIRSTCRY_EXPECTED || 10),
+    );
+    await processBatch(
+      page,
+      fixture,
+      'production-10-off',
+      Number(process.env.FIRSTCRY_EXPECTED || 10),
+      false,
+    );
+    // Revoke Export after processing, before download: live RPC must deny it.
+    await page.waitForLoadState('networkidle');
+    await page.getByLabel('Generate diagnostic log file').check();
+    await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(controlFixture);
+    await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+    await expect(page.getByRole('progressbar')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible({
+      timeout: 180000,
+    });
+    await permission(true, false);
+    await page.getByRole('button', { name: 'Download Validation Diagnostics.json' }).click();
+    await expect(page.getByRole('alert')).toContainText('Export permission is required');
+    await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Download Validation Diagnostics.json' }),
+    ).toHaveCount(0);
+    await expect(page.getByRole('alert')).toContainText('Export permission is required');
+    await idle(page);
+    await page.reload();
+    await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(controlFixture);
+    await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+    await expect(
+      page.getByText(
+        'Validation complete. Export permission is required to download the Output ZIP.',
+      ),
+    ).toBeVisible({ timeout: 180000 });
+    await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
+    await idle(page);
+    console.log('PASS Export revocation, View-only summary and output cleanup');
+    await permission(true, true);
+    await page.reload();
+    if (process.env.FIRSTCRY_FIXTURE_100) {
+      await processBatch(page, process.env.FIRSTCRY_FIXTURE_100, 'production-100', 100);
+      await processBatch(page, process.env.FIRSTCRY_FIXTURE_100, 'production-100-off', 100, false);
+    }
+    await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(controlFixture);
+    await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+    await expect(page.getByRole('progressbar')).toBeVisible();
+    await page.goto(app + '/fabric.html#colours');
+    await idle(page);
+    await page.goto(app + '/fabric.html?live=1#firstcryPOValidator');
+    await expect(
+      page.getByRole('button', { name: 'Process and validate', exact: true }),
+    ).toBeVisible();
+    console.log('PASS navigation interrupts processing and releases worker');
+  }
   const secondEmail = 'firstcry-second-' + suffix + '@example.invalid';
   const second = ok(
     await service.auth.admin.createUser({ email: secondEmail, password, email_confirm: true }),
