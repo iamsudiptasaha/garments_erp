@@ -72,18 +72,29 @@ test('shared ERP engine accounts for ambiguous inputs and preserves every valida
     readFileSync(new URL('./fixtures/firstcry-reconciliation-counts.json', import.meta.url)),
   );
   await page.goto('/fabric.html#firstcryPOValidator');
-  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(matrix);
-  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible({
-    timeout: 60000,
-  });
-  for (const [label, count] of Object.entries(counts))
-    await expect(page.getByRole('row', { name: label + ' ' + count, exact: true })).toBeVisible();
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download Output ZIP' }).click();
-  await (
-    await download
-  ).saveAs(process.env.FIRSTCRY_MATRIX_OUTPUT || testInfo.outputPath('Output.zip'));
+  for (const diagnosticMode of [false, true]) {
+    await page.getByLabel('Generate diagnostic log file').setChecked(diagnosticMode);
+    await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(matrix);
+    await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible({
+      timeout: 60000,
+    });
+    for (const [label, count] of Object.entries(counts))
+      await expect(page.getByRole('row', { name: label + ' ' + count, exact: true })).toBeVisible();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download Output ZIP' }).click();
+    const downloaded = await download;
+    if (diagnosticMode)
+      expect(verifyFirstcryDiagnostics(await downloaded.path(), counts['POs found']).replay).toBe(
+        true,
+      );
+    await downloaded.saveAs(
+      process.env.FIRSTCRY_MATRIX_OUTPUT ||
+        testInfo.outputPath(diagnosticMode ? 'On-Output.zip' : 'Off-Output.zip'),
+    );
+    await expect(page.getByLabel('Processing log', { exact: true })).toHaveValue(/FAILED:/);
+    await expect(page.getByLabel('Processing log', { exact: true })).toHaveValue(/WARNING:/);
+  }
 });
 
 test('optional diagnostics, live logs and independent partial downloads', async ({ page }) => {
