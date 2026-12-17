@@ -454,7 +454,7 @@ export function productionCommands(client, { itemId, productionId, partId } = {}
     },
     async image(id) {
       const result = await liveFileCommands(client).store([]).open({ id });
-      return result.url;
+      return URL.createObjectURL(result);
     },
     async saveSetup({ resource, before, after, id }) {
       const table = Object.keys(productionContract[resource])[0];

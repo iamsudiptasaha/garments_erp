@@ -4,6 +4,20 @@ import { fileURLToPath } from 'node:url';
 import { assertMainRelease, productionProject } from './migrate-production.mjs';
 import { productionOrigin } from './workers-deploy.mjs';
 
+// The ERP guard supports native session deletion and not_after. Do not silently
+// deploy it under additional Auth-only expiry policies that SQL cannot observe.
+export function assertSessionPolicy(current) {
+  for (const key of ['sessions_timebox', 'sessions_inactivity_timeout']) {
+    if (!Object.hasOwn(current, key) || (current[key] !== null && current[key] !== 0))
+      throw Error(`Session Monitor requires a reviewed ${key} policy before release.`);
+  }
+  if (
+    !Object.hasOwn(current, 'sessions_single_per_user') ||
+    ![false, null].includes(current.sessions_single_per_user)
+  )
+    throw Error('Session Monitor requires independently valid native sessions before release.');
+}
+
 export function accountAuthChanges(current, templates) {
   if (current.uri_allow_list !== null && typeof current.uri_allow_list !== 'string')
     throw Error('Unexpected production Auth redirect allowlist.');
@@ -56,7 +70,13 @@ async function configure() {
       ),
     ]),
   );
-  const changes = accountAuthChanges(await request('GET'), templates);
+  const current = await request('GET');
+  assertSessionPolicy(current);
+  if (process.argv.includes('--check-session-policy')) {
+    console.log('Native multi-session Auth policy compatibility verified.');
+    return;
+  }
+  const changes = accountAuthChanges(current, templates);
   if (Object.keys(changes).length) await request('PATCH', changes);
   const remaining = accountAuthChanges(await request('GET'), templates);
   if (Object.keys(remaining).length)

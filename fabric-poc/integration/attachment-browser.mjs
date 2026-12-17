@@ -63,9 +63,9 @@ async function signIn(role) {
   );
   const code = totp(factor.totp.secret);
   ok(await user.auth.mfa.challengeAndVerify({ factorId: factor.id, code }));
-  return { user, session: ok(await user.auth.getSession()).session, password };
+  return { user, session: ok(await user.auth.getSession()).session, password, factor };
 }
-const { user: actor, session, password } = await signIn('ci_admin');
+const { user: actor, session, password, factor: actorFactor } = await signIn('ci_admin');
 const { user: denied, session: viewerSession } = await signIn('ci_viewer');
 const app = process.env.ATTACHMENT_UI_URL || 'http://127.0.0.1:18766';
 assert.match(app, /^http:\/\/127[.]0[.]0[.]1:\d+$/);
@@ -938,14 +938,26 @@ const creation = {
 async function viewModalFile(control, saved) {
   const response = page.context().waitForEvent('response', {
     predicate: (r) =>
-      r.url().includes('/storage/v1/object/sign/') &&
-      r.ok() &&
-      decodeURIComponent(new URL(r.url()).pathname).endsWith('/' + saved.object),
+      r.url().includes('/functions/v1/erp-files') &&
+      r.request().postDataJSON()?.action === 'read' &&
+      String(r.request().postDataJSON()?.attachmentId) === String(saved.attachment) &&
+      r.ok(),
   });
   const [tab, file] = await Promise.all([page.waitForEvent('popup'), response, control.click()]);
-  assert.ok(decodeURIComponent(new URL(file.url()).pathname).endsWith('/' + saved.object));
-  assert.deepEqual(await file.body(), pic);
-  await tab.close();
+  try {
+    assert.equal(file.headers()['cache-control'], 'no-store, private');
+    await tab.waitForURL(/^blob:/);
+    const bytes = await tab.evaluate(async () =>
+      Array.from(new Uint8Array(await (await fetch(location.href)).arrayBuffer())),
+    );
+    assert.deepEqual(
+      Buffer.from(bytes),
+      pic,
+      'The opened preview must contain the exact saved bytes',
+    );
+  } finally {
+    await tab.close();
+  }
 }
 
 const nativeEditors = {
@@ -2213,6 +2225,7 @@ const accountTypesOnly = process.argv.includes('--bank-account-types');
 const purposeOnly = process.argv.includes('--contact-purpose');
 const plannerOnly = process.argv.includes('--fabric-planner');
 const photoOnly = process.argv.includes('--employee-profile');
+const sessionOnly = process.argv.includes('--session-security');
 const selected = new Set(process.argv.slice(2).filter((arg) => !arg.startsWith('--')));
 const completed = new Map();
 for (const key of selected)
@@ -2287,7 +2300,8 @@ try {
       }
     }
   }
-  for (const target of modalOnly ||
+  for (const target of sessionOnly ||
+  modalOnly ||
   photoOnly ||
   plannerOnly ||
   purposeOnly ||
@@ -2337,6 +2351,84 @@ try {
       failed = true;
       console.error('FAIL', target.key, 'existing lifecycle:', error.message);
     }
+  }
+  if (
+    filesService &&
+    !failed &&
+    !modalOnly &&
+    !photoOnly &&
+    !plannerOnly &&
+    !purposeOnly &&
+    !accountTypesOnly &&
+    !transportersOnly &&
+    !inventoryOnly
+  ) {
+    const sibling = createClient(runtime.API_URL, runtime.ANON_KEY, options);
+    ok(await sibling.auth.signInWithPassword({ email: session.user.email, password }));
+    ok(
+      await sibling.auth.mfa.challengeAndVerify({
+        factorId: actorFactor.id,
+        code: totp(actorFactor.totp.secret),
+      }),
+    );
+    const siblingSession = ok(await sibling.auth.getSession()).session;
+    const body = new FormData();
+    body.append('targetKey', 'yarnBill');
+    body.append('recordId', '900001');
+    body.append('file', new Blob([pic], { type: 'image/png' }), 'session-check.png');
+    const uploaded = await fetch(filesService, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + session.access_token },
+      body,
+    });
+    assert.equal(uploaded.status, 200);
+    const attachment = await uploaded.json();
+    const read = (token) =>
+      fetch(filesService, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'read',
+          targetKey: 'yarnBill',
+          recordId: '900001',
+          attachmentId: attachment.id,
+        }),
+      });
+    const before = await read(session.access_token);
+    assert.equal(before.status, 200);
+    assert.equal(before.headers.get('cache-control'), 'no-store, private');
+    assert.deepEqual(Buffer.from(await before.arrayBuffer()), pic);
+    const nativeId = JSON.parse(
+      Buffer.from(session.access_token.split('.')[1], 'base64url'),
+    ).session_id;
+    ok(
+      await sibling.rpc('erp_revoke_sessions', {
+        p_user_id: session.user.id,
+        p_session_id: nativeId,
+      }),
+    );
+    const deniedRead = await read(session.access_token);
+    assert.ok(
+      [401, 403].includes(deniedRead.status),
+      'Revoked native session must be denied by Auth or ERP authorization',
+    );
+    const allowedRead = await read(siblingSession.access_token);
+    assert.equal(allowedRead.status, 200);
+    assert.deepEqual(Buffer.from(await allowedRead.arrayBuffer()), pic);
+    assert.equal((await read(viewerSession.access_token)).status, 403);
+    assert.equal(
+      (
+        await fetch(filesService, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'read', attachmentId: attachment.id }),
+        })
+      ).status,
+      401,
+    );
+    console.log(
+      'PASS protected file new-read denial after individual revocation with old signed JWT, exact bytes, no-store, unaffected sibling, viewer and anonymous denial',
+    );
   }
 } finally {
   await context.unrouteAll({ behavior: 'wait' });

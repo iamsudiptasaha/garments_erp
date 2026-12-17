@@ -1,0 +1,353 @@
+.sm-page {
+  --sm-muted: #617c91;
+}
+.sm-page .access-preview {
+  margin-bottom: 22px;
+}
+.sm-page .fabric-page-header {
+  margin-bottom: 21px;
+}
+.sm-summary {
+  display: flex;
+  gap: 38px;
+  border-block: 1px solid var(--erp-border);
+  padding: 15px 0;
+  margin-bottom: 20px;
+}
+.sm-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sm-summary strong {
+  font-size: 25px;
+  font-weight: 600;
+}
+.sm-summary span {
+  font-size: 12px;
+}
+.sm-summary small {
+  display: block;
+  color: var(--sm-muted);
+  margin-top: 3px;
+  font-size: 11px;
+}
+.sm-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sm-toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--sm-muted);
+}
+.sm-toolbar input,
+.sm-toolbar select {
+  padding: 10px 12px;
+  border: 1px solid #d9e4ee;
+  border-radius: 7px;
+  background: white;
+  font-size: 13px;
+  color: var(--erp-text);
+  min-height: 38px;
+}
+.sm-search {
+  flex: 1;
+  min-width: 230px;
+  max-width: 390px;
+}
+.sm-refresh {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+.sm-result {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 11px;
+  color: var(--sm-muted);
+}
+.sm-note {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--sm-muted);
+  margin: 9px 0 15px;
+}
+.sm-groups {
+  border: 1px solid var(--erp-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.sm-group + .sm-group {
+  border-top: 1px solid #cddfec;
+}
+.sm-employee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f1f6fb;
+  padding: 12px 14px;
+}
+.sm-employee h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sm-employee p {
+  margin: 5px 0 0;
+  font-size: 11px;
+  color: var(--sm-muted);
+}
+.sm-employee button {
+  font-size: 11px;
+  padding: 7px 10px;
+}
+.sm-column-head,
+.sm-session {
+  display: grid;
+  grid-template-columns:
+    minmax(190px, 1.7fr) minmax(108px, 1fr) minmax(130px, 1.1fr) minmax(106px, 1fr)
+    minmax(100px, 0.9fr) 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+}
+.sm-column-head {
+  background: #edf5fc;
+  font-size: 10px;
+  color: #57738b;
+}
+.sm-session-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sm-session {
+  font-size: 11px;
+  min-height: 76px;
+}
+.sm-session + .sm-session {
+  border-top: 1px solid #e4edf5;
+}
+.sm-device {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sm-device > svg {
+  flex-shrink: 0;
+  color: #638aa7;
+}
+.sm-device strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.sm-device p {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 6px 0 0;
+  color: var(--sm-muted);
+  font-size: 11px;
+}
+.sm-this {
+  font-size: 9px;
+  padding: 3px 5px;
+  background: #dcedfc;
+  color: #226b9b;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.sm-field small,
+.sm-status-cell small {
+  display: block;
+  font-size: 10px;
+  color: var(--sm-muted);
+  margin-top: 6px;
+}
+.sm-status {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+}
+.sm-valid {
+  background: #e5f3ea;
+  color: #33724f;
+}
+.sm-expired {
+  background: #edf1f5;
+  color: #617587;
+}
+.sm-revoked {
+  background: #fff0e9;
+  color: #a35237;
+}
+.sm-row-action {
+  font-size: 11px;
+  padding: 7px 8px;
+}
+.sm-mobile-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.sm-notice {
+  color: #476b85;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.sm-confirm {
+  width: min(520px, 94vw);
+}
+.sm-confirm h1 {
+  font-size: 23px;
+  font-weight: 600;
+  margin: 0 0 20px;
+}
+.sm-confirm p,
+.sm-confirm li {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.sm-confirm ul {
+  padding-left: 20px;
+}
+.sm-muted {
+  color: #617c91;
+}
+.sm-warning {
+  background: #fff0e9;
+  color: #a35237;
+  padding: 10px 12px;
+  border-radius: 7px;
+}
+.sm-danger {
+  color: #a35237;
+  border-color: #e3bfae;
+  background: #fff0e9;
+}
+.sm-confirm:modal {
+  overscroll-behavior: contain;
+}
+.sm-confirm::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+@media (max-width: 1200px) {
+  .sm-column-head,
+  .sm-session {
+    grid-template-columns: minmax(165px, 1.5fr) 100px 114px 100px 88px 60px;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1000px) {
+  .sm-column-head {
+    display: none;
+  }
+  .sm-session {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 15px;
+  }
+  .sm-device {
+    grid-column: 1/-1;
+  }
+  .sm-mobile-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    overflow: visible;
+    white-space: normal;
+    display: block;
+    font-size: 10px;
+    color: var(--sm-muted);
+    margin-bottom: 5px;
+  }
+  .sm-status-cell {
+    grid-column: 1;
+  }
+  .sm-row-action {
+    justify-self: end;
+    min-width: 70px;
+  }
+}
+@media (max-width: 700px) {
+  .sm-summary {
+    gap: 0;
+    justify-content: space-between;
+    padding: 13px 0;
+  }
+  .sm-summary > div {
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
+  }
+  .sm-summary strong {
+    font-size: 23px;
+  }
+  .sm-summary span {
+    font-size: 11px;
+  }
+  .sm-summary small {
+    font-size: 10px;
+  }
+  .sm-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .sm-toolbar label:not(.sm-search) {
+    flex: 1;
+    min-width: 120px;
+  }
+  .sm-refresh {
+    margin-left: 0;
+  }
+  .sm-result {
+    flex-wrap: wrap;
+    line-height: 1.6;
+  }
+  .sm-employee {
+    padding: 12px;
+    align-items: start;
+  }
+  .sm-employee h2 {
+    font-size: 13px;
+  }
+  .sm-employee p {
+    line-height: 1.7;
+  }
+  .sm-employee p span {
+    display: block;
+  }
+  .sm-employee button {
+    max-width: 110px;
+  }
+  .sm-confirm .editor-actions {
+    flex-wrap: wrap;
+  }
+}
+@media (pointer: coarse) {
+  .sm-page button,
+  .sm-page select,
+  .sm-confirm button {
+    min-height: 40px;
+  }
+}

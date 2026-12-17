@@ -18,6 +18,7 @@ Use current code, contracts and verified release evidence to interpret status. O
 - [Fabric mapping](fabric-data-map.md), [live Fabric](live-fabric-connection.md), [edition groups](dyeing-edition-groups.md)
 - [Colours](colours-ui.md) and [Lab Dip editions](lab-dip-editions.md)
 - [Contacts](contacts-workspace.md) and [Employees](employee-workspace.md)
+- [Session Monitor architecture, boundaries and acceptance](modules/session-monitor.md)
 - [Account lifecycle](account-lifecycle-rollout.md), [Administration/RBAC](admin-rbac.md), [live user management](live-user-management.md)
 - [Production](modules/production.md), [Item lock](item-structure-lock.md), [ERP/QR access](item-qr-access.md)
 - [Files](modules/files.md); [historical file implementation and activation](file-storage.md) contains superseded preview sections

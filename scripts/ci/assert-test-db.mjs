@@ -3,7 +3,34 @@ const value = process.env.TEST_DATABASE_URL;
 if (!value) throw Error('TEST_DATABASE_URL is required');
 const url = new URL(value);
 const container = process.env.ITEM_HIERARCHY_TEST_CONTAINER;
-if (container) {
+if (process.env.SESSION_TEST_DB) {
+  // Session acceptance replays a fresh database inside the dedicated CI stack.
+  // Require both URLs to agree and prove the fixed container/port before use.
+  if (
+    value !== process.env.SESSION_TEST_DB ||
+    !['postgres:', 'postgresql:'].includes(url.protocol) ||
+    url.hostname !== '127.0.0.1' ||
+    url.port !== '55422' ||
+    !/^\/session_monitor_test_[0-9]+$/.test(url.pathname) ||
+    container
+  )
+    throw Error('Invalid isolated Session Monitor rehearsal target');
+  const image = execFileSync(
+    'docker',
+    ['inspect', '--format', '{{.Config.Image}}', 'supabase_db_garments-erp-ci'],
+    { encoding: 'utf8' },
+  ).trim();
+  const ports = execFileSync('docker', ['port', 'supabase_db_garments-erp-ci', '5432/tcp'], {
+    encoding: 'utf8',
+  })
+    .trim()
+    .split('\n');
+  if (
+    !image.startsWith('public.ecr.aws/supabase/postgres:') ||
+    !ports.some((port) => /^(127[.]0[.]0[.]1|0[.]0[.]0[.]0):55422$/.test(port))
+  )
+    throw Error('Disposable session container and database URL differ');
+} else if (container) {
   // An explicit local rehearsal may use a Docker-assigned port. Prove that it
   // belongs to our dedicated disposable Postgres container; never accept a URL alone.
   if (

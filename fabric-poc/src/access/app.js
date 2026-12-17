@@ -1,3 +1,5 @@
+import { SessionMonitor } from '../admin/session-monitor.js';
+import { startSessionActivity } from './session-activity.js';
 import { MyProfile } from './profile.js';
 import { flushNavigationPreferences } from './navigation-preferences.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -47,9 +49,11 @@ export function AccessApp({ workspaceAccess, page, navigate, refreshWorkspaceAcc
       embedded ? null : readPasswordLink(location.hash, location.search),
     ),
     [password, setPassword] = useState(''),
-    [localPage, setLocalPage] = useState(() =>
-      location.hash === '#profile' ? 'profile' : 'adminAccess',
-    );
+    [localPage, setLocalPage] = useState(() => location.hash.slice(1) || 'adminAccess');
+  useEffect(
+    () => (!embedded && access?.enabled ? startSessionActivity(client) : undefined),
+    [embedded, client, access?.actor, access?.enabled],
+  );
   const showProfile = !embedded && localPage === 'profile';
   const currentUserId = useRef(null);
   const signedInUser = embedded || !!user;
@@ -187,33 +191,34 @@ export function AccessApp({ workspaceAccess, page, navigate, refreshWorkspaceAcc
   const content = h(
     React.Fragment,
     null,
-    h(
-      'header',
-      { className: signedInUser ? 'fabric-page-header' : 'access-live-header' },
+    !(signedIn && access?.administrator && tab === 'sessions') &&
       h(
-        'div',
-        null,
-        h('p', { className: 'eyebrow' }, 'GARMENT WORKSPACE'),
-        h(
-          'h1',
-          null,
-          signedInUser
-            ? showProfile
-              ? 'My Profile'
-              : access?.administrator
-                ? 'Administration'
-                : 'Account settings'
-            : 'Sign in',
-        ),
-      ),
-      signedInUser &&
+        'header',
+        { className: signedInUser ? 'fabric-page-header' : 'access-live-header' },
         h(
           'div',
           null,
-          h('button', { disabled: busy, onClick: () => refresh() }, 'Refresh access'),
-          !signedIn && h('button', { onClick: signOut }, 'Sign out'),
+          h('p', { className: 'eyebrow' }, 'GARMENT WORKSPACE'),
+          h(
+            'h1',
+            null,
+            signedInUser
+              ? showProfile
+                ? 'My Profile'
+                : access?.administrator
+                  ? 'Administration'
+                  : 'Account settings'
+              : 'Sign in',
+          ),
         ),
-    ),
+        signedInUser &&
+          h(
+            'div',
+            null,
+            h('button', { disabled: busy, onClick: () => refresh() }, 'Refresh access'),
+            !signedIn && h('button', { onClick: signOut }, 'Sign out'),
+          ),
+      ),
     error && h('p', { className: 'form-error', role: 'alert' }, error),
     !ready
       ? h('p', null, 'Loading session…')
@@ -329,40 +334,44 @@ export function AccessApp({ workspaceAccess, page, navigate, refreshWorkspaceAcc
                     : h(
                         React.Fragment,
                         null,
-                        h(
-                          'div',
-                          { className: 'fabric-view-toggle' },
-                          [
-                            ['adminAccess', 'User Access'],
-                            ['adminRoles', 'Roles & Permissions'],
-                            ['adminAudit', 'Activity log'],
-                          ].map(([key, label]) =>
-                            h(
-                              'button',
-                              {
-                                key,
-                                'aria-pressed': tab === adminTabs[key],
-                                onClick: () => selectTab(key),
-                              },
-                              label,
+                        tab !== 'sessions' &&
+                          h(
+                            'div',
+                            { className: 'fabric-view-toggle' },
+                            [
+                              ['adminAccess', 'User Access'],
+                              ['adminRoles', 'Roles & Permissions'],
+                              ['adminAudit', 'Activity log'],
+                              ['adminSessions', 'Session Monitor'],
+                            ].map(([key, label]) =>
+                              h(
+                                'button',
+                                {
+                                  key,
+                                  'aria-pressed': tab === adminTabs[key],
+                                  onClick: () => selectTab(key),
+                                },
+                                label,
+                              ),
                             ),
                           ),
-                        ),
                         busy &&
                           h(
                             'p',
                             { className: 'editor-note', role: 'status' },
                             'Refreshing access…',
                           ),
-                        tab === 'roles'
-                          ? h(RoleManager, { snapshot, onSaved: refresh })
-                          : tab === 'accounts'
-                            ? h(AccountLifecycle, {
-                                snapshot,
-                                actorId: access?.actor ?? user?.id,
-                                onSaved: refresh,
-                              })
-                            : h(ActivityLog, { snapshot }),
+                        tab === 'sessions'
+                          ? h(SessionMonitor)
+                          : tab === 'roles'
+                            ? h(RoleManager, { snapshot, onSaved: refresh })
+                            : tab === 'accounts'
+                              ? h(AccountLifecycle, {
+                                  snapshot,
+                                  actorId: access?.actor ?? user?.id,
+                                  onSaved: refresh,
+                                })
+                              : h(ActivityLog, { snapshot }),
                       ),
   );
   return embedded

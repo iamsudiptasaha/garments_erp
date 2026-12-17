@@ -1,0 +1,1 @@
+PASS protected file new-read denial after individual revocation with old signed JWT, exact bytes, no-store, unaffected sibling, viewer and anonymous denial
