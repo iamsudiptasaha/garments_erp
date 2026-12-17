@@ -7,6 +7,7 @@ export function createDocumentRun({
   onProgress,
   onComplete,
   onError,
+  onDiagnostic = () => {},
   timeoutMs = processingTimeoutMs,
 }) {
   let worker,
@@ -21,7 +22,7 @@ export function createDocumentRun({
     worker = null;
   }
   return {
-    start(file) {
+    start(file, generateDiagnostics = false) {
       if (active) throw Error('A processing run is already active.');
       if (!file || !file.name.toLowerCase().endsWith('.zip')) throw Error('Choose one ZIP file.');
       if (file.size > maxInputBytes) throw Error('The ZIP exceeds the 384 MiB input limit.');
@@ -38,8 +39,10 @@ export function createDocumentRun({
           dispose();
           onError('Browser processing stopped. Temporary data was released. Try a smaller batch.');
         };
+        worker.onmessageerror = worker.onerror;
         worker.onmessage = ({ data }) => {
           if (!active || ticket !== generation) return;
+          if (data.type === 'diagnostic') onDiagnostic(data.text);
           if (data.type === 'progress') onProgress(data.progress);
           if (data.type === 'complete') {
             dispose();
@@ -50,7 +53,7 @@ export function createDocumentRun({
             onError(data.message);
           }
         };
-        worker.postMessage({ file });
+        worker.postMessage({ file, generateDiagnostics });
       } catch (error) {
         dispose();
         throw error;

@@ -70,3 +70,30 @@ test('watchdog terminates a stalled worker', async () => {
   assert.equal(workers[0].terminated, 1);
   assert.match(events[0][1], /3-minute/);
 });
+
+test('diagnostic checkpoints arrive independently of completion and stop after disposal', () => {
+  const workers = [],
+    evidence = [];
+  const run = createDocumentRun({
+    createWorker: () => {
+      const worker = {
+        postMessage(data) {
+          this.input = data;
+        },
+        terminate() {},
+      };
+      workers.push(worker);
+      return worker;
+    },
+    onProgress() {},
+    onComplete() {},
+    onError() {},
+    onDiagnostic: (text) => evidence.push(text),
+  });
+  run.start(input, true);
+  assert.equal(workers[0].input.generateDiagnostics, true);
+  workers[0].onmessage({ data: { type: 'diagnostic', text: '{"partial":true}' } });
+  run.dispose();
+  workers[0].onmessage({ data: { type: 'diagnostic', text: 'stale' } });
+  assert.deepEqual(evidence, ['{"partial":true}']);
+});

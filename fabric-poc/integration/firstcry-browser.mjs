@@ -108,7 +108,7 @@ async function idle(page, urls = 0) {
     .poll(() => page.evaluate(() => window.documentLifecycle))
     .toEqual({ workers: 0, urls });
 }
-async function processBatch(page, fixture, name, expected) {
+async function processBatch(page, fixture, name, expected, diagnosticMode = true) {
   const context = page.context();
   const requests = [];
   let peakRSSMiB = 0;
@@ -138,6 +138,7 @@ async function processBatch(page, fixture, name, expected) {
       body: req.postDataJSON(),
     });
   context.on('request', listener);
+  await page.getByLabel('Generate diagnostic log file').setChecked(diagnosticMode);
   await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
   const previousProgress = await page.evaluate(() => window.documentProgress);
   const started = performance.now();
@@ -145,9 +146,32 @@ async function processBatch(page, fixture, name, expected) {
   await expect
     .poll(() => page.evaluate(() => window.documentProgress))
     .toBeGreaterThan(previousProgress);
-  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible({
-    timeout: 180000,
-  });
+  try {
+    await expect(
+      page.getByRole('button', { name: 'Download Output ZIP' }).or(page.getByRole('alert')),
+    ).toBeVisible({ timeout: 180000 });
+    if (await page.getByRole('alert').count())
+      throw Error(await page.getByRole('alert').textContent());
+  } catch {
+    clearInterval(sampler);
+    await cdp.detach();
+    const detail = {
+      name,
+      peakRSSMiB,
+      log: (await page.getByLabel('Processing log', { exact: true }).inputValue())
+        .split('\n')
+        .slice(-30),
+      error: (await page.getByRole('alert').count())
+        ? await page.getByRole('alert').textContent()
+        : '',
+    };
+    writeFileSync(output + '/' + name + '-failure.json', JSON.stringify(detail, null, 2));
+    throw Error(
+      'Integrated batch failed: ' +
+        name +
+        '. See local failure.json for retained log and resource evidence.',
+    );
+  }
   const seconds = (performance.now() - started) / 1000;
   await sample();
   clearInterval(sampler);
@@ -178,7 +202,15 @@ async function processBatch(page, fixture, name, expected) {
     requests.every((r) => r.size < 1000),
     'No document bytes in requests',
   );
-  const diagnostics = verifyFirstcryDiagnostics(output + '/' + name + '-Output.zip', expected);
+  const diagnostics = diagnosticMode
+    ? verifyFirstcryDiagnostics(output + '/' + name + '-Output.zip', expected)
+    : null;
+  if (!diagnosticMode)
+    execFileSync('python3', [
+      '-c',
+      'import sys,zipfile; assert "Validation Diagnostics.json" not in zipfile.ZipFile(sys.argv[1]).namelist()',
+      output + '/' + name + '-Output.zip',
+    ]);
   metrics.push({
     diagnostics,
     name,
@@ -264,12 +296,26 @@ try {
   const fixture = process.env.FIRSTCRY_FIXTURE;
   assert.ok(fixture, 'FIRSTCRY_FIXTURE must point to an external regression ZIP');
   const controlFixture = process.env.FIRSTCRY_CONTROL_FIXTURE || fixture;
+  await page.getByLabel('Generate diagnostic log file').check();
   await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(controlFixture);
   await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
   await page.getByRole('button', { name: 'Cancel processing' }).click();
-  await expect(page.getByText('Processing cancelled. Temporary data released.')).toBeVisible();
+  await expect(
+    page.getByText(
+      'Processing cancelled. Temporary documents released. Available diagnostic evidence can be downloaded.',
+    ),
+  ).toBeVisible();
   await idle(page);
-  console.log('PASS cancel and worker cleanup');
+  await expect(
+    page.getByRole('button', { name: 'Download Validation Diagnostics.json' }),
+  ).toBeVisible();
+  const cancelledDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download Validation Diagnostics.json' }).click();
+  assert.equal(
+    JSON.parse(readFileSync(await (await cancelledDownload).path())).termination.reason,
+    'cancelled',
+  );
+  console.log('PASS cancel, independent partial diagnostics and worker cleanup');
   const oversized = output + '/resource-limit.zip';
   const fd = openSync(oversized, 'w');
   ftruncateSync(fd, 385 * 1024 ** 2);
@@ -311,8 +357,16 @@ try {
     process.env.FIRSTCRY_LABEL || 'production-10',
     Number(process.env.FIRSTCRY_EXPECTED || 10),
   );
+  await processBatch(
+    page,
+    fixture,
+    'production-10-off',
+    Number(process.env.FIRSTCRY_EXPECTED || 10),
+    false,
+  );
   // Revoke Export after processing, before download: live RPC must deny it.
   await page.waitForLoadState('networkidle');
+  await page.getByLabel('Generate diagnostic log file').check();
   await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(controlFixture);
   await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
   await expect(page.getByRole('progressbar')).toBeVisible();
@@ -320,7 +374,12 @@ try {
     timeout: 180000,
   });
   await permission(true, false);
-  await page.getByRole('button', { name: 'Download Output ZIP' }).click();
+  await page.getByRole('button', { name: 'Download Validation Diagnostics.json' }).click();
+  await expect(page.getByRole('alert')).toContainText('Export permission is required');
+  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Download Validation Diagnostics.json' }),
+  ).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('Export permission is required');
   await idle(page);
   await page.reload();
@@ -336,8 +395,10 @@ try {
   console.log('PASS Export revocation, View-only summary and output cleanup');
   await permission(true, true);
   await page.reload();
-  if (process.env.FIRSTCRY_FIXTURE_100)
+  if (process.env.FIRSTCRY_FIXTURE_100) {
     await processBatch(page, process.env.FIRSTCRY_FIXTURE_100, 'production-100', 100);
+    await processBatch(page, process.env.FIRSTCRY_FIXTURE_100, 'production-100-off', 100, false);
+  }
   await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(controlFixture);
   await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
   await expect(page.getByRole('progressbar')).toBeVisible();

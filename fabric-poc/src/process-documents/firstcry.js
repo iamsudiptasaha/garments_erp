@@ -1,22 +1,73 @@
 import { createElement as h, useEffect, useId, useRef, useState } from 'react';
 import { RecordPageHeading } from '../fabric/record-page.js';
 import { createDocumentRun } from './controller.js';
+import engine from './engine-lock.json';
 import './styles.css';
 
 export function FirstcryPOValidator({ canExport, authorize }) {
   const inputId = useId(),
-    progressId = useId();
+    progressId = useId(),
+    diagnosticId = useId(),
+    logId = useId();
   const input = useRef(null),
     run = useRef(null),
     download = useRef(null),
-    generation = useRef(0);
+    diagnosticDownload = useRef(null),
+    generation = useRef(0),
+    evidence = useRef(null),
+    exportAllowed = useRef(canExport),
+    consoleBox = useRef(null),
+    followLogs = useRef(true),
+    logBuffer = useRef([]),
+    logTimer = useRef(null);
+  const [generateDiagnostics, setGenerateDiagnostics] = useState(false),
+    [diagnosticReady, setDiagnosticReady] = useState(false),
+    [logs, setLogs] = useState([]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [progress, setProgress] = useState(null),
     [counts, setCounts] = useState(null);
   const [output, setOutput] = useState(null),
     [notice, setNotice] = useState('');
+  exportAllowed.current = canExport;
+  function appendLog(message) {
+    logBuffer.current.push(String(message));
+    if (logTimer.current !== null) return;
+    // Hundreds of file messages must not trigger a textarea layout per message.
+    logTimer.current = setTimeout(() => {
+      logTimer.current = null;
+      const messages = logBuffer.current;
+      logBuffer.current = [];
+      setLogs((previous) => [...previous, ...messages].slice(-5000));
+    }, 100);
+  }
+  function finishEvidence(reason) {
+    if (evidence.current && reason) {
+      const document = JSON.parse(evidence.current);
+      document.termination = {
+        reason,
+        partial: true,
+        evidence: 'Last received checkpoint; later work may be absent.',
+      };
+      evidence.current = JSON.stringify(document);
+    }
+    setDiagnosticReady(Boolean(evidence.current));
+  }
+  useEffect(() => {
+    if (consoleBox.current && followLogs.current)
+      consoleBox.current.scrollTop = consoleBox.current.scrollHeight;
+  }, [logs]);
+  useEffect(() => {
+    if (!canExport) {
+      evidence.current = null;
+      setDiagnosticReady(false);
+      releaseDownload();
+      setOutput(null);
+    }
+  }, [canExport]);
   function releaseDownload() {
+    if (diagnosticDownload.current) URL.revokeObjectURL(diagnosticDownload.current);
+    diagnosticDownload.current = null;
     if (download.current) URL.revokeObjectURL(download.current);
     download.current = null;
   }
@@ -26,8 +77,11 @@ export function FirstcryPOValidator({ canExport, authorize }) {
   useEffect(
     () => () => {
       generation.current++;
+      clearTimeout(logTimer.current);
+      logBuffer.current = [];
       run.current?.dispose();
       releaseDownload();
+      evidence.current = null;
       clearInput();
     },
     [],
@@ -41,7 +95,11 @@ export function FirstcryPOValidator({ canExport, authorize }) {
     setOutput(null);
     setBusy(false);
     setProgress(null);
-    setNotice('Processing cancelled. Temporary data released.');
+    finishEvidence('cancelled');
+    appendLog('CANCELLED: Processing stopped. Temporary documents released.');
+    setNotice(
+      'Processing cancelled. Temporary documents released. Available diagnostic evidence can be downloaded.',
+    );
   }
   async function process(event) {
     event.preventDefault();
@@ -51,6 +109,27 @@ export function FirstcryPOValidator({ canExport, authorize }) {
     releaseDownload();
     setOutput(null);
     setCounts(null);
+    evidence.current = null;
+    setDiagnosticReady(false);
+    if (generateDiagnostics && canExport)
+      evidence.current = JSON.stringify({
+        schema: 'firstcry.validation-diagnostics/1',
+        values: [],
+        reference_format: 'An object containing only $ref is an index into values.',
+        diagnostics: {
+          software: { version: engine.version, revision: engine.revision },
+          source_archive: { filename: file?.name, size: file?.size },
+          stage: 'processor_loading',
+          complete: false,
+          documents: [],
+          errors: [],
+        },
+      });
+    clearTimeout(logTimer.current);
+    logTimer.current = null;
+    logBuffer.current = [];
+    setLogs([]);
+    followLogs.current = true;
     setError('');
     setNotice('');
     setBusy(true);
@@ -61,20 +140,35 @@ export function FirstcryPOValidator({ canExport, authorize }) {
       if (ticket !== generation.current) return;
       run.current = createDocumentRun({
         createWorker: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
-        onProgress: setProgress,
+        onProgress: (value) => {
+          setProgress((previous) =>
+            previous &&
+            previous.stage === value.stage &&
+            previous.completed === value.completed &&
+            previous.total === value.total
+              ? previous
+              : value,
+          );
+          appendLog(value.message || `${value.stage} ${value.completed || 0}/${value.total || 0}`);
+        },
+        onDiagnostic: (text) => {
+          if (exportAllowed.current) evidence.current = text;
+        },
         onComplete: (result) => {
           clearInput();
           setBusy(false);
           setProgress(null);
           setCounts(result.counts);
-          if (canExport) {
+          finishEvidence();
+          appendLog('COMPLETE: Validation and reporting finished.');
+          if (exportAllowed.current) {
             download.current = URL.createObjectURL(
               new Blob([result.bytes], { type: 'application/zip' }),
             );
             setOutput(download.current);
           }
           setNotice(
-            canExport
+            exportAllowed.current
               ? 'Validation complete. Download the Output ZIP before leaving this page.'
               : 'Validation complete. Export permission is required to download the Output ZIP.',
           );
@@ -85,16 +179,41 @@ export function FirstcryPOValidator({ canExport, authorize }) {
           setOutput(null);
           setBusy(false);
           setProgress(null);
+          finishEvidence(message);
+          appendLog(`ERROR: ${message}`);
           setError(message);
         },
       });
-      run.current.start(file);
+      run.current.start(file, generateDiagnostics);
     } catch (e) {
       if (ticket !== generation.current) return;
       run.current?.dispose();
       clearInput();
       setBusy(false);
       setProgress(null);
+      appendLog(`ERROR: ${e.message}`);
+      setError(e.message);
+    }
+  }
+  async function saveDiagnostics() {
+    const ticket = generation.current;
+    try {
+      if (!canExport || !(await authorize('export')))
+        throw Error('Export permission is required. Temporary downloads have been released.');
+      if (ticket !== generation.current || !evidence.current) return;
+      const url = URL.createObjectURL(new Blob([evidence.current], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Validation Diagnostics.json';
+      link.click();
+      // Keep the URL until a new run/unmount so the browser can consume the bytes.
+      diagnosticDownload.current && URL.revokeObjectURL(diagnosticDownload.current);
+      diagnosticDownload.current = url;
+    } catch (e) {
+      evidence.current = null;
+      setDiagnosticReady(false);
+      releaseDownload();
+      setOutput(null);
       setError(e.message);
     }
   }
@@ -110,6 +229,8 @@ export function FirstcryPOValidator({ canExport, authorize }) {
       link.click();
       setNotice('Output ZIP downloaded. You can download it again until you start another run.');
     } catch (e) {
+      evidence.current = null;
+      setDiagnosticReady(false);
       releaseDownload();
       setOutput(null);
       setError(e.message);
@@ -154,6 +275,18 @@ export function FirstcryPOValidator({ canExport, authorize }) {
         'Up to 100 POs and 384 MiB per ZIP. Large batches need desktop-class memory. Files stay in this browser; each run starts fresh.',
       ),
       h(
+        'label',
+        { htmlFor: diagnosticId, className: 'firstcry-diagnostic-option' },
+        h('input', {
+          id: diagnosticId,
+          type: 'checkbox',
+          checked: generateDiagnostics,
+          disabled: busy,
+          onChange: (event) => setGenerateDiagnostics(event.target.checked),
+        }),
+        'Generate diagnostic log file',
+      ),
+      h(
         'div',
         { className: 'editor-actions' },
         h(
@@ -178,6 +311,32 @@ export function FirstcryPOValidator({ canExport, authorize }) {
           'p',
           { role: 'status' },
           progress.total ? `${progress.completed} of ${progress.total}` : progress.stage,
+        ),
+      ),
+    h('label', { htmlFor: logId }, 'Processing log'),
+    h('textarea', {
+      id: logId,
+      ref: consoleBox,
+      className: 'firstcry-console',
+      readOnly: true,
+      rows: 10,
+      value: logs.join('\n'),
+      spellCheck: false,
+      onScroll: (event) => {
+        const box = event.currentTarget;
+        followLogs.current = box.scrollHeight - box.scrollTop - box.clientHeight < 8;
+      },
+    }),
+    diagnosticReady &&
+      canExport &&
+      !busy &&
+      h(
+        'div',
+        { className: 'editor-actions' },
+        h(
+          'button',
+          { type: 'button', onClick: saveDiagnostics },
+          'Download Validation Diagnostics.json',
         ),
       ),
     error && h('p', { role: 'alert', className: 'form-error' }, error),
