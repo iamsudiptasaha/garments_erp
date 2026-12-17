@@ -6,7 +6,7 @@ async function readAsset(url) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-self.onmessage = async ({ data: { file } }) => {
+self.onmessage = async ({ data: { file, generateDiagnostics = false } }) => {
   let py;
   const progress = (value) => self.postMessage({ type: 'progress', progress: value });
   try {
@@ -44,12 +44,17 @@ sys.path[:0] = ['/engine', '/extra']
     py.FS.mkdir('/mounted');
     py.FS.mount(py.FS.filesystems.WORKERFS, { files: [file] }, '/mounted');
     py.globals.set('_input_name', file.name);
+    py.globals.set('_diagnostics_enabled', generateDiagnostics);
+    py.globals.set('_diagnostic_checkpoint', (text) =>
+      self.postMessage({ type: 'diagnostic', text }),
+    );
     py.globals.set('_progress', (json) => progress(JSON.parse(json)));
     const result = JSON.parse(
       py.runPython(`
 import json
 from browser_adapter import process_zip
-result = process_zip('/mounted/' + _input_name, '/run', lambda value: _progress(json.dumps(value)))
+result = process_zip('/mounted/' + _input_name, '/run', lambda value: _progress(json.dumps(value)),
+                     generate_diagnostics=bool(_diagnostics_enabled), diagnostic_callback=_diagnostic_checkpoint)
 json.dumps(result)
 `),
     );

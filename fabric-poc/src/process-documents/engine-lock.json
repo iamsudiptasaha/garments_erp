@@ -1,6 +1,6 @@
 {
   "pyodideVersion": "314.0.8",
-  "sha256": "b27fd9dd29b1d2aaeb6ba07c1b1a6ed1bdbeaba8a88960ac4f4903a247b3fb43",
+  "sha256": "a48138266609c1fdfaa355f71c25635affea242fd708c58cecdc310f4dbc5e01",
   "wheels": [
     {
       "filename": "openpyxl-3.1.5-py2.py3-none-any.whl",
@@ -23,8 +23,8 @@
       "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa"
     }
   ],
-  "version": "1.0.0",
-  "revision": "7c4dcc78395075ba776868d556edc0ff5ca78085",
+  "version": "1.1.1",
+  "revision": "3467ad5ae6f146c2712d379d2eeda39d0bf1bd88",
   "browserDependencies": [
     "openpyxl==3.1.5",
     "python-calamine==0.6.2",
