@@ -254,3 +254,25 @@ test('live console preserves manual scrolling and worker exceptions retain check
   expect(document.termination.error.stage).toBe('output_packaging');
   await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
 });
+
+test('worker startup failure independently downloads initial evidence', async ({ page }) => {
+  await page.goto('/fabric.html#firstcryPOValidator');
+  await page.getByLabel('Generate diagnostic log file').check();
+  await page.evaluate(() => {
+    window.Worker = class {
+      constructor() {
+        throw Error('Worker unavailable');
+      }
+    };
+  });
+  await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Worker unavailable');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download Validation Diagnostics.json' }).click();
+  const document = JSON.parse(readFileSync(await (await download).path(), 'utf8'));
+  expect(document.diagnostics.complete).toBe(false);
+  expect(document.diagnostics.source_archive.filename).toBe('firstcry-synthetic.zip');
+  expect(document.termination.reason).toBe('Worker unavailable');
+  await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
+});

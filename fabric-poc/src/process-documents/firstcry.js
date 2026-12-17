@@ -135,9 +135,11 @@ export function FirstcryPOValidator({ canExport, authorize }) {
     setNotice('');
     setBusy(true);
     setProgress({ stage: 'Checking access', completed: 0, total: 0 });
+    let viewAuthorized = false;
     try {
       if (!(await authorize('view')))
         throw Error('Your account no longer has access to this utility.');
+      viewAuthorized = true;
       if (ticket !== generation.current) return;
       run.current = createDocumentRun({
         createWorker: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
@@ -189,6 +191,8 @@ export function FirstcryPOValidator({ canExport, authorize }) {
     } catch (e) {
       if (ticket !== generation.current) return;
       run.current?.dispose();
+      if (viewAuthorized) finishEvidence(e.message);
+      else evidence.current = null;
       clearInput();
       setBusy(false);
       setProgress(null);
