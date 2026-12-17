@@ -935,17 +935,29 @@ const creation = {
   knittingBill: [() => bill('knitting', 'knitting bill', 'knitting_bill'), 'knitting.png'],
   dyedBill: [() => bill('dyeBills', 'dyed fabric bill', 'dyed_fabric_bill'), 'dyeBills.png'],
 };
-async function viewModalFile(control, _saved) {
+async function viewModalFile(control, saved) {
   const response = page.context().waitForEvent('response', {
     predicate: (r) =>
       r.url().includes('/functions/v1/erp-files') &&
       r.request().postDataJSON()?.action === 'read' &&
+      String(r.request().postDataJSON()?.attachmentId) === String(saved.attachment) &&
       r.ok(),
   });
   const [tab, file] = await Promise.all([page.waitForEvent('popup'), response, control.click()]);
-  assert.equal(file.headers()['cache-control'], 'no-store, private');
-  assert.deepEqual(await file.body(), pic);
-  await tab.close();
+  try {
+    assert.equal(file.headers()['cache-control'], 'no-store, private');
+    await tab.waitForURL(/^blob:/);
+    const bytes = await tab.evaluate(async () =>
+      Array.from(new Uint8Array(await (await fetch(location.href)).arrayBuffer())),
+    );
+    assert.deepEqual(
+      Buffer.from(bytes),
+      pic,
+      'The opened preview must contain the exact saved bytes',
+    );
+  } finally {
+    await tab.close();
+  }
 }
 
 const nativeEditors = {
