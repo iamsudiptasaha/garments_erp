@@ -211,6 +211,7 @@ test('live console preserves manual scrolling and worker exceptions retain check
               stage: 'po_validation',
               documents: [{ source: 'order.xlsx' }],
             },
+            termination: { error: { stage: 'output_packaging', type: 'OSError' } },
           }),
         },
       }),
@@ -250,5 +251,6 @@ test('live console preserves manual scrolling and worker exceptions retain check
   const document = JSON.parse(readFileSync(await (await download).path(), 'utf8'));
   expect(document.diagnostics.documents[0].source).toBe('order.xlsx');
   expect(document.termination.partial).toBe(true);
+  expect(document.termination.error.stage).toBe('output_packaging');
   await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
 });

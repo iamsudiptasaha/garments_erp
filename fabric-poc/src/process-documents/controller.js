@@ -32,12 +32,14 @@ export function createDocumentRun({
         worker = createWorker();
         timer = setTimeout(() => {
           dispose();
-          onError('Processing exceeded the 3-minute limit. Temporary data was released.');
+          onError('Processing exceeded the 3-minute limit. Temporary documents were released.');
         }, timeoutMs);
         worker.onerror = () => {
           if (!active || ticket !== generation) return;
           dispose();
-          onError('Browser processing stopped. Temporary data was released. Try a smaller batch.');
+          onError(
+            'Browser processing stopped. Temporary documents were released. Try a smaller batch.',
+          );
         };
         worker.onmessageerror = worker.onerror;
         worker.onmessage = ({ data }) => {

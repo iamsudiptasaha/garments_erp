@@ -45,6 +45,7 @@ export function FirstcryPOValidator({ canExport, authorize }) {
     if (evidence.current && reason) {
       const document = JSON.parse(evidence.current);
       document.termination = {
+        ...document.termination,
         reason,
         partial: true,
         evidence: 'Last received checkpoint; later work may be absent.',
