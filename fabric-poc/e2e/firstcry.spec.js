@@ -276,3 +276,47 @@ test('worker startup failure independently downloads initial evidence', async ({
   expect(document.termination.reason).toBe('Worker unavailable');
   await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toHaveCount(0);
 });
+
+test('recursive discovery, renamed duplicates and colour evidence agree in both diagnostic modes', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const input = fileURLToPath(new URL('./fixtures/firstcry-discovery.zip', import.meta.url));
+  const { execFileSync } = await import('node:child_process');
+  await page.goto('/fabric.html#firstcryPOValidator');
+  for (const enabled of [false, true]) {
+    await page.getByLabel('Generate diagnostic log file').setChecked(enabled);
+    await page.getByLabel('Input ZIP', { exact: true }).setInputFiles(input);
+    await page.getByRole('button', { name: 'Process and validate', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Download Output ZIP' })).toBeVisible({
+      timeout: 60000,
+    });
+    await expect(page.getByRole('row', { name: 'Passed 2', exact: true })).toBeVisible();
+    const logs = page.getByLabel('Processing log', { exact: true });
+    await expect(logs).toHaveValue(/DUPLICATE:/);
+    await expect(logs).toHaveValue(/ASSOCIATED PO PDF:/);
+    await expect(logs).toHaveValue(/COLOUR:.*Match=Yes/);
+    const downloaded = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download Output ZIP' }).click();
+    const path = await (await downloaded).path();
+    if (enabled) expect(verifyFirstcryDiagnostics(path, 2).replay).toBe(true);
+    execFileSync('python3', [
+      '-c',
+      `
+import sys,zipfile,json,io
+with zipfile.ZipFile(sys.argv[1]) as z:
+    names=z.namelist()
+    assert sum('/PO/' in n and n.lower().endswith('.pdf') for n in names)==2
+    assert sum('/Hangtags/' in n and n.lower().endswith('.pdf') for n in names)==2
+    with zipfile.ZipFile(io.BytesIO(z.read('Unresolved Inputs/tags.zip'))) as original:
+        assert original.read('pin9_100_corrupt.zip')==b'corrupt identified orphan'
+    assert ('Validation Diagnostics.json' in names)==(sys.argv[2]=='true')
+    if sys.argv[2]=='true':
+        doc=json.loads(z.read('Validation Diagnostics.json'))
+        assert doc['diagnostics']['execution_log']
+`,
+      path,
+      String(enabled),
+    ]);
+  }
+});
