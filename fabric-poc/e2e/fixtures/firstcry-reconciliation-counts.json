@@ -1,13 +1,13 @@
 {
   "POs found": 16,
-  "Passed": 2,
+  "Passed": 5,
   "Hangtags missing": 2,
   "Failed validation": 5,
   "Processing errors": 0,
-  "Ambiguous POs": 7,
+  "Ambiguous POs": 4,
   "Overwritten files": 0,
-  "Filename collisions": 17,
-  "ZIP errors": 3,
-  "Input issues": 34,
+  "Filename collisions": 20,
+  "ZIP errors": 1,
+  "Input issues": 36,
   "Metadata entries": 0
 }
