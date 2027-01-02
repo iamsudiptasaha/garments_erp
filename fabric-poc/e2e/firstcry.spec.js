@@ -299,7 +299,8 @@ test('recursive discovery, renamed duplicates and colour evidence agree in both 
     const downloaded = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download Output ZIP' }).click();
     const path = await (await downloaded).path();
-    if (enabled) expect(verifyFirstcryDiagnostics(path, 2).replay).toBe(true);
+    if (enabled)
+      expect(verifyFirstcryDiagnostics(path, 2, { pin1: '120', pin2: '125.50' }).replay).toBe(true);
     execFileSync('python3', [
       '-c',
       `

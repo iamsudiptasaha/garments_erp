@@ -5,7 +5,7 @@ const engine = fileURLToPath(
   new URL('../../integrations/firstcry/browser-engine.zip', import.meta.url),
 );
 
-export function verifyFirstcryDiagnostics(output, expectedPOs) {
+export function verifyFirstcryDiagnostics(output, expectedPOs, expectedBaseCosts = null) {
   return JSON.parse(
     execFileSync(
       'python3',
@@ -25,6 +25,9 @@ with zipfile.ZipFile(sys.argv[2]) as output:
     assert expanded['software']==manifest
     assert expanded['complete']
     assert expanded['inventory']['counts']['POs found']==int(sys.argv[3])
+    expected_costs=json.loads(sys.argv[4])
+    if expected_costs is not None:
+        assert {r['fields']['PO Number']:r['fields']['Base Cost'] for r in expanded['reports'] if 'colours' in r}==expected_costs
     result=scope['replay'](diagnostic)
     assert result['ok'],result['failures']
     print(json.dumps({'bytes':len(data),'compressed_bytes':output.getinfo('Validation Diagnostics.json').compress_size,'replay':True,'statuses':result['statuses']}))
@@ -32,6 +35,7 @@ with zipfile.ZipFile(sys.argv[2]) as output:
         engine,
         output,
         String(expectedPOs),
+        JSON.stringify(expectedBaseCosts),
       ],
       { encoding: 'utf8', maxBuffer: 1024 * 1024 },
     ),

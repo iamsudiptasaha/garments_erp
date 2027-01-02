@@ -61,3 +61,9 @@ The authoritative validator engine now discovers supported files recursively wit
 Section 04 retains its style groups, destinations, original ZIP filenames, subtotals and batch totals, and adds per-FCID PO Colour, Hangtag Colour and Colour Match (Yes/No/Missing). Quantities appear once per PO/style. The explicit PDF Color: field may share the Quantity line; Item Name and descriptions never supply fallback colours. Approved nonempty normalized substring comparison is unchanged.
 
 Optional diagnostics retain stage/message execution logs as well as file/association/hash/colour evidence. Previously interface logs were streamed but not saved in diagnostics. Default-OFF collection and independent Export-controlled recovery, cancellation, watchdog/worker errors and cleanup remain unchanged. No UI, permission, database, server processing or storage changes are introduced. [Corrective acceptance](../reviews/firstcry-final-corrections.md).
+
+## Base Cost report (engine 1.1.3)
+
+Section 04 adds Base Cost to the existing style-grouped PO register. Values are read only from FCID item rows' Base Cost cells, deduplicated numerically, sorted ascending and joined by " - ". Costs display once per PO/style, with the complete PO's costs for multi-style workbooks. Missing/invalid values are indicated without changing validation outcomes. Existing columns, colours, quantities, subtotal/grand-total calculations, PDF/Excel copies and output retention remain unchanged. Optional diagnostics preserve the source costs and replay independently verifies each report value. No ERP UI or permission changes, new dependencies, server processing, storage or processing history are introduced.
+
+Source revision: `caeae3ff3f87ee8d42bd880204e70fb2dd1df403`; the archive hash and version are pinned in the engine lock.
