@@ -321,3 +321,72 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     ]);
   }
 });
+
+for (const diagnostics of [false, true]) {
+  test(`processing console starts fresh for consecutive runs (diagnostics ${diagnostics})`, async ({
+    page,
+  }) => {
+    await page.goto('/fabric.html#firstcryPOValidator');
+    await page.evaluate(() => {
+      window.logTestWorkers = [];
+      window.Worker = class {
+        constructor() {
+          window.logTestWorkers.push(this);
+        }
+        postMessage() {}
+        terminate() {}
+      };
+    });
+    await page.getByLabel('Generate diagnostic log file').setChecked(diagnostics);
+    const consoleBox = page.getByLabel('Processing log', { exact: true });
+    const upload = page.getByLabel('Input ZIP', { exact: true });
+    const start = page.getByRole('button', { name: 'Process and validate', exact: true });
+    for (const outcome of ['complete', 'error', 'cancel']) {
+      await upload.setInputFiles(fixture);
+      await start.click();
+      await page.waitForFunction(() => window.logTestWorkers.at(-1)?.onmessage);
+      await page.evaluate((outcome) => {
+        const worker = window.logTestWorkers.at(-1);
+        worker.onmessage({
+          data: { type: 'progress', progress: { stage: 'Validating', message: `OLD-${outcome}` } },
+        });
+      }, outcome);
+      await expect(consoleBox).toHaveValue(new RegExp(`OLD-${outcome}`));
+      await page.evaluate(() => {
+        window.previousConsole = document.querySelector('.firstcry-console');
+        window.previousConsole.select();
+      });
+      if (outcome === 'cancel') {
+        await page.getByRole('button', { name: 'Cancel processing' }).click();
+      } else {
+        await page.evaluate((outcome) => {
+          window.logTestWorkers.at(-1).onmessage({
+            data:
+              outcome === 'complete'
+                ? { type: 'complete', counts: { PASS: 1 }, bytes: new Uint8Array([1]) }
+                : { type: 'error', message: 'OLD-ERROR' },
+          });
+        }, outcome);
+      }
+      // Selecting a replacement keeps the previous evidence until processing starts.
+      await upload.setInputFiles({
+        name: 'next.zip',
+        mimeType: 'application/zip',
+        buffer: Buffer.from('test'),
+      });
+      await expect(consoleBox).toHaveValue(new RegExp(`OLD-${outcome}`));
+      await start.click();
+      await expect(consoleBox).toHaveValue('');
+      expect(await page.evaluate(() => window.previousConsole.isConnected)).toBe(false);
+      await page.waitForFunction(() => window.logTestWorkers.at(-1)?.onmessage);
+      await page.evaluate(() => {
+        const workers = window.logTestWorkers;
+        // Late messages from the prior run and its buffered terminal log must stay out.
+        workers.at(-2).onmessage({ data: { type: 'progress', progress: { message: 'STALE' } } });
+        workers.at(-1).onmessage({ data: { type: 'progress', progress: { message: 'NEW-RUN' } } });
+      });
+      await expect(consoleBox).toHaveValue('NEW-RUN');
+      await page.getByRole('button', { name: 'Cancel processing' }).click();
+    }
+  });
+}
