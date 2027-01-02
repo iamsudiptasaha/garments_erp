@@ -22,6 +22,7 @@ export function FirstcryPOValidator({ canExport, authorize }) {
     logTimer = useRef(null);
   const [generateDiagnostics, setGenerateDiagnostics] = useState(false),
     [diagnosticReady, setDiagnosticReady] = useState(false),
+    [logRun, setLogRun] = useState(0),
     [logs, setLogs] = useState([]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -130,6 +131,8 @@ export function FirstcryPOValidator({ canExport, authorize }) {
     logTimer.current = null;
     logBuffer.current = [];
     setLogs([]);
+    // Reset native textarea state as well as React's text and pending log batch.
+    setLogRun(ticket);
     followLogs.current = true;
     setError('');
     setNotice('');
@@ -320,6 +323,7 @@ export function FirstcryPOValidator({ canExport, authorize }) {
       ),
     h('label', { htmlFor: logId }, 'Processing log'),
     h('textarea', {
+      key: logRun,
       id: logId,
       ref: consoleBox,
       className: 'firstcry-console',
