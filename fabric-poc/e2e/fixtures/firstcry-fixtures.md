@@ -7,3 +7,5 @@ Both ZIPs were generated exclusively from fake workbooks and ReportLab tag pages
 `firstcry-discovery.zip` is a separate two-PO synthetic fixture. It includes PO Excel/PDF pairs in different folders (including a numeric-named wrapper ZIP), a directly supplied individual hangtag ZIP, identical hangtags under different filenames/containers and a renamed loose byte duplicate. Both diagnostic modes must produce two passes and one organized hangtag per PO, with explicit association/duplicate/colour logs. The reconciliation matrix now expects 5 passes / 2 missing / 5 failures / 4 ambiguous: identifiable multi-PO entries and byte-identical nested duplicates are valid; distinct same-FCID documents remain ambiguous.
 
 The discovery fixture also includes a damaged, explicitly identified orphan child in a master that contains a valid PO. Valid POs must still pass; the original partial master must remain preserved with the exact damaged child bytes.
+
+The two discovery workbooks include synthetic Base Cost values (pin1: 120; pin2: 125.50), verified by the browser diagnostic replay.
